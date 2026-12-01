@@ -1092,22 +1092,21 @@ const PackingCard = React.memo(({
    rowsPerPage: number,
    onCopyBarcode?: (barcode: string) => void
 }) => {
-   const staffInitial = (item.employee_name || '?').charAt(0).toUpperCase();
    const roleStyle = ROLE_BADGE_STYLES[item.role] || ROLE_BADGE_STYLES['PACKING'] || {
-      bg: 'bg-emerald-50 dark:bg-emerald-950/30',
-      text: 'text-emerald-700 dark:text-emerald-300',
-      border: 'border-emerald-200 dark:border-emerald-800',
+      bg: 'bg-gray-100 dark:bg-gray-700/60',
+      text: 'text-gray-700 dark:text-gray-300',
+      border: 'border-gray-200 dark:border-gray-600',
    };
 
    return (
-      <div className="p-4 rounded-2xl border bg-white dark:bg-gray-800 border-gray-200/80 dark:border-gray-700/80 shadow-sm hover:shadow-md hover:border-gray-300 dark:hover:border-gray-600 transition-all duration-200 flex flex-col gap-3">
+      <div className="p-4 rounded-xl border bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 transition-colors duration-150 flex flex-col gap-3">
          {/* Top Row: Index + Barcode + Copy */}
          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0 flex-1">
-               <span className="w-6 h-6 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 font-mono font-bold text-[11px] flex items-center justify-center shrink-0">
-                  {(page - 1) * rowsPerPage + index + 1}
+               <span className="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-400 shrink-0">
+                  #{(page - 1) * rowsPerPage + index + 1}
                </span>
-               <div className="font-mono font-bold text-xs sm:text-sm text-gray-900 dark:text-white tracking-wide truncate bg-slate-50 dark:bg-gray-900/60 px-2.5 py-1 rounded-xl border border-gray-200 dark:border-gray-700 select-all">
+               <div className="font-mono font-medium text-xs sm:text-sm text-gray-900 dark:text-white truncate bg-gray-50 dark:bg-gray-900 px-2.5 py-1 rounded-md border border-gray-200 dark:border-gray-700 select-all">
                   {item.barcode}
                </div>
             </div>
@@ -1119,44 +1118,38 @@ const PackingCard = React.memo(({
                      if (onCopyBarcode) onCopyBarcode(item.barcode);
                   }
                }}
-               className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-xl transition-colors cursor-pointer shrink-0"
+               className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors duration-150 cursor-pointer shrink-0"
                title="Salin barcode"
             >
-               <Copy size={14} />
+               <Copy size={16} />
             </button>
          </div>
 
-         {/* Middle Row: Staff Avatar + Name + Timestamp */}
-         <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-800">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm shadow-blue-500/20">
-                  {staffInitial}
-               </div>
-               <div className="min-w-0 flex-1">
-                  <span className="font-bold text-xs text-gray-900 dark:text-white block truncate">{item.employee_name || '-'}</span>
-                  <span className="text-[11px] text-gray-400 font-mono">
-                     {new Date(item.timestamp).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                  </span>
-               </div>
-            </div>
+         {/* Middle Row: Staff Name + Timestamp */}
+         <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-800">
+            <span className="font-medium text-xs text-gray-900 dark:text-white truncate">
+               {item.employee_name || '-'}
+            </span>
+            <span className="text-xs text-gray-500 dark:text-gray-400 font-mono tabular-nums shrink-0">
+               {new Date(item.timestamp).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+            </span>
          </div>
 
-         {/* Bottom Row: Shift & Role Badges */}
-         <div className="flex items-center justify-between gap-2 pt-0.5">
+         {/* Bottom Row: Shift & Role */}
+         <div className="flex items-center justify-between gap-2">
             <div>
                {item.shift ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-lg font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
-                     <Clock size={11} className="text-blue-500" />
+                  <span className="inline-flex items-center text-xs px-2 py-0.5 rounded-md font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
                      {item.shift}
                   </span>
                ) : (
-                  <span className="text-[11px] px-2 py-0.5 rounded-lg text-gray-400 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 italic">
-                     Tanpa Shift
+                  <span className="text-xs px-2 py-0.5 rounded-md text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                     Tanpa shift
                   </span>
                )}
             </div>
 
-            <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg border ${roleStyle.bg} ${roleStyle.text} ${roleStyle.border}`}>
+            <span className={`text-xs font-medium px-2 py-0.5 rounded-md border ${roleStyle.bg} ${roleStyle.text} ${roleStyle.border}`}>
                {item.role || 'PACKING'}
             </span>
          </div>
@@ -1174,47 +1167,24 @@ const GlobalSearchCard = React.memo(({
    showTime?: boolean
 }) => {
    const staffName = item.employee_name || item.staff || item.user_email || '-';
-   const staffInitial = staffName.charAt(0).toUpperCase();
-   const roleStyle = ROLE_BADGE_STYLES[item.role] || {
-      bg: 'bg-gray-100 dark:bg-gray-800',
-      text: 'text-gray-700 dark:text-gray-300',
-      border: 'border-gray-200 dark:border-gray-700'
-   };
+   const serverLabel =
+      item.source_db === 'SUPABASE_PRIMARY' ? 'Supabase VPS' :
+      item.source_db === 'SUPABASE_ARCHIVE' ? 'Supabase Archive' :
+      item.source_db === 'SUPABASE_OLD' ? 'Supabase Lama' :
+      item.source_db === 'FIRESTORE' ? 'Firestore' : '-';
+   const isSuccessStatus = !item.status || item.status === 'COMPLETED' || item.status === 'OK';
 
    return (
-      <div className="p-4 rounded-2xl border bg-white dark:bg-gray-800 border-gray-200/80 dark:border-gray-700/80 shadow-sm hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-700 transition-all duration-200 flex flex-col gap-3">
-         {/* Top Row: Barcode + Server Origin + Copy */}
+      <div className="p-4 rounded-xl border bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 transition-colors duration-150 flex flex-col gap-3">
+         {/* Top Row: Barcode + Server + Copy */}
          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-               <div className="font-mono font-bold text-xs sm:text-sm text-gray-900 dark:text-white tracking-wide truncate bg-slate-50 dark:bg-gray-900/60 px-2.5 py-1 rounded-xl border border-gray-200 dark:border-gray-700 select-all">
-                  {item.barcode}
-               </div>
+            <div className="font-mono font-medium text-xs text-gray-900 dark:text-gray-100 truncate bg-gray-50 dark:bg-gray-900/60 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-gray-700 select-all min-w-0">
+               {item.barcode}
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-               {item.source_db === 'SUPABASE_PRIMARY' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                     <Zap size={10} className="text-emerald-500" />
-                     <span>Supabase VPS</span>
-                  </span>
-               )}
-               {item.source_db === 'SUPABASE_ARCHIVE' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-                     <Archive size={10} className="text-purple-500" />
-                     <span>Archive</span>
-                  </span>
-               )}
-               {item.source_db === 'SUPABASE_OLD' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                     <Database size={10} className="text-blue-500" />
-                     <span>Lama</span>
-                  </span>
-               )}
-               {item.source_db === 'FIRESTORE' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                     <Flame size={10} className="text-amber-500 fill-amber-500/30" />
-                     <span>Firestore</span>
-                  </span>
-               )}
+            <div className="flex items-center gap-2 shrink-0">
+               <span className="text-xs text-gray-500 dark:text-gray-400">
+                  {serverLabel}
+               </span>
                <button
                   type="button"
                   onClick={() => {
@@ -1223,43 +1193,40 @@ const GlobalSearchCard = React.memo(({
                         if (onCopyBarcode) onCopyBarcode(item.barcode);
                      }
                   }}
-                  className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 rounded-lg transition-colors cursor-pointer"
+                  className="p-1.5 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors duration-150 cursor-pointer"
                   title="Salin barcode"
                >
-                  <Copy size={13} />
+                  <Copy size={14} strokeWidth={1.5} />
                </button>
             </div>
          </div>
 
          {/* Middle: Staff Info + Timestamp */}
-         <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-800">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm shadow-indigo-500/20">
-                  {staffInitial}
-               </div>
-               <div className="min-w-0 flex-1">
-                  <span className="font-bold text-xs text-gray-900 dark:text-white block truncate">{staffName}</span>
-                  <span className="text-[11px] text-gray-400 font-mono">
-                     {item.timestamp ? (showTime ? new Date(item.timestamp).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : new Date(item.timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })) : '-'}
-                  </span>
-               </div>
-            </div>
+         <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/80">
+            <span className="font-medium text-xs text-gray-900 dark:text-gray-100 truncate">{staffName}</span>
+            <span className="text-xs text-gray-500 dark:text-gray-400 font-mono tabular-nums shrink-0">
+               {item.timestamp ? (showTime ? new Date(item.timestamp).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : new Date(item.timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })) : '-'}
+            </span>
          </div>
 
          {/* Destination / Description if available */}
          {(item.destination || item.description) && (
-            <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 px-1 truncate">
-               <MapPin size={11} className="text-gray-400 shrink-0" />
+            <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 truncate">
+               <MapPin size={14} strokeWidth={1.5} className="text-gray-400 shrink-0" />
                <span className="truncate">{item.destination || item.description}</span>
             </div>
          )}
 
          {/* Bottom Row: Role & Status */}
-         <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-gray-100 dark:border-gray-800">
-            <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg border ${roleStyle.bg} ${roleStyle.text} ${roleStyle.border}`}>
-               {item.role || 'UNKNOWN'}
+         <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-gray-700/80">
+            <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-700/70 text-gray-700 dark:text-gray-300">
+               {item.role || 'Tidak diketahui'}
             </span>
-            <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg border ${item.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border-red-200 dark:border-red-800'}`}>
+            <span className={`text-xs font-medium px-2 py-0.5 rounded-md border ${
+               isSuccessStatus
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-900/50'
+                  : 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400 border-red-200/80 dark:border-red-900/60'
+            }`}>
                {item.status || 'COMPLETED'}
             </span>
          </div>
@@ -1355,17 +1322,15 @@ const OjolCard = React.memo(({
    rowsPerPage: number,
    onCopyBarcode?: (barcode: string) => void
 }) => {
-   const driverInitial = (item.employee_name || '?').charAt(0).toUpperCase();
-
    return (
-      <div className="p-4 rounded-2xl border bg-white dark:bg-gray-800 border-gray-200/80 dark:border-gray-700/80 shadow-sm hover:shadow-md hover:border-cyan-300 dark:hover:border-cyan-700 transition-all duration-200 flex flex-col gap-3">
+      <div className="p-4 rounded-xl border bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 transition-colors duration-150 flex flex-col gap-3">
          {/* Top Row: Index + Barcode + Copy */}
          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0 flex-1">
-               <span className="w-6 h-6 rounded-lg bg-cyan-50 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400 font-mono font-bold text-[11px] flex items-center justify-center shrink-0 border border-cyan-100 dark:border-cyan-900/50">
-                  {(page - 1) * rowsPerPage + index + 1}
+               <span className="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-400 shrink-0">
+                  #{(page - 1) * rowsPerPage + index + 1}
                </span>
-               <div className="font-mono font-bold text-xs sm:text-sm text-gray-900 dark:text-white tracking-wide truncate bg-slate-50 dark:bg-gray-900/60 px-2.5 py-1 rounded-xl border border-gray-200 dark:border-gray-700 select-all">
+               <div className="font-mono font-medium text-xs sm:text-sm text-gray-900 dark:text-white truncate bg-gray-50 dark:bg-gray-900 px-2.5 py-1 rounded-md border border-gray-200 dark:border-gray-700 select-all">
                   {item.barcode}
                </div>
             </div>
@@ -1377,52 +1342,46 @@ const OjolCard = React.memo(({
                      if (onCopyBarcode) onCopyBarcode(item.barcode);
                   }
                }}
-               className="p-2 text-gray-400 hover:text-cyan-600 hover:bg-cyan-50 dark:hover:bg-cyan-950/30 rounded-xl transition-colors cursor-pointer shrink-0"
+               className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors duration-150 cursor-pointer shrink-0"
                title="Salin barcode"
             >
-               <Copy size={14} />
+               <Copy size={16} />
             </button>
          </div>
 
-         {/* Middle Row: Driver Avatar + Name + Timestamp */}
-         <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-800">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm shadow-cyan-500/20">
-                  {driverInitial}
-               </div>
-               <div className="min-w-0 flex-1">
-                  <span className="font-bold text-xs text-gray-900 dark:text-white block truncate">{item.employee_name || '-'}</span>
-                  <span className="text-[11px] text-gray-400 font-mono">
-                     {new Date(item.timestamp).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                  </span>
-               </div>
-            </div>
+         {/* Middle Row: Driver Name + Timestamp */}
+         <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-800">
+            <span className="font-medium text-xs text-gray-900 dark:text-white truncate">
+               {item.employee_name || '-'}
+            </span>
+            <span className="text-xs text-gray-500 dark:text-gray-400 font-mono tabular-nums shrink-0">
+               {new Date(item.timestamp).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+            </span>
          </div>
 
          {/* Destination / Context if available */}
          {item.destination && (
-            <div className="text-xs text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/40 p-2 rounded-xl border border-cyan-100 dark:border-cyan-900/50 flex items-center gap-1.5 truncate">
-               <MapPin size={12} className="shrink-0 text-cyan-600" />
+            <div className="text-xs text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/60 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 flex items-center gap-1.5 truncate">
+               <MapPin size={14} className="shrink-0 text-gray-400" />
                <span className="truncate">{item.destination}</span>
             </div>
          )}
 
-         {/* Bottom Row: Shift & Role Badges */}
-         <div className="flex items-center justify-between gap-2 pt-0.5">
+         {/* Bottom Row: Shift & Role */}
+         <div className="flex items-center justify-between gap-2">
             <div>
                {item.shift ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-lg font-bold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
-                     <Clock size={11} className="text-gray-500" />
+                  <span className="inline-flex items-center text-xs px-2 py-0.5 rounded-md font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
                      {item.shift}
                   </span>
                ) : (
-                  <span className="text-[11px] px-2 py-0.5 rounded-lg text-gray-400 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 italic">
-                     Tanpa Shift
+                  <span className="text-xs px-2 py-0.5 rounded-md text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                     Tanpa shift
                   </span>
                )}
             </div>
 
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg border bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800">
+            <span className="text-xs font-medium px-2 py-0.5 rounded-md border bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600">
                OJOL
             </span>
          </div>
@@ -13816,162 +13775,153 @@ if (filterPackingShift !== 'ALL') {
                <div className={`w-full h-full md:h-0 relative md:flex-1 md:min-h-0 md:overflow-x-hidden md:overflow-y-auto ${(selectedScanIds.length > 0 || (activeView.startsWith('GUDANG_') && selectedGudangIds.length > 0)) ? 'pb-32 sm:pb-36' : ''}`}>
 
                   {/* TOOLBARS CONTAINERS (Sticky on Desktop, Static on Mobile) */}
-                  {activeView !== 'PESANAN_90_HARI' && activeView !== 'SCAN_DAN_KIRIM' && (
+                  {activeView !== 'PESANAN_90_HARI' && activeView !== 'SCAN_DAN_KIRIM' && activeView !== 'DASHBOARD' && activeView !== 'SEARCH_ALL' && (
                   <div className="md:sticky md:top-0 relative z-30 shrink-0 bg-gray-50 dark:bg-gray-900/95 backdrop-blur-sm border-b border-gray-200 dark:border-gray-800">
 
                      {/* LOGISTIK HEADER */}
                      {activeView === 'LOGISTIK_DATA' && (
-                        <div className="bg-white dark:bg-gray-800 p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700 shrink-0">
-                           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 w-full">
-                              <div className="flex items-center gap-3">
-                                 <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/20">
-                                    {logistikActiveTab === 'LOGISTIK' ? <Truck className="w-5 h-5 sm:w-6 sm:h-6" /> : logistikActiveTab === 'PICKER' ? <ScanLine className="w-5 h-5 sm:w-6 sm:h-6" /> : <Ban className="w-5 h-5 sm:w-6 sm:h-6 text-rose-300" />}
-                                 </div>
-                                 <div>
-                                    <div className="flex items-center gap-2">
-                                       <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
-                                          {logistikActiveTab === 'LOGISTIK' ? 'Data Logistik' : logistikActiveTab === 'PICKER' ? 'Komparasi Picker vs Logistik' : 'Daftar Resi Cancel'}
-                                       </h2>
-                                    </div>
-                                    <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm mt-0.5">
-                                       {logistikActiveTab === 'LOGISTIK'
-                                          ? 'Kelola & import data resi logistik dengan cepat. Cukup copy-paste no resi / ID pesanan.'
-                                          : logistikActiveTab === 'PICKER'
-                                          ? `Komparasi 2 kolom data scan Picker vs data Logistik pada tanggal terpilih (${filterDate}).`
-                                          : `Daftar lengkap ${compComparisonStats.cancelPickerCount || 0} Resi Cancel di Picker & ${compComparisonStats.cancelLogistikCount || 0} Resi Cancel di Logistik (${filterDate}).`}
-                                    </p>
-                                 </div>
+                        <div className="bg-white dark:bg-gray-800 px-4 sm:px-6 pt-4 pb-0 border-b border-gray-200 dark:border-gray-700 shrink-0">
+                           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 w-full pb-4">
+                              <div>
+                                 <h2 className="text-lg sm:text-xl font-medium text-gray-900 dark:text-white tracking-tight">
+                                    {logistikActiveTab === 'LOGISTIK' ? 'Data Logistik' : logistikActiveTab === 'PICKER' ? 'Komparasi Picker vs Logistik' : 'Daftar Resi Batal'}
+                                 </h2>
+                                 <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm mt-0.5">
+                                    {logistikActiveTab === 'LOGISTIK'
+                                       ? 'Kelola dan impor data resi logistik dari Excel atau teks.'
+                                       : logistikActiveTab === 'PICKER'
+                                       ? `Komparasi data scan Picker vs Logistik pada tanggal ${filterDate}.`
+                                       : `Daftar ${(compComparisonStats.cancelPickerCount || 0).toLocaleString('id-ID')} resi batal di Picker dan ${(compComparisonStats.cancelLogistikCount || 0).toLocaleString('id-ID')} resi batal di Logistik (${filterDate}).`}
+                                 </p>
                               </div>
-                              <div className="flex items-center gap-3 w-full sm:w-auto relative">
-                                  {isDevModeNew && (
+                              <div className="flex items-center gap-2 w-full sm:w-auto relative">
+                                 {isDevModeNew && (
                                     <div ref={logistikDevToolsRef} className="relative">
                                        <button
                                           onClick={() => setIsLogistikDevToolsOpen(prev => !prev)}
-                                          className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-all active:scale-95 text-xs sm:text-sm cursor-pointer border shadow-sm ${
-                                             isLogistikDevToolsOpen 
-                                                ? 'bg-amber-600 text-white border-amber-500 shadow-amber-500/20 ring-2 ring-amber-500/30' 
-                                                : 'bg-amber-50 hover:bg-amber-100/80 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/80'
+                                          className={`flex items-center justify-center gap-2 h-9 px-3.5 rounded-lg font-medium transition-colors duration-150 text-xs sm:text-sm cursor-pointer border ${
+                                             isLogistikDevToolsOpen
+                                                ? 'bg-gray-900 text-white border-gray-900 dark:bg-gray-100 dark:text-gray-900 dark:border-gray-100'
+                                                : 'bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700'
                                           }`}
-                                          title="Buka Menu Dev Tools Logistik"
+                                          title="Buka menu Dev Tools Logistik"
                                        >
-                                          <Wrench size={16} className={`transition-transform duration-200 ${isLogistikDevToolsOpen ? 'rotate-45' : ''}`} />
+                                          <Wrench size={16} />
                                           <span>Dev Tools Logistik</span>
-                                          <span className="px-1.5 py-0.5 text-[10px] rounded-md font-extrabold bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-400/30">
-                                             7 Tools
+                                          <span className={`px-1.5 py-0.5 text-xs rounded font-mono tabular-nums ${isLogistikDevToolsOpen ? 'bg-white/20 dark:bg-gray-900/15' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}`}>
+                                             7
                                           </span>
-                                          <ChevronDown size={14} className={`transition-transform duration-200 ${isLogistikDevToolsOpen ? 'rotate-180' : ''}`} />
+                                          <ChevronDown size={14} className={`transition-transform duration-150 ${isLogistikDevToolsOpen ? 'rotate-180' : ''}`} />
                                        </button>
 
                                        {/* DevTools Dropdown Popover */}
                                        {isLogistikDevToolsOpen && (
                                           <>
                                              <div className="fixed inset-0 z-40" onClick={() => setIsLogistikDevToolsOpen(false)} />
-                                             <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl z-50 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                                             <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-50 overflow-hidden">
                                                 {/* Header inside popup */}
-                                                <div className="px-3 py-2.5 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
+                                                <div className="px-4 py-2.5 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
                                                    <div className="flex items-center gap-2">
-                                                      <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                                                         <Sparkles size={14} />
-                                                      </div>
-                                                      <span className="text-xs font-bold text-gray-800 dark:text-gray-200">Tools Khusus DevMode</span>
+                                                      <Wrench size={15} className="text-gray-500 dark:text-gray-400" />
+                                                      <span className="text-xs font-medium text-gray-900 dark:text-white">Tools DevMode Logistik</span>
                                                    </div>
                                                    <button
                                                       onClick={() => setIsLogistikDevToolsOpen(false)}
-                                                      className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                                                      className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-150 cursor-pointer"
                                                    >
                                                       <X size={14} />
                                                    </button>
                                                 </div>
 
-                                                <div className="p-1 space-y-1 max-h-[70vh] overflow-y-auto">
+                                                <div className="p-2 space-y-0.5 max-h-[70vh] overflow-y-auto">
                                                    {/* Section 1: Logistik 00 Cleaners & Adders */}
-                                                   <div className="px-2 pt-2 pb-1 text-[10px] font-extrabold tracking-wider uppercase text-amber-600 dark:text-amber-400">
-                                                      Khusus Role Logistik
+                                                   <div className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-gray-500 dark:text-gray-400">
+                                                      Khusus role Logistik
                                                    </div>
-                                                   
-                                                   {/* 0. Hapus Duplikat Logistik (Dengan Preview) */}
-                                                    <button
-                                                       onClick={() => { setIsLogistikDevToolsOpen(false); handleScanLogistikDuplicates(); }}
-                                                       disabled={isScanningLogistikDupes}
-                                                       className="w-full flex items-start gap-3 p-2.5 text-left rounded-xl hover:bg-purple-50 dark:hover:bg-purple-950/40 text-gray-700 dark:text-gray-200 transition-colors group cursor-pointer border border-transparent hover:border-purple-200 dark:hover:border-purple-800/60 disabled:opacity-50"
-                                                       title="Pindai dan bersihkan resi ganda/duplikat pada data Logistik (dengan preview tabel interaktif)"
-                                                    >
-                                                       <div className="w-8 h-8 rounded-lg bg-purple-500/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
-                                                          {isScanningLogistikDupes ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />}
-                                                       </div>
-                                                       <div className="flex-1 min-w-0">
-                                                          <div className="text-xs font-bold text-gray-900 dark:text-white flex items-center justify-between">
-                                                             <span>Hapus Duplikat Logistik</span>
-                                                             <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 bg-purple-100 dark:bg-purple-900/50 px-1.5 py-0.5 rounded">Preview</span>
-                                                          </div>
-                                                          <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-1">Deteksi &amp; bersihkan resi ganda/sama</p>
-                                                       </div>
-                                                    </button>
 
-                                                    {/* 1. Bersihkan Logistik 00 */}
+                                                   {/* 0. Hapus Duplikat Logistik (Dengan Preview) */}
+                                                   <button
+                                                      onClick={() => { setIsLogistikDevToolsOpen(false); handleScanLogistikDuplicates(); }}
+                                                      disabled={isScanningLogistikDupes}
+                                                      className="w-full flex items-start gap-2.5 p-2 text-left rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/60 text-gray-700 dark:text-gray-200 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                                                      title="Pindai dan bersihkan resi ganda pada data Logistik"
+                                                   >
+                                                      <span className="mt-0.5 text-gray-500 dark:text-gray-400 shrink-0">
+                                                         {isScanningLogistikDupes ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />}
+                                                      </span>
+                                                      <div className="flex-1 min-w-0">
+                                                         <div className="text-xs font-medium text-gray-900 dark:text-white flex items-center justify-between gap-2">
+                                                            <span>Hapus duplikat Logistik</span>
+                                                            <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded">Pratinjau</span>
+                                                         </div>
+                                                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">Deteksi dan bersihkan resi ganda</p>
+                                                      </div>
+                                                   </button>
+
+                                                   {/* 1. Bersihkan Logistik 00 */}
                                                    <button
                                                       onClick={() => { setIsLogistikDevToolsOpen(false); handleCleanDevModeLogistikData(); }}
                                                       disabled={isCleaningDevModeLogistik}
-                                                      className="w-full flex items-start gap-3 p-2.5 text-left rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/40 text-gray-700 dark:text-gray-200 transition-colors group cursor-pointer border border-transparent hover:border-amber-200 dark:hover:border-amber-800/60 disabled:opacity-50"
+                                                      className="w-full flex items-start gap-2.5 p-2 text-left rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/60 text-gray-700 dark:text-gray-200 transition-colors duration-150 cursor-pointer disabled:opacity-50"
                                                    >
-                                                      <div className="w-8 h-8 rounded-lg bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                                                      <span className="mt-0.5 text-gray-500 dark:text-gray-400 shrink-0">
                                                          {isCleaningDevModeLogistik ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
-                                                      </div>
+                                                      </span>
                                                       <div className="flex-1 min-w-0">
-                                                         <div className="text-xs font-bold text-gray-900 dark:text-white flex items-center justify-between">
+                                                         <div className="text-xs font-medium text-gray-900 dark:text-white flex items-center justify-between gap-2">
                                                             <span>Bersihkan Logistik 00</span>
-                                                            <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/50 px-1.5 py-0.5 rounded">Auto</span>
+                                                            <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded">Otomatis</span>
                                                          </div>
-                                                         <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-1">Auto-pad 00 pd resi diawali 4 atau 2</p>
+                                                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">Auto-pad 00 pada resi awalan 4 atau 2</p>
                                                       </div>
                                                    </button>
 
                                                    {/* 2. Manual Logistik 00 */}
                                                    <button
                                                       onClick={() => { setIsLogistikDevToolsOpen(false); setDevModeModalText(''); setDevModeModalConfig({ isOpen: true, type: 'NORMAL' }); }}
-                                                      className="w-full flex items-start gap-3 p-2.5 text-left rounded-xl hover:bg-orange-50 dark:hover:bg-orange-950/40 text-gray-700 dark:text-gray-200 transition-colors group cursor-pointer border border-transparent hover:border-orange-200 dark:hover:border-orange-800/60"
+                                                      className="w-full flex items-start gap-2.5 p-2 text-left rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/60 text-gray-700 dark:text-gray-200 transition-colors duration-150 cursor-pointer"
                                                    >
-                                                      <div className="w-8 h-8 rounded-lg bg-orange-500/10 dark:bg-orange-500/20 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                                                      <span className="mt-0.5 text-gray-500 dark:text-gray-400 shrink-0">
                                                          <Plus size={16} />
-                                                      </div>
+                                                      </span>
                                                       <div className="flex-1 min-w-0">
-                                                         <div className="text-xs font-bold text-gray-900 dark:text-white">Manual Logistik 00</div>
-                                                         <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-1">Input massal tambah 00 di depan resi</p>
+                                                         <div className="text-xs font-medium text-gray-900 dark:text-white">Manual Logistik 00</div>
+                                                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">Input massal tambah 00 di depan resi</p>
                                                       </div>
                                                    </button>
 
                                                    {/* 3. Manual Excel Logistik */}
                                                    <button
                                                       onClick={() => { setIsLogistikDevToolsOpen(false); setDevModeModalText(''); setDevModeModalConfig({ isOpen: true, type: 'EXCEL' }); }}
-                                                      className="w-full flex items-start gap-3 p-2.5 text-left rounded-xl hover:bg-yellow-50 dark:hover:bg-yellow-950/40 text-gray-700 dark:text-gray-200 transition-colors group cursor-pointer border border-transparent hover:border-yellow-200 dark:hover:border-yellow-800/60"
-                                                      title="Tool Khusus DevMode Logistik: Input massal via Copy Paste Excel untuk menambahkan 00 di depan resi (Otomatis ambil kolom 2)"
+                                                      className="w-full flex items-start gap-2.5 p-2 text-left rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/60 text-gray-700 dark:text-gray-200 transition-colors duration-150 cursor-pointer"
+                                                      title="Input massal via salin-tempel Excel (otomatis ambil kolom 2)"
                                                    >
-                                                      <div className="w-8 h-8 rounded-lg bg-yellow-500/10 dark:bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                                                      <span className="mt-0.5 text-gray-500 dark:text-gray-400 shrink-0">
                                                          <FileSpreadsheet size={16} />
-                                                      </div>
+                                                      </span>
                                                       <div className="flex-1 min-w-0">
-                                                         <div className="text-xs font-bold text-gray-900 dark:text-white">Manual Excel Logistik</div>
-                                                         <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-1">Paste Excel, otomatis ambil kolom 2</p>
+                                                         <div className="text-xs font-medium text-gray-900 dark:text-white">Manual Excel Logistik</div>
+                                                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">Tempel Excel, otomatis ambil kolom 2</p>
                                                       </div>
                                                    </button>
 
                                                    {/* Section 2: Global Barcode Formatting & Cleaners */}
-                                                   <div className="px-2 pt-3 pb-1 text-[10px] font-extrabold tracking-wider uppercase text-rose-600 dark:text-rose-400 border-t border-gray-100 dark:border-gray-700 mt-1">
-                                                      Format & Repair Barcode (Semua Role)
+                                                   <div className="px-2.5 pt-2.5 pb-1 text-xs font-medium text-gray-500 dark:text-gray-400 border-t border-gray-200 dark:border-gray-700 mt-1.5">
+                                                      Format barcode (semua role)
                                                    </div>
 
                                                    {/* 4. Manual Hapus 00 */}
                                                    <button
                                                       onClick={() => { setIsLogistikDevToolsOpen(false); setDevModeModalText(''); setDevModeModalConfig({ isOpen: true, type: 'REMOVE_00' }); }}
-                                                      className="w-full flex items-start gap-3 p-2.5 text-left rounded-xl hover:bg-red-50 dark:hover:bg-red-950/40 text-gray-700 dark:text-gray-200 transition-colors group cursor-pointer border border-transparent hover:border-red-200 dark:hover:border-red-800/60"
-                                                      title="Tool Khusus DevMode: Input massal untuk menghapus 00 di depan resi (Semua Role)"
+                                                      className="w-full flex items-start gap-2.5 p-2 text-left rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/60 text-gray-700 dark:text-gray-200 transition-colors duration-150 cursor-pointer"
+                                                      title="Input massal untuk menghapus 00 di depan resi"
                                                    >
-                                                      <div className="w-8 h-8 rounded-lg bg-red-500/10 dark:bg-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                                                      <span className="mt-0.5 text-gray-500 dark:text-gray-400 shrink-0">
                                                          <Minus size={16} />
-                                                      </div>
+                                                      </span>
                                                       <div className="flex-1 min-w-0">
-                                                         <div className="text-xs font-bold text-gray-900 dark:text-white">Manual Hapus 00</div>
-                                                         <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-1">Input massal hapus 00 di depan resi</p>
+                                                         <div className="text-xs font-medium text-gray-900 dark:text-white">Manual hapus 00</div>
+                                                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">Input massal hapus 00 di depan resi</p>
                                                       </div>
                                                    </button>
 
@@ -13979,15 +13929,15 @@ if (filterPackingShift !== 'ALL') {
                                                    <button
                                                       onClick={() => { setIsLogistikDevToolsOpen(false); handleCleanDevMode0026Data(); }}
                                                       disabled={isCleaningDevMode0026}
-                                                      className="w-full flex items-start gap-3 p-2.5 text-left rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-gray-700 dark:text-gray-200 transition-colors group cursor-pointer border border-transparent hover:border-rose-200 dark:hover:border-rose-800/60 disabled:opacity-50"
-                                                      title="Tool Khusus DevMode: Hapus prefix 00 pada resi 0026 -> 26 (Role Checker, Picker, Packing, Ojol)"
+                                                      className="w-full flex items-start gap-2.5 p-2 text-left rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/60 text-gray-700 dark:text-gray-200 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                                                      title="Hapus prefix 00 pada resi 0026 menjadi 26"
                                                    >
-                                                      <div className="w-8 h-8 rounded-lg bg-rose-500/10 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                                                      <span className="mt-0.5 text-gray-500 dark:text-gray-400 shrink-0">
                                                          {isCleaningDevMode0026 ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
-                                                      </div>
+                                                      </span>
                                                       <div className="flex-1 min-w-0">
-                                                         <div className="text-xs font-bold text-gray-900 dark:text-white">Hapus 00 pada 0026</div>
-                                                         <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-1">Hapus prefix 00 pd resi 0026 -&gt; 26</p>
+                                                         <div className="text-xs font-medium text-gray-900 dark:text-white">Hapus 00 pada 0026</div>
+                                                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">Hapus awalan 00 pada resi 0026 -&gt; 26</p>
                                                       </div>
                                                    </button>
 
@@ -13995,15 +13945,15 @@ if (filterPackingShift !== 'ALL') {
                                                    <button
                                                       onClick={() => { setIsLogistikDevToolsOpen(false); handleCleanDevModeLxadData(); }}
                                                       disabled={isCleaningDevModeLxad}
-                                                      className="w-full flex items-start gap-3 p-2.5 text-left rounded-xl hover:bg-teal-50 dark:hover:bg-teal-950/40 text-gray-700 dark:text-gray-200 transition-colors group cursor-pointer border border-transparent hover:border-teal-200 dark:hover:border-teal-800/60 disabled:opacity-50"
-                                                      title="Tool Khusus DevMode: Format resi LXADxxxxxxxx menjadi LXAD-xxxxxxxxx (Semua Role)"
+                                                      className="w-full flex items-start gap-2.5 p-2 text-left rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/60 text-gray-700 dark:text-gray-200 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                                                      title="Format resi LXADxxxxxxxx menjadi LXAD-xxxxxxxxx"
                                                    >
-                                                      <div className="w-8 h-8 rounded-lg bg-teal-500/10 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                                                      <span className="mt-0.5 text-gray-500 dark:text-gray-400 shrink-0">
                                                          {isCleaningDevModeLxad ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
-                                                      </div>
+                                                      </span>
                                                       <div className="flex-1 min-w-0">
-                                                         <div className="text-xs font-bold text-gray-900 dark:text-white">Format LXAD</div>
-                                                         <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-1">Format LXADxxxxxxxx -&gt; LXAD-xxxxxxxxx</p>
+                                                         <div className="text-xs font-medium text-gray-900 dark:text-white">Format LXAD</div>
+                                                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">Ubah LXADxxxxxxxx -&gt; LXAD-xxxxxxxxx</p>
                                                       </div>
                                                    </button>
 
@@ -14011,15 +13961,15 @@ if (filterPackingShift !== 'ALL') {
                                                    <button
                                                       onClick={() => { setIsLogistikDevToolsOpen(false); handleCleanDevModeJnapData(); }}
                                                       disabled={isCleaningDevModeJnap}
-                                                      className="w-full flex items-start gap-3 p-2.5 text-left rounded-xl hover:bg-cyan-50 dark:hover:bg-cyan-950/40 text-gray-700 dark:text-gray-200 transition-colors group cursor-pointer border border-transparent hover:border-cyan-200 dark:hover:border-cyan-800/60 disabled:opacity-50"
-                                                      title="Tool Khusus DevMode: Format resi JNAPxxxxxxxx menjadi JNAP-xxxxxxxxx (Semua Role)"
+                                                      className="w-full flex items-start gap-2.5 p-2 text-left rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/60 text-gray-700 dark:text-gray-200 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                                                      title="Format resi JNAPxxxxxxxx menjadi JNAP-xxxxxxxxx"
                                                    >
-                                                      <div className="w-8 h-8 rounded-lg bg-cyan-500/10 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                                                      <span className="mt-0.5 text-gray-500 dark:text-gray-400 shrink-0">
                                                          {isCleaningDevModeJnap ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
-                                                      </div>
+                                                      </span>
                                                       <div className="flex-1 min-w-0">
-                                                         <div className="text-xs font-bold text-gray-900 dark:text-white">Format JNAP</div>
-                                                         <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-1">Format JNAPxxxxxxxx -&gt; JNAP-xxxxxxxxx</p>
+                                                         <div className="text-xs font-medium text-gray-900 dark:text-white">Format JNAP</div>
+                                                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">Ubah JNAPxxxxxxxx -&gt; JNAP-xxxxxxxxx</p>
                                                       </div>
                                                    </button>
                                                 </div>
@@ -14029,65 +13979,65 @@ if (filterPackingShift !== 'ALL') {
                                     </div>
                                  )}
                                  {logistikActiveTab === 'LOGISTIK' ? (
-                                      <div className="flex flex-wrap items-center gap-2 sm:w-auto w-full">
-                                         <button
-                                            onClick={() => {
-                                               setIsLogistikExcelModalOpen(true);
-                                               setLogistikExcelFile(null);
-                                               setLogistikExcelExtractedRows([]);
-                                               setLogistikExcelSheetSummary([]);
-                                               setLogistikExcelProgress({ current: 0, total: 0, percentage: 0 });
-                                            }}
-                                            className="flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-lg shadow-emerald-200 dark:shadow-none transition-all active:scale-95 sm:w-auto w-full border border-emerald-500/20 cursor-pointer text-xs sm:text-sm"
-                                            title="Import file Excel dengan banyak sheet (mengambil kolom B2:B)"
-                                         >
-                                            <FileSpreadsheet size={17} />
-                                            <span>Import Excel</span>
-                                         </button>
-                                         <button
-                                            onClick={() => setIsLogistikImportModalOpen(true)}
-                                            className="flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-lg shadow-indigo-200 dark:shadow-none transition-all active:scale-95 sm:w-auto w-full border border-indigo-500/20 cursor-pointer text-xs sm:text-sm"
-                                         >
-                                            <Plus size={17} />
-                                            <span>Import Text (Cepat)</span>
-                                         </button>
-                                      </div>
-                                   ) : (
-                                     <div className="flex items-center gap-2 sm:w-auto w-full">
-                                        <button
-                                           onClick={() => {
-                                              resetDualComparisonFilters();
-                                              loadDualComparisonData();
-                                           }}
-                                           disabled={isLoadingDualComparison}
-                                           className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-750 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl font-bold transition-all text-xs sm:text-sm cursor-pointer disabled:opacity-50 shadow-xs"
-                                        >
-                                           <RefreshCw size={15} className={isLoadingDualComparison ? 'animate-spin' : ''} />
-                                           <span>Refresh Data</span>
-                                        </button>
-                                     </div>
-                                  )}
+                                    <div className="flex flex-wrap items-center gap-2 sm:w-auto w-full">
+                                       <button
+                                          onClick={() => {
+                                             setIsLogistikExcelModalOpen(true);
+                                             setLogistikExcelFile(null);
+                                             setLogistikExcelExtractedRows([]);
+                                             setLogistikExcelSheetSummary([]);
+                                             setLogistikExcelProgress({ current: 0, total: 0, percentage: 0 });
+                                          }}
+                                          className="flex items-center justify-center gap-2 h-9 px-3.5 bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium transition-colors duration-150 sm:w-auto w-full cursor-pointer text-xs sm:text-sm"
+                                          title="Impor file Excel multi-sheet (kolom B2:B)"
+                                       >
+                                          <FileSpreadsheet size={16} className="text-emerald-600 dark:text-emerald-400" />
+                                          <span>Impor Excel</span>
+                                       </button>
+                                       <button
+                                          onClick={() => setIsLogistikImportModalOpen(true)}
+                                          className="flex items-center justify-center gap-2 h-9 px-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors duration-150 sm:w-auto w-full cursor-pointer text-xs sm:text-sm"
+                                       >
+                                          <Plus size={16} />
+                                          <span>Impor teks</span>
+                                       </button>
+                                    </div>
+                                 ) : (
+                                    <div className="flex items-center gap-2 sm:w-auto w-full">
+                                       <button
+                                          onClick={() => {
+                                             resetDualComparisonFilters();
+                                             loadDualComparisonData();
+                                          }}
+                                          disabled={isLoadingDualComparison}
+                                          className="flex items-center justify-center gap-1.5 h-9 px-3.5 bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium transition-colors duration-150 text-xs sm:text-sm cursor-pointer disabled:opacity-50"
+                                       >
+                                          <RefreshCw size={15} className={isLoadingDualComparison ? 'animate-spin' : ''} />
+                                          <span>Muat ulang</span>
+                                       </button>
+                                    </div>
+                                 )}
                               </div>
                            </div>
 
-                           {/* 2-TAB SWITCHER FOR DATA LOGISTIK */}
-                           <div className="flex items-center gap-2 mt-5 pt-3 border-t border-gray-100 dark:border-gray-750">
+                           {/* 3-TAB SWITCHER FOR DATA LOGISTIK */}
+                           <div className="flex items-center gap-6 overflow-x-auto border-t border-gray-100 dark:border-gray-700/70">
                               <button
                                  onClick={() => setLogistikActiveTab('LOGISTIK')}
-                                 className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                                 className={`flex items-center gap-2 py-3 border-b-2 text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                                     logistikActiveTab === 'LOGISTIK'
-                                       ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 ring-2 ring-indigo-500/20'
-                                       : 'bg-gray-100 hover:bg-gray-200 dark:bg-gray-750 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300'
+                                       ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
+                                       : 'border-transparent text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
                                  }`}
                               >
                                  <Truck size={16} />
                                  <span>Data Logistik</span>
-                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                 <span className={`px-2 py-0.5 rounded-md text-xs font-mono tabular-nums ${
                                     logistikActiveTab === 'LOGISTIK'
-                                       ? 'bg-white/20 text-white'
-                                       : 'bg-gray-200 dark:bg-gray-650 text-gray-700 dark:text-gray-300'
+                                       ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                                       : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
                                  }`}>
-                                    {totalRows.toLocaleString('id-ID')} Resi
+                                    {totalRows.toLocaleString('id-ID')}
                                  </span>
                               </button>
 
@@ -14097,20 +14047,20 @@ if (filterPackingShift !== 'ALL') {
                                     setPickerLogistikPage(1);
                                     setCompLogistikPage(1);
                                  }}
-                                 className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                                 className={`flex items-center gap-2 py-3 border-b-2 text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                                     logistikActiveTab === 'PICKER'
-                                       ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/25 ring-2 ring-cyan-500/20'
-                                       : 'bg-gray-100 hover:bg-gray-200 dark:bg-gray-750 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300'
+                                       ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
+                                       : 'border-transparent text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
                                  }`}
                               >
                                  <ArrowRightLeft size={16} />
                                  <span>Komparasi Picker vs Logistik</span>
-                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                 <span className={`px-2 py-0.5 rounded-md text-xs font-mono tabular-nums ${
                                     logistikActiveTab === 'PICKER'
-                                       ? 'bg-white/20 text-white'
-                                       : 'bg-gray-200 dark:bg-gray-650 text-gray-700 dark:text-gray-300'
+                                       ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                                       : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
                                  }`}>
-                                    {(compComparisonStats.matchCount || 0).toLocaleString('id-ID')} Match / {(compComparisonStats.totalPicker || 0).toLocaleString('id-ID')} Pckr
+                                    {(compComparisonStats.matchCount || 0).toLocaleString('id-ID')} / {(compComparisonStats.totalPicker || 0).toLocaleString('id-ID')}
                                  </span>
                               </button>
 
@@ -14120,20 +14070,20 @@ if (filterPackingShift !== 'ALL') {
                                     setCancelViewPickerPage(1);
                                     setCancelViewLogistikPage(1);
                                  }}
-                                 className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                                 className={`flex items-center gap-2 py-3 border-b-2 text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                                     logistikActiveTab === 'CANCEL'
-                                       ? 'bg-rose-600 text-white shadow-md shadow-rose-600/25 ring-2 ring-rose-500/20'
-                                       : 'bg-gray-100 hover:bg-gray-200 dark:bg-gray-750 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300'
+                                       ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
+                                       : 'border-transparent text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
                                  }`}
                               >
                                  <Ban size={16} />
-                                 <span>Daftar Resi Cancel</span>
-                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                 <span>Daftar Resi Batal</span>
+                                 <span className={`px-2 py-0.5 rounded-md text-xs font-mono tabular-nums ${
                                     logistikActiveTab === 'CANCEL'
-                                       ? 'bg-white/20 text-white'
-                                       : 'bg-gray-200 dark:bg-gray-650 text-gray-700 dark:text-gray-300'
+                                       ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                                       : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
                                  }`}>
-                                    {(compComparisonStats.cancelPickerCount || 0).toLocaleString('id-ID')} Picker / {(compComparisonStats.cancelLogistikCount || 0).toLocaleString('id-ID')} Logistik
+                                    {(compComparisonStats.cancelPickerCount || 0).toLocaleString('id-ID')} / {(compComparisonStats.cancelLogistikCount || 0).toLocaleString('id-ID')}
                                  </span>
                               </button>
                            </div>
@@ -14142,16 +14092,16 @@ if (filterPackingShift !== 'ALL') {
 
                      {/* TOOLBAR 1: Packing, Sortir, Scan All, Ojol, Failed Scans, Gudang, Logistik */}
                      {(activeView === 'PACKING_DATA' || activeView === 'PACKING_2_DATA' || activeView === 'SORTIR_DATA' || (activeView === 'LOGISTIK_DATA' && logistikActiveTab === 'LOGISTIK') || (activeView === 'PICKER_DATA' || activeView === 'CHECKER_DATA') || activeView === 'LEADER_2_DATA' || activeView === 'LEADER_PENDING_ADMIN' || activeView === 'GUDANG_PENDING' || activeView === 'GUDANG_READY' || activeView === 'GUDANG_CANCEL' || activeView === 'GUDANG_REPORT' || activeView === 'GUDANG_BUNDLING' || activeView === 'SCAN_ALL' || activeView === 'OJOL_DATA' || activeView === 'FAILED_SCANS') && (
-                        <div className="p-3 sm:p-4 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200/80 dark:border-gray-800 shrink-0 w-full max-w-[100vw] shadow-2xs">
+                        <div className="px-4 sm:px-6 py-3 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shrink-0 w-full max-w-[100vw]">
 
                            {/* REFACTORED TOOLBAR FOR PACKING, SORTIR, PICKER, OJOL, SCAN_ALL, GUDANG, LOGISTIK (UNIFIED GRID) */}
                            {(['PACKING_DATA', 'PACKING_2_DATA', 'SORTIR_DATA', 'PICKER_DATA', 'CHECKER_DATA', 'LEADER_2_DATA', 'LEADER_PENDING_ADMIN', 'OJOL_DATA', 'SCAN_ALL', 'GUDANG_PENDING', 'GUDANG_READY', 'GUDANG_CANCEL', 'GUDANG_REPORT', 'GUDANG_BUNDLING', 'LOGISTIK_DATA'].includes(activeView)) ? (
                               <div className="flex flex-col gap-3 w-full">
                                  {/* TOP SUB-ROW: Mode Selector (1 Hari / Rentang Tanggal) */}
                                  {canUse7DaysRangeFilter && (
-                                    <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-gray-200/70 dark:border-gray-800/80 flex-wrap">
-                                       <div className="flex items-center gap-2.5 flex-wrap">
-                                          <div className="inline-flex rounded-xl p-1 bg-gray-100/90 dark:bg-gray-800/90 border border-gray-200 dark:border-gray-700/80 text-xs sm:text-sm font-bold shadow-2xs">
+                                    <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-gray-200 dark:border-gray-800 flex-wrap">
+                                       <div className="flex items-center gap-2 flex-wrap">
+                                          <div className="inline-flex rounded-lg p-1 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-medium">
                                              <button
                                                 type="button"
                                                 onClick={() => {
@@ -14161,10 +14111,10 @@ if (filterPackingShift !== 'ALL') {
                                                       setHasExecutedRangeSearch(false);
                                                    }
                                                 }}
-                                                className={`px-4 py-2 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${dateFilterMode === 'SINGLE' ? 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-xs font-black ring-1 ring-black/5 dark:ring-white/10' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white font-semibold'}`}
+                                                className={`px-3 py-1.5 rounded-md transition-colors duration-150 cursor-pointer flex items-center gap-1.5 ${dateFilterMode === 'SINGLE' ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
                                              >
                                                 <CalendarIcon size={15} />
-                                                <span>1 Hari</span>
+                                                <span>1 hari</span>
                                              </button>
                                              <button
                                                 type="button"
@@ -14177,10 +14127,10 @@ if (filterPackingShift !== 'ALL') {
                                                       setTotalRows(0);
                                                    }
                                                 }}
-                                                className={`px-4 py-2 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${dateFilterMode === 'RANGE' ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm font-black ring-1 ring-blue-500/50' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white font-semibold'}`}
+                                                className={`px-3 py-1.5 rounded-md transition-colors duration-150 cursor-pointer flex items-center gap-1.5 ${dateFilterMode === 'RANGE' ? 'bg-blue-600 text-white' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
                                              >
                                                 <Calendar size={15} />
-                                                <span>Rentang Tanggal</span>
+                                                <span>Rentang tanggal</span>
                                              </button>
                                           </div>
 
@@ -14194,25 +14144,25 @@ if (filterPackingShift !== 'ALL') {
                                                    setRangeStartDate(sevenDaysAgo);
                                                    setRangeEndDate(today);
                                                 }}
-                                                className="px-3.5 py-2 text-xs font-bold rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-95"
+                                                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors duration-150 flex items-center gap-1.5 cursor-pointer"
                                                 title="Set otomatis rentang 7 hari terakhir s/d hari ini"
                                              >
-                                                <span>⚡ 7 Hari Terakhir</span>
+                                                <span>7 hari terakhir</span>
                                              </button>
                                            )}
                                        </div>
 
                                        {dateFilterMode === 'RANGE' && (
-                                          <div className="flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/40 px-3 py-1.5 rounded-xl border border-indigo-200/60 dark:border-indigo-800/40 transition-all">
+                                          <div className="flex items-center gap-2 text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700">
                                              {isLoadingPacking ? (
                                                 <>
-                                                   <Loader2 size={13} className="animate-spin text-indigo-600 dark:text-indigo-400" />
-                                                   <span>Mengambil Data Supabase...</span>
+                                                   <Loader2 size={14} className="animate-spin text-blue-600 dark:text-blue-400" />
+                                                   <span>Mengambil data Supabase...</span>
                                                 </>
                                              ) : (
                                                 <>
-                                                   <Database size={13} />
-                                                   <span>Mode Rentang Tanggal (Supabase)</span>
+                                                   <Database size={14} className="text-gray-500 dark:text-gray-400" />
+                                                   <span>Mode rentang tanggal (Supabase)</span>
                                                 </>
                                              )}
                                           </div>
@@ -14222,17 +14172,16 @@ if (filterPackingShift !== 'ALL') {
 
                                  {/* ROW 1: Date Filter, Cancel Only / Role, Search Box */}
                                  <div className="grid grid-cols-12 gap-3 items-center">
-                                    {/* 1. Date Filter (h-11, Instant click anywhere to open calendar, No text selection) */}
-                                    <div className={`col-span-12 ${canUse7DaysRangeFilter && dateFilterMode === 'RANGE' ? 'sm:col-span-12 md:col-span-7 lg:col-span-6' : 'sm:col-span-5 md:col-span-4 lg:col-span-3'} relative h-11`}>
+                                    {/* 1. Date Filter (h-10) */}
+                                    <div className={`col-span-12 ${canUse7DaysRangeFilter && dateFilterMode === 'RANGE' ? 'sm:col-span-12 md:col-span-7 lg:col-span-6' : 'sm:col-span-5 md:col-span-4 lg:col-span-3'} relative h-10`}>
                                        {canUse7DaysRangeFilter && dateFilterMode === 'RANGE' ? (
-                                          <div className="flex items-center gap-2 h-11 w-full select-none">
-                                             {/* Tanggal Mulai (Full Click Area, No text selection/block, Clear Border) */}
-                                             <div className="relative flex-1 h-full group select-none rounded-xl">
-                                                <div className="absolute inset-0 w-full h-full pl-9 pr-7 bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 group-hover:border-blue-500 dark:group-hover:border-blue-400 rounded-xl text-xs sm:text-sm flex items-center font-bold text-slate-800 dark:text-slate-100 shadow-xs pointer-events-none select-none transition-all truncate">
-                                                   {formatDisplayDate(rangeStartDate) || rangeStartDate || 'Tanggal Mulai'}
+                                          <div className="flex items-center gap-2 h-10 w-full select-none">
+                                             <div className="relative flex-1 h-full group select-none rounded-lg">
+                                                <div className="absolute inset-0 w-full h-full pl-9 pr-7 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 group-hover:border-gray-300 dark:group-hover:border-gray-600 rounded-lg text-xs sm:text-sm flex items-center font-medium text-gray-900 dark:text-gray-100 pointer-events-none select-none transition-colors duration-150 truncate">
+                                                   {formatDisplayDate(rangeStartDate) || rangeStartDate || 'Tanggal mulai'}
                                                 </div>
-                                                <CalendarIcon size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-500 dark:text-blue-400 pointer-events-none z-10 transition-colors" />
-                                                <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 group-hover:text-blue-500 pointer-events-none z-10 transition-colors" />
+                                                <CalendarIcon size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />
+                                                <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />
                                                 <input
                                                    type="date"
                                                    value={rangeStartDate}
@@ -14263,17 +14212,16 @@ if (filterPackingShift !== 'ALL') {
                                                 />
                                              </div>
 
-                                             <span className="px-2.5 py-1 bg-slate-100 dark:bg-slate-700/80 border border-slate-300 dark:border-slate-600 text-[11px] font-black text-slate-600 dark:text-slate-300 rounded-lg shrink-0 select-none shadow-2xs">
+                                             <span className="px-2 py-1 text-xs font-medium text-gray-500 dark:text-gray-400 shrink-0 select-none">
                                                 s/d
                                              </span>
 
-                                             {/* Tanggal Akhir (Full Click Area, No text selection/block, Clear Border) */}
-                                             <div className="relative flex-1 h-full group select-none rounded-xl">
-                                                <div className="absolute inset-0 w-full h-full pl-9 pr-7 bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 group-hover:border-blue-500 dark:group-hover:border-blue-400 rounded-xl text-xs sm:text-sm flex items-center font-bold text-slate-800 dark:text-slate-100 shadow-xs pointer-events-none select-none transition-all truncate">
-                                                   {formatDisplayDate(rangeEndDate) || rangeEndDate || 'Tanggal Akhir'}
+                                             <div className="relative flex-1 h-full group select-none rounded-lg">
+                                                <div className="absolute inset-0 w-full h-full pl-9 pr-7 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 group-hover:border-gray-300 dark:group-hover:border-gray-600 rounded-lg text-xs sm:text-sm flex items-center font-medium text-gray-900 dark:text-gray-100 pointer-events-none select-none transition-colors duration-150 truncate">
+                                                   {formatDisplayDate(rangeEndDate) || rangeEndDate || 'Tanggal akhir'}
                                                 </div>
-                                                <CalendarIcon size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-500 dark:text-blue-400 pointer-events-none z-10 transition-colors" />
-                                                <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 group-hover:text-blue-500 pointer-events-none z-10 transition-colors" />
+                                                <CalendarIcon size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />
+                                                <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />
                                                 <input
                                                    type="date"
                                                    value={rangeEndDate}
@@ -14309,7 +14257,7 @@ if (filterPackingShift !== 'ALL') {
                                                 type="button"
                                                 onClick={() => handleSearchDateRange()}
                                                 disabled={isLoadingPacking}
-                                                className={`h-full px-3.5 sm:px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-95 text-white font-black text-xs sm:text-sm rounded-xl shadow-md shadow-blue-500/25 flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0 disabled:opacity-50 ${hasExecutedRangeSearch && (rangeStartDate !== appliedRangeStartDate || rangeEndDate !== appliedRangeEndDate) ? 'ring-2 ring-amber-400 ring-offset-1 shadow-amber-500/30' : ''}`}
+                                                className={`h-full px-3.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-50 ${hasExecutedRangeSearch && (rangeStartDate !== appliedRangeStartDate || rangeEndDate !== appliedRangeEndDate) ? 'ring-2 ring-amber-400' : ''}`}
                                                 title="Klik untuk mengambil data rentang tanggal"
                                              >
                                                 {isLoadingPacking ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
@@ -14317,13 +14265,13 @@ if (filterPackingShift !== 'ALL') {
                                              </button>
                                           </div>
                                        ) : (
-                                          <div className="relative w-full h-11 select-none">
-                                             <div className="relative w-full h-full group select-none rounded-xl">
-                                                <div className={`absolute inset-0 w-full h-full pl-10 pr-9 bg-white dark:bg-slate-800 border-2 rounded-xl text-xs sm:text-sm flex items-center font-bold shadow-xs pointer-events-none select-none transition-all ${canManageDate ? 'border-slate-300 dark:border-slate-600 group-hover:border-blue-500 dark:group-hover:border-blue-400 text-slate-800 dark:text-slate-100' : 'border-slate-200 dark:border-slate-700 text-slate-400 bg-slate-50 dark:bg-slate-900/50'}`}>
-                                                   {formatDisplayDate(canManageDate ? filterDate : getTodayString()) || filterDate || 'Pilih Tanggal'}
+                                          <div className="relative w-full h-10 select-none">
+                                             <div className="relative w-full h-full group select-none rounded-lg">
+                                                <div className={`absolute inset-0 w-full h-full pl-9 pr-8 bg-white dark:bg-gray-800 border rounded-lg text-xs sm:text-sm flex items-center font-medium pointer-events-none select-none transition-colors duration-150 ${canManageDate ? 'border-gray-200 dark:border-gray-700 group-hover:border-gray-300 dark:group-hover:border-gray-600 text-gray-900 dark:text-gray-100' : 'border-gray-200 dark:border-gray-700 text-gray-400 bg-gray-50 dark:bg-gray-900/50'}`}>
+                                                   {formatDisplayDate(canManageDate ? filterDate : getTodayString()) || filterDate || 'Pilih tanggal'}
                                                 </div>
-                                                <CalendarIcon size={16} className={`absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10 transition-colors ${canManageDate ? 'text-blue-500 dark:text-blue-400' : 'text-slate-400'}`} />
-                                                {canManageDate && <ChevronDown size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 group-hover:text-blue-500 pointer-events-none z-10 transition-colors" />}
+                                                <CalendarIcon size={15} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10 text-gray-400" />
+                                                {canManageDate && <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />}
                                                 {canManageDate ? (
                                                    <input
                                                       id="main-date-filter"
@@ -14358,48 +14306,45 @@ if (filterPackingShift !== 'ALL') {
                                        )}
                                     </div>
 
-                                    {/* 1b. Database Switcher (Supabase / Firestore) - h-11 */}
+                                    {/* 1b. Database Switcher (Supabase / Firestore) - h-10 */}
                                     {isDevModeNew && ['PACKING_DATA', 'PACKING_2_DATA', 'SORTIR_DATA', 'PICKER_DATA', 'CHECKER_DATA', 'OJOL_DATA', 'LOGISTIK_DATA'].includes(activeView) && (
-                                       <div className={`col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 h-11`}>
-                                          <div className="flex items-center h-full rounded-xl border-2 border-gray-200 dark:border-gray-700/80 bg-gray-50/80 dark:bg-gray-800/60 shadow-2xs overflow-hidden select-none">
+                                       <div className="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 h-10">
+                                          <div className="flex items-center h-full p-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 select-none gap-1">
                                              <button
                                                 type="button"
                                                 onClick={() => handleSwitchDatabase('SUPABASE')}
-                                                className={`flex-1 flex items-center justify-center gap-1.5 h-full px-2.5 text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                                                className={`flex-1 flex items-center justify-center gap-1.5 h-full px-2.5 rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                                                    forcedDataSource === 'SUPABASE'
-                                                      ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md shadow-blue-600/30 ring-1 ring-blue-400/30 relative z-10'
-                                                      : 'text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/30'
+                                                      ? 'bg-blue-600 text-white'
+                                                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                                 }`}
-                                                title="Ambil data dari Supabase (Database Utama)"
+                                                title="Ambil data dari Supabase (database utama)"
                                              >
-                                                <span className="text-sm">⚡</span>
+                                                <Database size={13} />
                                                 <span>Supabase</span>
-                                                {forcedDataSource === 'SUPABASE' && <span className="w-1.5 h-1.5 rounded-full bg-white/70 animate-pulse shrink-0"></span>}
                                              </button>
-                                             <div className="w-px h-5 bg-gray-300 dark:bg-gray-600 shrink-0"></div>
                                              <button
                                                 type="button"
                                                 onClick={() => handleSwitchDatabase('FIRESTORE')}
-                                                className={`flex-1 flex items-center justify-center gap-1.5 h-full px-2.5 text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                                                className={`flex-1 flex items-center justify-center gap-1.5 h-full px-2.5 rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                                                    forcedDataSource === 'FIRESTORE'
-                                                      ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-orange-500/30 ring-1 ring-amber-400/30 relative z-10'
-                                                      : 'text-gray-500 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50/50 dark:hover:bg-amber-950/30'
+                                                      ? 'bg-amber-600 text-white'
+                                                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                                 }`}
-                                                title="Ambil data dari Firestore (Cloud Backup)"
+                                                title="Ambil data dari Firestore (backup)"
                                              >
-                                                <span className="text-sm">🔥</span>
+                                                <Database size={13} />
                                                 <span>Firestore</span>
-                                                {forcedDataSource === 'FIRESTORE' && <span className="w-1.5 h-1.5 rounded-full bg-white/70 animate-pulse shrink-0"></span>}
                                              </button>
                                           </div>
                                        </div>
                                     )}
 
-                                    {/* 2. Cancel Filter (h-11) */}
+                                    {/* 2. Cancel Filter (h-10) */}
                                     {['PACKING_DATA', 'PACKING_2_DATA', 'SORTIR_DATA', 'PICKER_DATA', 'CHECKER_DATA', 'LEADER_2_DATA', 'LEADER_PENDING_ADMIN', 'OJOL_DATA', 'LOGISTIK_DATA'].includes(activeView) && (
-                                       <div className={`col-span-5 ${canUse7DaysRangeFilter && dateFilterMode === 'RANGE' ? 'sm:col-span-4 md:col-span-2 lg:col-span-2' : 'sm:col-span-3 md:col-span-3 lg:col-span-2'} h-11`}>
+                                       <div className={`col-span-5 ${canUse7DaysRangeFilter && dateFilterMode === 'RANGE' ? 'sm:col-span-4 md:col-span-2 lg:col-span-2' : 'sm:col-span-3 md:col-span-3 lg:col-span-2'} h-10`}>
                                           <div
-                                             className={`flex items-center gap-2.5 h-full px-3.5 rounded-xl border-2 shadow-2xs cursor-pointer select-none transition-all w-full ${filterCancelOnly ? 'bg-red-50/95 border-red-500 text-red-700 dark:bg-red-950/50 dark:border-red-500 dark:text-red-300 ring-2 ring-red-500/20' : 'bg-gray-50/80 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500 text-gray-700 dark:text-gray-200'}`}
+                                             className={`flex items-center gap-2 h-full px-3 rounded-lg border cursor-pointer select-none transition-colors duration-150 w-full ${filterCancelOnly ? 'bg-red-50 border-red-300 text-red-700 dark:bg-red-950/40 dark:border-red-700 dark:text-red-300' : 'bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-750 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200'}`}
                                              onClick={() => setFilterCancelOnly(!filterCancelOnly)}
                                           >
                                              <input
@@ -14408,29 +14353,29 @@ if (filterPackingShift !== 'ALL') {
                                                 onChange={(e) => setFilterCancelOnly(e.target.checked)}
                                                 className="w-4 h-4 text-red-600 rounded focus:ring-red-500/30 cursor-pointer shrink-0 accent-red-600"
                                              />
-                                             <span className={`text-xs font-bold whitespace-nowrap overflow-hidden text-ellipsis ${filterCancelOnly ? "text-red-700 dark:text-red-400" : "text-gray-700 dark:text-gray-300"}`}>Cancel Only</span>
+                                             <span className={`text-xs font-medium whitespace-nowrap overflow-hidden text-ellipsis ${filterCancelOnly ? "text-red-700 dark:text-red-300" : "text-gray-700 dark:text-gray-300"}`}>Hanya batal</span>
                                           </div>
                                        </div>
                                     )}
 
                                     {/* 2b. Role Filter (for SCAN_ALL) */}
                                     {activeView === 'SCAN_ALL' && (
-                                       <div className="col-span-5 sm:col-span-3 md:col-span-3 lg:col-span-2 relative h-11">
-                                          <Briefcase size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 pointer-events-none" />
+                                       <div className="col-span-5 sm:col-span-3 md:col-span-3 lg:col-span-2 relative h-10">
+                                          <Briefcase size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                           <select
                                              value={filterPackingRole}
                                              onChange={(e) => setFilterPackingRole(e.target.value)}
-                                             className="w-full pl-10 pr-8 h-full bg-gray-50/80 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-xl text-xs sm:text-sm font-bold appearance-none focus:outline-none focus:ring-4 focus:ring-purple-500/15 focus:border-purple-500 shadow-2xs cursor-pointer"
+                                             className="w-full pl-9 pr-8 h-full bg-white hover:bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs sm:text-sm font-medium appearance-none focus:outline-none focus:border-blue-500 cursor-pointer transition-colors duration-150"
                                           >
-                                             <option value="ALL">All Roles</option>
+                                             <option value="ALL">Semua role</option>
                                              {availableRoles.map(r => <option key={r} value={r}>{r}</option>)}
                                           </select>
                                           <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                        </div>
                                     )}
 
-                                    {/* 3. Search Box (h-11, clear border-2, comfortable colors) */}
-                                    <div className={`col-span-7 ${['PACKING_DATA', 'PACKING_2_DATA', 'SORTIR_DATA', 'PICKER_DATA', 'CHECKER_DATA', 'LEADER_2_DATA', 'LEADER_PENDING_ADMIN', 'OJOL_DATA', 'LOGISTIK_DATA', 'SCAN_ALL'].includes(activeView) ? (canUse7DaysRangeFilter && dateFilterMode === 'RANGE' ? 'sm:col-span-8 md:col-span-3 lg:col-span-4' : 'sm:col-span-4 md:col-span-5 lg:col-span-7') : (canUse7DaysRangeFilter && dateFilterMode === 'RANGE' ? 'sm:col-span-12 md:col-span-5 lg:col-span-6' : 'sm:col-span-7 md:col-span-8 lg:col-span-9')} relative h-11`}>
+                                    {/* 3. Search Box (h-10) */}
+                                    <div className={`col-span-7 ${['PACKING_DATA', 'PACKING_2_DATA', 'SORTIR_DATA', 'PICKER_DATA', 'CHECKER_DATA', 'LEADER_2_DATA', 'LEADER_PENDING_ADMIN', 'OJOL_DATA', 'LOGISTIK_DATA', 'SCAN_ALL'].includes(activeView) ? (canUse7DaysRangeFilter && dateFilterMode === 'RANGE' ? 'sm:col-span-8 md:col-span-3 lg:col-span-4' : 'sm:col-span-4 md:col-span-5 lg:col-span-7') : (canUse7DaysRangeFilter && dateFilterMode === 'RANGE' ? 'sm:col-span-12 md:col-span-5 lg:col-span-6' : 'sm:col-span-7 md:col-span-8 lg:col-span-9')} relative h-10`}>
                                        <SearchInput
                                           value={activeView === 'OJOL_DATA' ? ojolSearch : packingSearch}
                                           onChange={(val) => {
@@ -14447,7 +14392,7 @@ if (filterPackingShift !== 'ALL') {
                                                 localStorage.setItem('showSecretMenu', String(newState));
                                                 localStorage.setItem('isDevModeNew', String(newState));
                                                 localStorage.setItem('showFakeReportMenu', String(newState));
-                                                setSuccessToast(newState ? "⚡ Dev Mode Secret Unlocked! (Database Switcher & Fitur Dev Aktif)" : "Dev Mode Deactivated");
+                                                setSuccessToast(newState ? "Dev Mode aktif (Database Switcher & Fitur Dev aktif)" : "Dev Mode dinonaktifkan");
                                                 return;
                                              }
                                              if (activeView === 'OJOL_DATA') {
@@ -14456,18 +14401,18 @@ if (filterPackingShift !== 'ALL') {
                                                 setPackingSearch(val);
                                              }
                                           }}
-                                          placeholder={`Search ${
+                                          placeholder={`Cari data ${
                                              activeView === 'OJOL_DATA' ? 'Ojol' :
                                              activeView === 'SORTIR_DATA' ? 'Sortir' :
                                              activeView === 'LOGISTIK_DATA' ? 'Logistik' :
-                                             activeView === 'GUDANG_PENDING' ? 'Pending Scans' :
+                                             activeView === 'GUDANG_PENDING' ? 'Pending' :
                                              activeView === 'GUDANG_READY' ? 'Resi Ready' :
-                                             activeView === 'GUDANG_REPORT' ? 'Gudang Report' :
+                                             activeView === 'GUDANG_REPORT' ? 'Laporan Gudang' :
                                              activeView === 'GUDANG_BUNDLING' ? 'Bundling' :
-                                             activeView === 'SCAN_ALL' ? 'All Data' :
+                                             activeView === 'SCAN_ALL' ? 'Semua' :
                                              activeView === 'PICKER_DATA' ? 'Picker' :
                                              activeView === 'CHECKER_DATA' ? 'Checker' :
-                                             activeView === 'LEADER_2_DATA' ? 'Rekap Detail Leader' :
+                                             activeView === 'LEADER_2_DATA' ? 'Rekap Leader' :
                                              activeView === 'LEADER_PENDING_ADMIN' ? 'Pending Leader' : 'Packing'
                                           }...`}
                                           className="w-full h-full"
@@ -14475,23 +14420,23 @@ if (filterPackingShift !== 'ALL') {
                                     </div>
                                  </div>
 
-                                 {/* ROW 2: Shifts, Staff, 50% Cut, Salin Barcode, Reset, Export (All h-11) */}
+                                 {/* ROW 2: Shifts, Staff, 50% Cut, Salin Barcode, Reset, Export (All h-10) */}
                                  <div className="grid grid-cols-12 gap-3 items-center">
-                                    {/* Shift Filter (h-11) */}
+                                    {/* Shift Filter */}
                                     {['PACKING_DATA', 'PACKING_2_DATA', 'SORTIR_DATA', 'PICKER_DATA', 'CHECKER_DATA', 'LEADER_2_DATA', 'LEADER_PENDING_ADMIN', 'OJOL_DATA', 'LOGISTIK_DATA', 'SCAN_ALL'].includes(activeView) && (
-                                       <div className="col-span-6 sm:col-span-4 md:col-span-3 lg:col-span-2 relative h-11">
-                                          <Filter size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 pointer-events-none" />
+                                       <div className="col-span-6 sm:col-span-4 md:col-span-3 lg:col-span-2 relative h-10">
+                                          <Filter size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                           <select
                                              value={activeView === 'PICKER_DATA' ? 'Leader' : (activeView === 'OJOL_DATA' ? filterOjolShift : filterPackingShift)}
                                              onChange={(e) => activeView === 'OJOL_DATA' ? setFilterOjolShift(e.target.value) : setFilterPackingShift(e.target.value)}
-                                             className={`w-full pl-10 pr-8 h-full bg-gray-50/80 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-xl text-xs sm:text-sm font-bold shadow-2xs appearance-none focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 cursor-pointer ${activeView === 'PICKER_DATA' ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                             className={`w-full pl-9 pr-8 h-full bg-white hover:bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs sm:text-sm font-medium appearance-none focus:outline-none focus:border-blue-500 cursor-pointer transition-colors duration-150 ${activeView === 'PICKER_DATA' ? 'opacity-70 cursor-not-allowed' : ''}`}
                                              disabled={activeView === 'PICKER_DATA'}
                                           >
                                              {activeView === 'PICKER_DATA' ? (
                                                 <option value="Leader">Leader</option>
                                              ) : (
                                                 <>
-                                                   <option value="ALL">All Shifts</option>
+                                                   <option value="ALL">Semua shift</option>
                                                    {availableShifts.map(s => <option key={s} value={s}>{s}</option>)}
                                                 </>
                                              )}
@@ -14500,16 +14445,16 @@ if (filterPackingShift !== 'ALL') {
                                        </div>
                                     )}
 
-                                    {/* Staff Filter (h-11) */}
+                                    {/* Staff Filter */}
                                     {['PACKING_DATA', 'PACKING_2_DATA', 'SORTIR_DATA', 'PICKER_DATA', 'CHECKER_DATA', 'LEADER_2_DATA', 'LEADER_PENDING_ADMIN', 'OJOL_DATA', 'SCAN_ALL', 'GUDANG_REPORT', 'LOGISTIK_DATA'].includes(activeView) && (
-                                       <div className={`col-span-6 sm:col-span-4 md:col-span-3 ${activeView === 'SCAN_ALL' ? 'lg:col-span-3' : 'lg:col-span-2'} relative h-11`}>
-                                          <Users size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 pointer-events-none" />
+                                       <div className={`col-span-6 sm:col-span-4 md:col-span-3 ${activeView === 'SCAN_ALL' ? 'lg:col-span-3' : 'lg:col-span-2'} relative h-10`}>
+                                          <Users size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                           <select
                                              value={activeView === 'OJOL_DATA' ? filterOjolStaff : filterPackingStaff}
                                              onChange={(e) => activeView === 'OJOL_DATA' ? setFilterOjolStaff(e.target.value) : setFilterPackingStaff(e.target.value)}
-                                             className="w-full pl-10 pr-8 h-full bg-gray-50/80 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-xl text-xs sm:text-sm font-bold shadow-2xs appearance-none focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 cursor-pointer"
+                                             className="w-full pl-9 pr-8 h-full bg-white hover:bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs sm:text-sm font-medium appearance-none focus:outline-none focus:border-blue-500 cursor-pointer transition-colors duration-150"
                                           >
-                                             <option value="ALL">All Staff</option>
+                                             <option value="ALL">Semua staf</option>
                                              {(activeView === 'OJOL_DATA' ? ojolStaffList : packingStaffList).map(s => <option key={s} value={s}>{s}</option>)}
                                           </select>
                                           <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -14518,16 +14463,16 @@ if (filterPackingShift !== 'ALL') {
 
                                     {/* Manual / Packing List Filter - PICKER_DATA ONLY */}
                                     {activeView === 'PICKER_DATA' && (
-                                       <div className="col-span-6 sm:col-span-4 md:col-span-3 lg:col-span-2 relative h-11">
-                                          <ScanLine size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 pointer-events-none" />
+                                       <div className="col-span-6 sm:col-span-4 md:col-span-3 lg:col-span-2 relative h-10">
+                                          <ScanLine size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                           <select
                                              value={filterPickerType}
                                              onChange={(e) => { setFilterPickerType(e.target.value as 'ALL' | 'MANUAL' | 'PACKING_LIST'); setPage(1); }}
-                                             className="w-full pl-10 pr-8 h-full bg-gray-50/80 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-xl text-xs sm:text-sm font-bold shadow-2xs appearance-none focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 cursor-pointer"
+                                             className="w-full pl-9 pr-8 h-full bg-white hover:bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs sm:text-sm font-medium appearance-none focus:outline-none focus:border-blue-500 cursor-pointer transition-colors duration-150"
                                           >
-                                             <option value="ALL">All Tipe</option>
-                                             <option value="MANUAL">Manual (Scan Resi)</option>
-                                             <option value="PACKING_LIST">Packing List</option>
+                                             <option value="ALL">Semua tipe</option>
+                                             <option value="MANUAL">Manual (scan resi)</option>
+                                             <option value="PACKING_LIST">Packing list</option>
                                           </select>
                                           <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                        </div>
@@ -14537,35 +14482,35 @@ if (filterPackingShift !== 'ALL') {
                                     {(activeView === 'PACKING_DATA' || activeView === 'PACKING_2_DATA') && (
                                        <button
                                           onClick={() => setIsHalfCountMode(!isHalfCountMode)}
-                                          className={`col-span-6 sm:col-span-4 md:col-span-3 lg:col-span-2 h-11 px-3 flex items-center justify-center gap-1.5 rounded-xl border-2 transition-all duration-200 active:scale-95 text-xs font-bold shadow-2xs w-full ${isHalfCountMode ? 'bg-gradient-to-r from-red-500 to-rose-600 border-red-600 text-white shadow-sm shadow-red-500/25' : 'bg-red-50/80 border-red-300 text-red-600 hover:bg-red-100/80 dark:bg-red-950/30 dark:border-red-800 dark:text-red-400'}`}
-                                          title="Toggle 50% View"
+                                          className={`col-span-6 sm:col-span-4 md:col-span-3 lg:col-span-2 h-10 px-3 flex items-center justify-center gap-1.5 rounded-lg border transition-colors duration-150 text-xs font-medium w-full cursor-pointer ${isHalfCountMode ? 'bg-red-600 border-red-600 text-white' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30'}`}
+                                          title="Tampilkan potongan 50%"
                                        >
-                                          <span className="truncate">50% Cut</span>
+                                          <span className="truncate">Potong 50%</span>
                                        </button>
                                     )}
 
                                     {/* Copy Options / Salin Barcode */}
                                     {['PACKING_DATA', 'PACKING_2_DATA', 'LEADER_PENDING_ADMIN', 'GUDANG_PENDING', 'GUDANG_READY', 'GUDANG_CANCEL', 'GUDANG_BUNDLING'].includes(activeView) && currentAdmin?.username !== 'logistik' && (
-                                       <div className={`col-span-6 sm:col-span-4 md:col-span-3 ${activeView.startsWith('GUDANG_') ? 'lg:col-span-3' : 'lg:col-span-2'} h-11 w-full`}>
+                                       <div className={`col-span-6 sm:col-span-4 md:col-span-3 ${activeView.startsWith('GUDANG_') ? 'lg:col-span-3' : 'lg:col-span-2'} h-10 w-full`}>
                                           <button
                                              onClick={() => handleCopyAllBarcodes(false, ['GUDANG_PENDING', 'GUDANG_READY', 'GUDANG_CANCEL', 'GUDANG_REPORT', 'GUDANG_BUNDLING'].includes(activeView))}
                                              disabled={isCopyingBarcodes}
-                                             className="w-full h-full px-3 flex items-center justify-center gap-2 rounded-xl border-2 border-gray-300 dark:border-gray-600 bg-gray-50/80 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 text-gray-700 hover:text-gray-900 dark:text-gray-200 transition-all duration-200 active:scale-95 text-xs font-bold shadow-2xs cursor-pointer"
+                                             className="w-full h-full px-3 flex items-center justify-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-750 text-gray-700 dark:text-gray-200 transition-colors duration-150 text-xs font-medium cursor-pointer"
                                           >
-                                             <Copy size={15} className="shrink-0 text-gray-500 dark:text-gray-400" /> <span className="truncate">Salin Barcode</span>
+                                             <Copy size={15} className="shrink-0 text-gray-400" /> <span className="truncate">Salin barcode</span>
                                           </button>
                                        </div>
                                     )}
 
                                     {/* Reset Filter Button */}
-                                    <div className="col-span-3 sm:col-span-2 md:col-span-1 lg:col-span-1 h-11 flex justify-center ml-auto w-full">
+                                    <div className="col-span-3 sm:col-span-2 md:col-span-1 lg:col-span-1 h-10 flex justify-center ml-auto w-full">
                                        <button
                                           onClick={() => {
                                              if (activeView === 'OJOL_DATA') { setFilterOjolShift('ALL'); setFilterOjolStaff('ALL'); setOjolSearch(''); }
                                              else { handleResetPackingFilters(); }
                                           }}
-                                          className="h-full w-full aspect-square flex items-center justify-center bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95 shadow-2xs border-2 border-gray-300 dark:border-gray-600 hover:border-gray-400 mx-auto cursor-pointer"
-                                          title="Reset Filters"
+                                          className="h-full w-full aspect-square flex items-center justify-center bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300 transition-colors duration-150 border border-gray-200 dark:border-gray-700 mx-auto cursor-pointer"
+                                          title="Reset filter"
                                        >
                                           <RotateCcw size={16} />
                                        </button>
@@ -14573,27 +14518,27 @@ if (filterPackingShift !== 'ALL') {
 
                                     {/* Export / Sync Buttons */}
                                     {activeView === 'CHECKER_DATA' && (
-                                       <div className="col-span-9 sm:col-span-4 md:col-span-3 lg:col-span-3 h-11 w-full ml-auto">
+                                       <div className="col-span-9 sm:col-span-4 md:col-span-3 lg:col-span-3 h-10 w-full ml-auto">
                                           <button
                                              onClick={handleSyncChecker}
                                              disabled={isSyncingChecker || isLoadingPacking}
-                                             className="w-full h-full px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all duration-200 flex items-center justify-center gap-2 shadow-xs shadow-blue-600/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed font-bold text-xs sm:text-sm cursor-pointer"
-                                             title="Sync dari Picker"
+                                             className="w-full h-full px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors duration-150 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed font-medium text-xs sm:text-sm cursor-pointer"
+                                             title="Sinkronkan dari Picker"
                                           >
                                              <RefreshCw size={15} className={isSyncingChecker ? 'animate-spin' : ''} /> <span>Sync Picker</span>
                                           </button>
                                        </div>
                                     )}
-                                    
+
                                     {currentAdmin?.username !== 'logistik' && activeView !== 'GUDANG_REPORT' && activeView !== 'CHECKER_DATA' && (
-                                       <div className="col-span-9 sm:col-span-4 md:col-span-3 lg:col-span-3 h-11 w-full ml-auto">
+                                       <div className="col-span-9 sm:col-span-4 md:col-span-3 lg:col-span-3 h-10 w-full ml-auto">
                                           <button
                                              onClick={activeView === 'OJOL_DATA' ? handleExportOjolData : handleExportPackingData}
                                              disabled={activeView === 'OJOL_DATA' ? (isExportingOjol || isLoadingOjol) : (isExportingPacking || isLoadingPacking)}
-                                             className="w-full h-full px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-all duration-200 flex items-center justify-center gap-2 shadow-xs shadow-emerald-600/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed font-bold text-xs sm:text-sm cursor-pointer"
-                                             title="Export CSV"
+                                             className="w-full h-full px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors duration-150 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed font-medium text-xs sm:text-sm cursor-pointer"
+                                             title="Ekspor CSV"
                                           >
-                                             <FileDown size={16} /> <span>Export</span>
+                                             <FileDown size={16} /> <span>Ekspor</span>
                                           </button>
                                        </div>
                                     )}
@@ -15179,7 +15124,7 @@ if (filterPackingShift !== 'ALL') {
                             ) : (
                                <div className="flex flex-col sm:flex-row gap-2 w-full xl:w-auto items-stretch sm:items-center">
                                   <div className="relative flex-grow sm:flex-grow-0 sm:w-64">
-                                     {['DASHBOARD', 'PINS', 'ACCESS'].includes(activeView) && (<SearchInput value={accessSearch} onChange={setAccessSearch} placeholder="Search user accounts..." className="w-full" />)}
+                                     {['PINS', 'ACCESS'].includes(activeView) && (<SearchInput value={accessSearch} onChange={setAccessSearch} placeholder="Search user accounts..." className="w-full" />)}
                                      {activeView === 'ADMIN_MANAGEMENT' && (<SearchInput value={adminSearch} onChange={setAdminSearch} placeholder="Search admin users..." className="w-full" />)}
                                   </div>
                                   {activeView === 'ACCESS' && (
@@ -15339,7 +15284,6 @@ if (filterPackingShift !== 'ALL') {
                                  </>
                               )}
                               {activeView === 'ADMIN_MANAGEMENT' && (<button onClick={() => handleOpenAdminModal()} className="flex-grow sm:flex-grow-0 flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm bg-blue-600 text-white shadow-md hover:bg-blue-700 h-11"><Plus size={18} /> Add Admin</button>)}
-                              {['DASHBOARD'].includes(activeView) && (<button onClick={handleSave} className={`flex-grow sm:flex-grow-0 flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm shadow-md h-11 ${saved ? 'bg-green-500 text-white' : 'bg-blue-600 text-white'}`}><Save size={18} /> {saved ? 'Saved' : 'Save Changes'}</button>)}
                            </div>
                         </div>
                      )}
@@ -15880,198 +15824,349 @@ if (filterPackingShift !== 'ALL') {
                            </div>
                         )}
 
-                        {activeView === 'DASHBOARD' && (
-                           <div className="w-full h-full min-h-full bg-gray-50 dark:bg-gray-900 flex flex-col p-4 sm:p-6 overflow-y-auto space-y-6">
-                              {/* STATS CARDS GRID */}
-                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                 <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-between">
-                                    <div>
-                                       <div className="text-gray-500 dark:text-gray-400 text-xs font-bold uppercase tracking-wider mb-1">App Users</div>
-                                       <div className="text-3xl font-extrabold text-gray-900 dark:text-white">{allUsers.length}</div>
-                                       <p className="text-xs text-gray-400 mt-1">Terdaftar di sistem</p>
-                                    </div>
-                                    <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                                       <Users size={24} />
-                                    </div>
-                                 </div>
+                        {activeView === 'DASHBOARD' && (() => {
+                           const totalCount = allUsers.length;
+                           let activeWithRoleCount = 0;
+                           let noRoleCount = 0;
+                           let blockedCount = 0;
 
-                                 <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-between">
-                                    <div>
-                                       <div className="text-gray-500 dark:text-gray-400 text-xs font-bold uppercase tracking-wider mb-1">Your Role</div>
-                                       <div className="text-xl font-bold text-blue-600 dark:text-blue-400 truncate max-w-[180px]">{currentAdmin?.username || 'Admin'}</div>
-                                       <p className="text-xs text-emerald-500 font-medium mt-1">● Active Session</p>
-                                    </div>
-                                    <div className="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                                       <Shield size={24} />
-                                    </div>
-                                 </div>
+                           allUsers.forEach(email => {
+                              if (blockedUsers[email]) {
+                                 blockedCount++;
+                              } else if ((localPermissions[email]?.length || 0) > 0) {
+                                 activeWithRoleCount++;
+                              } else {
+                                 noRoleCount++;
+                              }
+                           });
 
-                                 <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-between sm:col-span-2 lg:col-span-1">
-                                    <div>
-                                       <div className="text-gray-500 dark:text-gray-400 text-xs font-bold uppercase tracking-wider mb-1">Tanggal Aktif</div>
-                                       <div className="text-lg font-bold text-gray-900 dark:text-white">{formatDisplayDate(filterDate)}</div>
-                                       <p className="text-xs text-gray-400 mt-1">Filter dashboard</p>
-                                    </div>
-                                    <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                                       <CalendarIcon size={24} />
-                                    </div>
-                                 </div>
-                              </div>
+                           const activePct = totalCount > 0 ? Math.round((activeWithRoleCount / totalCount) * 100) : 0;
+                           const noRolePct = totalCount > 0 ? Math.round((noRoleCount / totalCount) * 100) : 0;
+                           const blockedPct = totalCount > 0 ? Math.max(0, 100 - activePct - noRolePct) : 0;
 
-                              {/* EMERGENCY GLOBAL REFRESH CARD */}
-                              <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-900/30 rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6 shadow-sm">
-                                 <div className="flex items-start gap-3 sm:gap-4">
-                                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center text-red-600 dark:text-red-500 shrink-0">
-                                       <ServerCrash size={22} />
-                                    </div>
-                                    <div>
-                                       <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">Emergency Global Refresh</h3>
-                                       <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 mt-1 max-w-xl leading-relaxed">
-                                          Tombol ini akan memaksa <strong>semua user yang sedang aktif</strong> untuk melakukan refresh halaman secara otomatis. Cache akan dihapus dan user akan diminta login ulang. Gunakan jika ada update besar atau error massal.
-                                       </p>
-                                    </div>
-                                 </div>
-                                 <button
-                                    onClick={handleForceGlobalRefresh}
-                                    disabled={isForceRefreshing}
-                                    className="w-full sm:w-auto px-5 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow-lg shadow-red-600/20 active:scale-95 transition-all flex items-center justify-center gap-2 whitespace-nowrap text-sm disabled:opacity-70 disabled:cursor-not-allowed shrink-0"
-                                 >
-                                    {isForceRefreshing ? <Loader2 size={18} className="animate-spin" /> : <Zap size={18} fill="currentColor" />}
-                                    Force Refresh
-                                 </button>
-                              </div>
-
-                              {/* REGISTERED USERS LIST CARD */}
-                              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl overflow-hidden shadow-sm flex flex-col flex-1 min-h-[300px]">
-                                 <div className="p-4 sm:p-5 bg-gray-50/50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                                    <div>
-                                       <h3 className="font-bold text-gray-900 dark:text-white text-base">Daftar Akun User</h3>
-                                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Menampilkan {filteredUsers.length} dari {allUsers.length} akun terdaftar</p>
-                                    </div>
-                                    <div className="w-full sm:w-64">
-                                       <SearchInput value={accessSearch} onChange={setAccessSearch} placeholder="Search user accounts..." className="w-full" />
-                                    </div>
-                                 </div>
-                                 <div className="divide-y divide-gray-100 dark:divide-gray-700 max-h-[500px] overflow-y-auto">
-                                    {filteredUsers.length === 0 ? (
-                                       <div className="p-8 text-center text-gray-500 dark:text-gray-400 text-sm italic">
-                                          Tidak ada akun user yang ditemukan.
+                           return (
+                              <div className="w-full min-h-full bg-gray-50 dark:bg-gray-900 overflow-y-auto">
+                                 <div className="max-w-6xl mx-auto px-4 py-6 sm:px-8 sm:py-8 space-y-6">
+                                    {/* CONTEXT HEADER */}
+                                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                                       <div>
+                                          <h2 className="text-xl font-medium text-gray-900 dark:text-gray-100 tracking-tight">
+                                             Ringkasan Pengguna
+                                          </h2>
+                                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                                             <span className="inline-flex items-center gap-1.5">
+                                                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                                                <span>Sesi aktif: <span className="font-medium text-gray-700 dark:text-gray-300">{currentAdmin?.username || 'Admin'}</span></span>
+                                             </span>
+                                             <span aria-hidden="true">·</span>
+                                             <span>Filter tanggal: <span className="tabular-nums font-medium text-gray-700 dark:text-gray-300">{formatDisplayDate(filterDate)}</span></span>
+                                          </div>
                                        </div>
-                                    ) : (
-                                       filteredUsers.map(email => (
-                                          <div key={email} className="p-4 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3 hover:bg-gray-50/80 dark:hover:bg-gray-700/50 transition-colors">
-                                             <div className="flex items-center gap-3 min-w-0">
-                                                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 font-bold text-sm">
-                                                   <User size={18} />
-                                                </div>
-                                                <div className="min-w-0">
-                                                   <p className="font-semibold text-sm text-gray-900 dark:text-white truncate">{email}</p>
-                                                   <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 mt-0.5">
-                                                      <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                                                      <span>Roles: {localPermissions[email]?.length || 0}</span>
-                                                      {localPermissions[email] && localPermissions[email].length > 0 && (
-                                                         <span className="hidden sm:inline truncate text-gray-400">({localPermissions[email].join(', ')})</span>
-                                                      )}
-                                                   </p>
-                                                </div>
+                                       <div className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">
+                                          {totalCount.toLocaleString('id-ID')} akun terdaftar
+                                       </div>
+                                    </div>
+
+                                    {/* METRICS STRIP + ROLE DISTRIBUTION BAR */}
+                                    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+                                       <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-gray-100 dark:divide-gray-700/80">
+                                          <div className="p-5">
+                                             <div className="text-xs font-medium text-gray-500 dark:text-gray-400">Total akun</div>
+                                             <div className="mt-2 text-2xl font-medium tabular-nums text-gray-900 dark:text-gray-100">
+                                                {totalCount.toLocaleString('id-ID')}
                                              </div>
-                                             {blockedUsers[email] && (
-                                                <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 shrink-0">
-                                                   Blocked
+                                             <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">Terdaftar di sistem</div>
+                                          </div>
+
+                                          <div className="p-5">
+                                             <div className="text-xs font-medium text-gray-500 dark:text-gray-400">Aktif dengan role</div>
+                                             <div className="mt-2 text-2xl font-medium tabular-nums text-blue-600 dark:text-blue-400">
+                                                {activeWithRoleCount.toLocaleString('id-ID')}
+                                             </div>
+                                             <div className="mt-1 text-xs text-gray-500 dark:text-gray-400 tabular-nums">{activePct}% memiliki akses</div>
+                                          </div>
+
+                                          <div className="p-5">
+                                             <div className="text-xs font-medium text-gray-500 dark:text-gray-400">Belum punya role</div>
+                                             <div className="mt-2 text-2xl font-medium tabular-nums text-gray-900 dark:text-gray-100">
+                                                {noRoleCount.toLocaleString('id-ID')}
+                                             </div>
+                                             <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">Menunggu pengaturan role</div>
+                                          </div>
+
+                                          <div className="p-5">
+                                             <div className="text-xs font-medium text-gray-500 dark:text-gray-400">Akun diblokir</div>
+                                             <div className={`mt-2 text-2xl font-medium tabular-nums ${blockedCount > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100'}`}>
+                                                {blockedCount.toLocaleString('id-ID')}
+                                             </div>
+                                             <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">Akses ditangguhkan</div>
+                                          </div>
+                                       </div>
+
+                                       <div className="px-5 py-3.5 bg-gray-50/70 dark:bg-gray-900/40 border-t border-gray-100 dark:border-gray-700/80">
+                                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400 mb-2">
+                                             <span>Distribusi status akses</span>
+                                             <div className="flex flex-wrap items-center gap-4 tabular-nums">
+                                                <span className="inline-flex items-center gap-1.5">
+                                                   <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-500" />
+                                                   <span>Punya role {activeWithRoleCount}</span>
                                                 </span>
+                                                <span className="inline-flex items-center gap-1.5">
+                                                   <span className="w-2 h-2 rounded-full bg-gray-300 dark:bg-gray-600" />
+                                                   <span>Tanpa role {noRoleCount}</span>
+                                                </span>
+                                                {blockedCount > 0 && (
+                                                   <span className="inline-flex items-center gap-1.5">
+                                                      <span className="w-2 h-2 rounded-full bg-red-500" />
+                                                      <span>Diblokir {blockedCount}</span>
+                                                   </span>
+                                                )}
+                                             </div>
+                                          </div>
+                                          <div className="h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden flex">
+                                             {activePct > 0 && (
+                                                <div className="h-full bg-blue-600 dark:bg-blue-500" style={{ width: `${activePct}%` }} />
+                                             )}
+                                             {noRolePct > 0 && (
+                                                <div className="h-full bg-gray-300 dark:bg-gray-600" style={{ width: `${noRolePct}%` }} />
+                                             )}
+                                             {blockedPct > 0 && (
+                                                <div className="h-full bg-red-500" style={{ width: `${blockedPct}%` }} />
                                              )}
                                           </div>
-                                       ))
-                                    )}
+                                       </div>
+                                    </div>
+
+                                    {/* GLOBAL SESSION CONTROL */}
+                                    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-5 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                       <div className="min-w-0">
+                                          <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                                             <RefreshCw size={15} strokeWidth={1.5} className="text-gray-500 dark:text-gray-400 shrink-0" />
+                                             <span>Muat ulang paksa semua sesi aktif</span>
+                                          </h3>
+                                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-2xl leading-relaxed">
+                                             Memaksa seluruh perangkat yang sedang login untuk membersihkan cache, memuat ulang aplikasi, dan masuk kembali. Gunakan hanya saat pembaruan besar atau kendala massal.
+                                          </p>
+                                       </div>
+                                       <button
+                                          type="button"
+                                          onClick={handleForceGlobalRefresh}
+                                          disabled={isForceRefreshing}
+                                          className="w-full sm:w-auto h-9 px-4 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50/70 hover:bg-red-100/80 dark:bg-red-950/30 dark:hover:bg-red-950/60 text-red-700 dark:text-red-400 text-xs font-medium transition-colors duration-150 flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+                                       >
+                                          {isForceRefreshing ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} strokeWidth={1.5} />}
+                                          <span>Muat Ulang Semua</span>
+                                       </button>
+                                    </div>
+
+                                    {/* REGISTERED USERS DIRECTORY */}
+                                    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+                                       <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                          <div>
+                                             <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Daftar akun</h3>
+                                             <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 tabular-nums flex flex-wrap items-center gap-2">
+                                                <span>Menampilkan {filteredUsers.length} dari {allUsers.length} akun</span>
+                                                {filterAccessRole !== 'ALL' && (
+                                                   <>
+                                                      <span aria-hidden="true">·</span>
+                                                      <span>Filter role: <span className="font-medium text-gray-700 dark:text-gray-300">{filterAccessRole}</span></span>
+                                                      <button
+                                                         type="button"
+                                                         onClick={() => setFilterAccessRole('ALL')}
+                                                         className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                                                      >
+                                                         Reset
+                                                      </button>
+                                                   </>
+                                                )}
+                                             </div>
+                                          </div>
+                                          <div className="relative w-full sm:w-64">
+                                             <Search size={15} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                             <input
+                                                type="text"
+                                                value={accessSearch}
+                                                onChange={(e) => setAccessSearch(e.target.value)}
+                                                placeholder="Cari akun"
+                                                className="w-full h-9 pl-9 pr-8 rounded-lg bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 text-xs text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:bg-white dark:focus:bg-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-colors duration-150"
+                                             />
+                                             {accessSearch && (
+                                                <button
+                                                   type="button"
+                                                   onClick={() => setAccessSearch('')}
+                                                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+                                                   title="Hapus pencarian"
+                                                >
+                                                   <X size={14} strokeWidth={1.5} />
+                                                </button>
+                                             )}
+                                          </div>
+                                       </div>
+
+                                       <div className="hidden sm:grid sm:grid-cols-12 gap-4 px-5 py-2.5 bg-gray-50/80 dark:bg-gray-900/40 border-b border-gray-100 dark:border-gray-700/80 text-xs font-medium text-gray-500 dark:text-gray-400">
+                                          <div className="col-span-5">Akun</div>
+                                          <div className="col-span-5">Role akses</div>
+                                          <div className="col-span-2 text-right">Status</div>
+                                       </div>
+
+                                       <div className="divide-y divide-gray-100 dark:divide-gray-700/80">
+                                          {filteredUsers.length === 0 ? (
+                                             <div className="px-5 py-12 text-center text-sm text-gray-500 dark:text-gray-400">
+                                                Tidak ada akun yang cocok
+                                             </div>
+                                          ) : (
+                                             filteredUsers.map(email => {
+                                                const roles = localPermissions[email] || [];
+                                                const isBlocked = !!blockedUsers[email];
+                                                const hasRoles = roles.length > 0;
+                                                return (
+                                                   <div
+                                                      key={email}
+                                                      className="px-5 py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-start sm:items-center hover:bg-gray-50/70 dark:hover:bg-gray-700/30 transition-colors duration-150"
+                                                   >
+                                                      <div className="sm:col-span-5 flex items-center gap-2.5 min-w-0">
+                                                         <span
+                                                            className={`w-2 h-2 rounded-full shrink-0 ${
+                                                               isBlocked ? 'bg-red-500' : hasRoles ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'
+                                                            }`}
+                                                         />
+                                                         <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                                                            {email}
+                                                         </span>
+                                                      </div>
+
+                                                      <div className="sm:col-span-5 flex flex-wrap items-center gap-1.5 min-w-0 pl-4 sm:pl-0">
+                                                         {!hasRoles ? (
+                                                            <span className="text-xs text-gray-400 dark:text-gray-500">Tanpa role</span>
+                                                         ) : (
+                                                            <>
+                                                               <span className="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-400 mr-0.5">
+                                                                  {roles.length}
+                                                               </span>
+                                                               {roles.slice(0, 3).map(role => (
+                                                                  <span
+                                                                     key={role}
+                                                                     className="px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 dark:bg-gray-700/70 text-gray-700 dark:text-gray-300"
+                                                                  >
+                                                                     {role}
+                                                                  </span>
+                                                               ))}
+                                                               {roles.length > 3 && (
+                                                                  <span
+                                                                     className="text-xs tabular-nums text-gray-500 dark:text-gray-400"
+                                                                     title={roles.join(', ')}
+                                                                  >
+                                                                     +{roles.length - 3} lainnya
+                                                                  </span>
+                                                               )}
+                                                            </>
+                                                         )}
+                                                      </div>
+
+                                                      <div className="sm:col-span-2 flex sm:justify-end pl-4 sm:pl-0">
+                                                         {isBlocked ? (
+                                                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200/80 dark:border-red-900/60">
+                                                               Diblokir
+                                                            </span>
+                                                         ) : hasRoles ? (
+                                                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-900/50">
+                                                               Aktif
+                                                            </span>
+                                                         ) : (
+                                                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 dark:bg-gray-700/60 text-gray-600 dark:text-gray-300 border border-gray-200/80 dark:border-gray-600/50">
+                                                               Belum diatur
+                                                            </span>
+                                                         )}
+                                                      </div>
+                                                   </div>
+                                                );
+                                             })
+                                          )}
+                                       </div>
+                                    </div>
                                  </div>
                               </div>
-                           </div>
-                        )}
+                           );
+                        })()}
 
 
                         {/* OJOL DATA VIEW */}
                         {activeView === 'OJOL_DATA' && (
                            <div className="w-full h-full flex flex-col bg-white dark:bg-gray-800 overflow-y-auto">
-                              {/* Dashboard Stats - Modern 4 Cards */}
-                              <div className="p-3.5 sm:p-5 border-b border-gray-200/80 dark:border-gray-800 bg-white/80 dark:bg-gray-800/80 backdrop-blur-md shrink-0">
-                                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                                    {/* Stat 1: Total Scans */}
-                                    <div className="bg-gradient-to-br from-cyan-50/80 to-blue-50/40 dark:from-cyan-950/20 dark:to-blue-950/10 border border-cyan-100 dark:border-cyan-900/40 rounded-2xl p-3.5 sm:p-4 shadow-sm">
-                                       <div className="flex items-center justify-between">
-                                          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">Total Scans</span>
-                                          <div className="w-8 h-8 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
-                                             <Bike size={16} />
-                                          </div>
+                              {/* Dashboard Stats */}
+                              <div className="p-4 sm:px-6 border-b border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/40 shrink-0">
+                                 <div className="grid grid-cols-2 lg:grid-cols-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-gray-200 dark:divide-gray-700 overflow-hidden">
+                                    {/* Stat 1: Total Scan */}
+                                    <div className="p-4">
+                                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+                                          <span>Total scan</span>
+                                          <Bike size={16} className="text-gray-400 shrink-0" />
                                        </div>
-                                       <h3 className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-gray-900 dark:text-white mt-1.5">
-                                          {ojolStats.total.toLocaleString()}
-                                       </h3>
-                                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Total paket di-scan driver</p>
+                                       <div className="text-2xl font-medium font-mono tabular-nums text-gray-900 dark:text-white mt-1.5">
+                                          {ojolStats.total.toLocaleString('id-ID')}
+                                       </div>
+                                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Paket di-scan driver</p>
                                     </div>
 
-                                    {/* Stat 2: Active Drivers */}
-                                    <div className="bg-gradient-to-br from-purple-50/80 to-indigo-50/40 dark:from-purple-950/20 dark:to-indigo-950/10 border border-purple-100 dark:border-purple-900/40 rounded-2xl p-3.5 sm:p-4 shadow-sm">
-                                       <div className="flex items-center justify-between">
-                                          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-purple-700 dark:text-purple-300">Active Drivers</span>
-                                          <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                                             <Users size={16} />
-                                          </div>
+                                    {/* Stat 2: Driver Aktif */}
+                                    <div className="p-4">
+                                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+                                          <span>Driver aktif</span>
+                                          <Users size={16} className="text-gray-400 shrink-0" />
                                        </div>
-                                       <div className="text-2xl sm:text-3xl font-extrabold text-purple-600 dark:text-purple-400 mt-1.5 font-mono">{ojolStats.activeStaff}</div>
-                                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Driver bertugas aktif</p>
+                                       <div className="text-2xl font-medium font-mono tabular-nums text-gray-900 dark:text-white mt-1.5">
+                                          {ojolStats.activeStaff}
+                                       </div>
+                                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Driver bertugas hari ini</p>
                                     </div>
 
-                                    {/* Stat 3: Latest Scan */}
-                                    <div className="bg-gradient-to-br from-emerald-50/80 to-teal-50/40 dark:from-emerald-950/20 dark:to-teal-950/10 border border-emerald-100 dark:border-emerald-900/40 rounded-2xl p-3.5 sm:p-4 shadow-sm">
-                                       <div className="flex items-center justify-between">
-                                          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Latest Scan</span>
-                                          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                                             <Clock size={16} />
-                                          </div>
+                                    {/* Stat 3: Scan Terbaru */}
+                                    <div className="p-4">
+                                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+                                          <span>Scan terbaru</span>
+                                          <Clock size={16} className="text-gray-400 shrink-0" />
                                        </div>
-                                       <div className="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1.5 font-mono">{ojolStats.latest}</div>
-                                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Waktu scan ojol terbaru</p>
+                                       <div className="text-2xl font-medium font-mono tabular-nums text-gray-900 dark:text-white mt-1.5">
+                                          {ojolStats.latest}
+                                       </div>
+                                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Waktu scan ojol terakhir</p>
                                     </div>
 
                                     {/* Stat 4: Rata-rata / Driver */}
-                                    <div className="bg-gradient-to-br from-amber-50/80 to-orange-50/40 dark:from-amber-950/20 dark:to-orange-950/10 border border-amber-100 dark:border-amber-900/40 rounded-2xl p-3.5 sm:p-4 shadow-sm">
-                                       <div className="flex items-center justify-between">
-                                          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Rata-rata / Driver</span>
-                                          <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                                             <Zap size={16} />
-                                          </div>
+                                    <div className="p-4">
+                                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+                                          <span>Rata-rata / driver</span>
+                                          <BarChart3 size={16} className="text-gray-400 shrink-0" />
                                        </div>
-                                       <div className="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-1.5 font-mono">
-                                          {ojolStats.activeStaff > 0 ? Math.round(ojolStats.total / ojolStats.activeStaff).toLocaleString() : '0'}
+                                       <div className="text-2xl font-medium font-mono tabular-nums text-gray-900 dark:text-white mt-1.5">
+                                          {ojolStats.activeStaff > 0 ? Math.round(ojolStats.total / ojolStats.activeStaff).toLocaleString('id-ID') : '0'}
                                        </div>
-                                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Rata-rata paket per driver</p>
+                                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Paket per driver</p>
                                     </div>
                                  </div>
 
                                  {/* Filter Active Sub-Banner */}
                                  {(ojolSearch || filterOjolShift !== 'ALL' || filterOjolStaff !== 'ALL') && (
-                                    <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 text-xs">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-gray-200 dark:border-gray-700 text-xs">
                                        <div className="flex items-center gap-2 flex-wrap">
-                                          <span className="text-gray-500 dark:text-gray-400">
-                                             Filter aktif:
-                                          </span>
+                                          <span className="text-gray-500 dark:text-gray-400">Filter aktif:</span>
                                           {filterDate && (
-                                             <span className="px-2 py-0.5 rounded-md bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300 font-semibold text-[11px]">
+                                             <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-medium">
                                                 {formatDisplayDate(filterDate)}
                                              </span>
                                           )}
                                           {filterOjolShift !== 'ALL' && (
-                                             <span className="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold text-[11px]">
+                                             <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-medium">
                                                 Shift: {filterOjolShift}
                                              </span>
                                           )}
                                           {filterOjolStaff !== 'ALL' && (
-                                             <span className="px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold text-[11px]">
+                                             <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-medium">
                                                 Driver: {filterOjolStaff}
                                              </span>
                                           )}
                                           {ojolSearch && (
-                                             <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-semibold text-[11px]">
+                                             <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-medium">
                                                 Cari: &ldquo;{ojolSearch}&rdquo;
                                              </span>
                                           )}
@@ -16082,9 +16177,9 @@ if (filterPackingShift !== 'ALL') {
                                              setFilterOjolStaff('ALL');
                                              setOjolSearch('');
                                           }}
-                                          className="text-cyan-600 dark:text-cyan-400 hover:underline font-semibold cursor-pointer"
+                                          className="text-blue-600 dark:text-blue-400 hover:underline font-medium cursor-pointer"
                                        >
-                                          Reset Filter
+                                          Reset filter
                                        </button>
                                     </div>
                                  )}
@@ -16093,9 +16188,9 @@ if (filterPackingShift !== 'ALL') {
                               {/* Enhanced Table & Mobile View */}
                               <div className="flex-1 w-full flex flex-col relative overflow-hidden">
                                  {isLoadingOjol && (
-                                    <div className="absolute inset-0 z-50 bg-white/60 dark:bg-gray-800/60 backdrop-blur-[1px] flex flex-col gap-3 items-center justify-center transition-all duration-300">
-                                       <Loader2 className="animate-spin text-cyan-600 dark:text-cyan-400" size={32} />
-                                       <p className="text-sm font-medium text-gray-500 dark:text-gray-400 animate-pulse">Memuat Data Ojol...</p>
+                                    <div className="absolute inset-0 z-50 bg-white/75 dark:bg-gray-800/75 flex flex-col gap-2.5 items-center justify-center">
+                                       <Loader2 className="animate-spin text-blue-600 dark:text-blue-400" size={28} />
+                                       <p className="text-xs font-medium text-gray-600 dark:text-gray-300">Memuat data Ojol...</p>
                                     </div>
                                  )}
 
@@ -16104,73 +16199,68 @@ if (filterPackingShift !== 'ALL') {
                                     ojolViewLayout === 'TABLE' ? 'block' : ojolViewLayout === 'CARDS' ? 'hidden' : 'hidden md:block'
                                  }`}>
                                     <table className="w-full text-left whitespace-nowrap">
-                                       <thead className="bg-gray-50/90 dark:bg-gray-900/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 sticky top-0 z-10">
+                                       <thead className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10">
                                           <tr>
-                                             <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-16 min-w-[60px]">No.</th>
-                                             <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[140px]">Timestamp</th>
-                                             <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[180px]">Barcode Data</th>
-                                             <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[150px]">Driver / Staff</th>
-                                             <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[120px]">Shift</th>
-                                             <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Role</th>
-                                             <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Status</th>
+                                             <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 w-16 min-w-[60px]">No.</th>
+                                             <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[140px]">Waktu</th>
+                                             <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[180px]">Barcode</th>
+                                             <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[150px]">Driver / Staf</th>
+                                             <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[120px]">Shift</th>
+                                             <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">Role</th>
+                                             <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">Status</th>
                                           </tr>
                                        </thead>
-                                       <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                                       <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                                           {ojolData.length === 0 ? (
                                              <tr>
-                                                <td colSpan={7} className="p-10 text-center text-gray-400 dark:text-gray-500 text-sm font-medium">
+                                                <td colSpan={7} className="p-10 text-center text-gray-500 dark:text-gray-400 text-sm">
                                                    Tidak ada data ojol yang cocok dengan filter.
                                                 </td>
                                              </tr>
                                           ) : (
                                              ojolData.map((item, idx) => (
-                                                <tr key={item.id || idx} className="hover:bg-cyan-50/40 dark:hover:bg-cyan-900/10 transition-colors">
-                                                   <td className="px-4 py-3.5 text-xs font-bold text-gray-400 dark:text-gray-500 font-mono">
+                                                <tr key={item.id || idx} className="hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors duration-150">
+                                                   <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 font-mono tabular-nums">
                                                       {(page - 1) * rowsPerPage + idx + 1}
                                                    </td>
-                                                   <td className="px-4 py-3.5 text-xs text-gray-500 dark:text-gray-400 font-mono">
+                                                   <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 font-mono tabular-nums">
                                                       <div>{formatDisplayDate(item.timestamp)}</div>
-                                                      <div className="text-[11px] text-gray-400">{new Date(item.timestamp).toLocaleTimeString('id-ID')}</div>
+                                                      <div className="text-xs text-gray-400">{new Date(item.timestamp).toLocaleTimeString('id-ID')}</div>
                                                    </td>
-                                                   <td className="px-4 py-3.5">
-                                                      <span className="font-mono font-bold text-xs sm:text-sm text-gray-900 dark:text-gray-100 tracking-wide select-all bg-gray-100/80 dark:bg-gray-800 px-2.5 py-1 rounded-lg border border-gray-200/70 dark:border-gray-700/70 inline-block shadow-2xs">
+                                                   <td className="px-4 py-3">
+                                                      <span className="font-mono font-medium text-xs sm:text-sm text-gray-900 dark:text-gray-100 select-all bg-gray-50 dark:bg-gray-900 px-2.5 py-1 rounded-md border border-gray-200 dark:border-gray-700 inline-block">
                                                          {item.barcode}
                                                       </span>
                                                       {item.destination && (
-                                                         <div className="text-xs text-cyan-600 dark:text-cyan-400 mt-1 flex items-center gap-1">
-                                                            <MapPin size={11} /> {item.destination}
+                                                         <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
+                                                            <MapPin size={12} className="text-gray-400" /> {item.destination}
                                                          </div>
                                                       )}
                                                    </td>
-                                                   <td className="px-4 py-3.5 text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200">
-                                                      <div className="flex items-center gap-2.5">
-                                                         <div className="w-7 h-7 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
-                                                            {(item.employee_name || '?').charAt(0).toUpperCase()}
-                                                         </div>
-                                                         <span>{item.employee_name}</span>
-                                                      </div>
+                                                   <td className="px-4 py-3 text-xs sm:text-sm font-medium text-gray-900 dark:text-gray-100">
+                                                      {item.employee_name || '-'}
                                                    </td>
-                                                   <td className="px-4 py-3.5">
+                                                   <td className="px-4 py-3">
                                                       {item.shift ? (
-                                                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide border bg-cyan-50 text-cyan-700 border-cyan-200/80 dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800">
+                                                         <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600">
                                                             {item.shift}
                                                          </span>
                                                       ) : (
-                                                         <span className="text-gray-400 text-xs italic">- Tanpa Shift -</span>
+                                                         <span className="text-gray-400 text-xs">Tanpa shift</span>
                                                       )}
                                                    </td>
-                                                   <td className="px-4 py-3.5 text-center">
-                                                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase border bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800">
+                                                   <td className="px-4 py-3 text-center">
+                                                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600">
                                                          OJOL
                                                       </span>
                                                    </td>
-                                                   <td className="px-4 py-3.5 text-center">
+                                                   <td className="px-4 py-3 text-center">
                                                       {item.status === 'OK' || item.status === 'COMPLETED' ? (
-                                                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800">
-                                                            COMPLETED
+                                                         <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                                            Selesai
                                                          </span>
                                                       ) : (
-                                                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200/80 dark:border-red-800">
+                                                         <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300 border border-red-200 dark:border-red-800">
                                                             {item.status || 'PENDING'}
                                                          </span>
                                                       )}
@@ -16187,11 +16277,11 @@ if (filterPackingShift !== 'ALL') {
                                     ojolViewLayout === 'CARDS' ? 'block' : ojolViewLayout === 'TABLE' ? 'hidden' : 'block md:hidden'
                                  }`}>
                                     {ojolData.length === 0 ? (
-                                       <div className="p-10 text-center text-gray-400 dark:text-gray-500 text-sm font-medium">
+                                       <div className="p-10 text-center text-gray-500 dark:text-gray-400 text-sm">
                                           Tidak ada data ojol yang cocok dengan filter.
                                        </div>
                                     ) : (
-                                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 p-3.5 sm:p-4 pb-20">
+                                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-4 pb-20">
                                           {ojolData.map((item, index) => (
                                              <OjolCard
                                                 key={item.id || index}
@@ -16207,13 +16297,13 @@ if (filterPackingShift !== 'ALL') {
                                  </div>
 
                                  {/* Pagination Bar */}
-                                 <div className="px-4 py-3 border-t border-gray-200/80 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-900/80 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+                                 <div className="px-4 sm:px-6 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
                                     <div className="flex items-center gap-2">
-                                       <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">Baris per halaman:</span>
+                                       <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Baris per halaman:</span>
                                        <select
                                           value={rowsPerPage}
                                           onChange={(e) => setRowsPerPage(Number(e.target.value))}
-                                          className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-semibold px-2.5 py-1 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 cursor-pointer shadow-2xs"
+                                          className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium px-2.5 py-1 text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500 cursor-pointer tabular-nums"
                                        >
                                           <option value={100}>100</option>
                                           <option value={200}>200</option>
@@ -16221,27 +16311,27 @@ if (filterPackingShift !== 'ALL') {
                                        </select>
                                     </div>
                                     <div className="flex items-center gap-4">
-                                       <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                                          Halaman <strong className="font-bold text-gray-800 dark:text-gray-200">{page}</strong> dari <strong className="font-bold text-gray-800 dark:text-gray-200">{Math.ceil(totalRows / rowsPerPage) || 1}</strong>
-                                          <span className="mx-2 text-gray-300 dark:text-gray-700">•</span>
-                                          Total <strong className="font-bold text-gray-800 dark:text-gray-200">{totalRows.toLocaleString('id-ID')}</strong> data
+                                       <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">
+                                          Halaman <span className="font-medium text-gray-900 dark:text-white">{page}</span> dari <span className="font-medium text-gray-900 dark:text-white">{Math.ceil(totalRows / rowsPerPage) || 1}</span>
+                                          <span className="mx-2 text-gray-300 dark:text-gray-600">•</span>
+                                          Total <span className="font-medium text-gray-900 dark:text-white">{totalRows.toLocaleString('id-ID')}</span> data
                                        </span>
                                        <div className="flex items-center gap-1">
                                           <button
                                              onClick={() => setPage(p => Math.max(1, p - 1))}
                                              disabled={page === 1}
-                                             className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-750 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300 transition-colors shadow-2xs"
-                                             title="Halaman Sebelumnya"
+                                             className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300 transition-colors duration-150 cursor-pointer"
+                                             title="Halaman sebelumnya"
                                           >
-                                             <ChevronLeft size={18} />
+                                             <ChevronLeft size={16} />
                                           </button>
                                           <button
                                              onClick={() => setPage(p => (p * rowsPerPage < totalRows ? p + 1 : p))}
                                              disabled={page * rowsPerPage >= totalRows}
-                                             className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-750 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300 transition-colors shadow-2xs"
-                                             title="Halaman Selanjutnya"
+                                             className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300 transition-colors duration-150 cursor-pointer"
+                                             title="Halaman berikutnya"
                                           >
-                                             <ChevronRight size={18} />
+                                             <ChevronRight size={16} />
                                           </button>
                                        </div>
                                     </div>
@@ -16345,734 +16435,711 @@ if (filterPackingShift !== 'ALL') {
                            </div>
                         )}
 
-                        {activeView === 'SEARCH_ALL' && (
-                           <div className="w-full h-full min-h-full bg-white dark:bg-gray-800 flex flex-col overflow-y-auto">
-                              {/* Hero Search Section */}
-                              <div className="p-4 sm:p-6 border-b border-gray-200/80 dark:border-gray-700/80 bg-gradient-to-b from-indigo-50/50 via-white to-gray-50/30 dark:from-indigo-950/20 dark:via-gray-800 dark:to-gray-900/30 shrink-0">
-                                 <div className="max-w-7xl mx-auto w-full space-y-4">
-                                    {/* Header Title & Badges */}
-                                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                                       <div className="flex items-center gap-3">
-                                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 rounded-2xl flex items-center justify-center shrink-0 shadow-sm shadow-indigo-500/20">
-                                             <Search size={22} className="sm:w-6 sm:h-6" />
-                                          </div>
+                        {activeView === 'SEARCH_ALL' && (() => {
+                           const parsedMassCount = parseGlobalMassBarcodes(globalMassInput).length;
+                           const formatServerName = (src?: string) =>
+                              src === 'SUPABASE_PRIMARY' ? 'Supabase VPS' :
+                              src === 'SUPABASE_ARCHIVE' ? 'Supabase Archive' :
+                              src === 'SUPABASE_OLD' ? 'Supabase Lama' :
+                              src === 'FIRESTORE' ? 'Firestore' : '-';
+
+                           return (
+                              <div className="w-full min-h-full bg-gray-50 dark:bg-gray-900 flex flex-col overflow-y-auto">
+                                 {/* SEARCH CONSOLE HEADER */}
+                                 <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shrink-0">
+                                    <div className="max-w-7xl mx-auto w-full px-4 py-5 sm:px-8 sm:py-6 space-y-4">
+                                       {/* Title & View Controls */}
+                                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                           <div>
-                                             <div className="flex flex-wrap items-center gap-2">
-                                                <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">Global Search (Multi-Database 4 Server)</h3>
-                                                <span className="inline-flex items-center gap-1 text-[10px] uppercase font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                                                   <Globe size={11} />
-                                                   AUTO 4 SERVER
-                                                </span>
-                                             </div>
-                                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                                Pencarian otomatis di 4 Database: <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Supabase VPS (103.52.114.209)</span>, <span className="text-purple-600 dark:text-purple-400 font-semibold">Supabase Archive</span>, <span className="text-blue-600 dark:text-blue-400 font-semibold">Supabase Lama</span>, dan <span className="text-amber-600 dark:text-amber-400 font-semibold">Firestore</span>.
+                                             <h2 className="text-lg font-medium text-gray-900 dark:text-gray-100 tracking-tight">
+                                                Pencarian Resi Lintas Server
+                                             </h2>
+                                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                                Mencari otomatis di Supabase VPS (103.52.114.209), Supabase Archive, Supabase Lama, dan Firestore.
                                              </p>
                                           </div>
-                                       </div>
 
-                                       {/* Layout Switcher */}
-                                       <div className="flex items-center bg-gray-100 dark:bg-gray-700/60 p-1 rounded-xl border border-gray-200 dark:border-gray-600 self-end sm:self-auto h-10 gap-1">
-                                          {isDevModeNew && (
-                                             <>
+                                          {/* Layout Switcher & Dev Sync */}
+                                          <div className="flex items-center gap-2 self-start sm:self-auto">
+                                             {isDevModeNew && (
                                                 <button
                                                    type="button"
                                                    onClick={() => setShowFsSyncDevMode(prev => !prev)}
-                                                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
+                                                   className={`h-9 px-3 rounded-lg text-xs font-medium transition-colors duration-150 flex items-center gap-1.5 cursor-pointer border ${
                                                       showFsSyncDevMode
-                                                         ? 'bg-amber-600 text-white border-amber-500 shadow-sm shadow-amber-500/25'
-                                                         : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:border-amber-400'
+                                                         ? 'bg-gray-900 text-white border-gray-900 dark:bg-gray-100 dark:text-gray-900 dark:border-gray-100'
+                                                         : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
                                                    }`}
-                                                   title="Buka / Tutup Panel Sinkronisasi Data Firestore ⇄ Supabase VPS"
+                                                   title="Buka atau tutup panel sinkronisasi data"
                                                 >
-                                                   <RefreshCw size={13} className={isSyncingFs ? 'animate-spin' : ''} />
-                                                   <span className="font-bold">Sinkronisasi Data</span>
-                                                   {showFsSyncDevMode ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                                                </button>
-                                                <div className="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-0.5" />
-                                             </>
-                                          )}
-                                          <button
-                                             type="button"
-                                             onClick={() => setGlobalSearchViewLayout('AUTO')}
-                                             className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                                                globalSearchViewLayout === 'AUTO'
-                                                   ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                                                   : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
-                                             }`}
-                                             title="Tampilan Otomatis"
-                                          >
-                                             <SlidersHorizontal size={13} />
-                                             <span className="hidden sm:inline">Auto</span>
-                                          </button>
-                                          <button
-                                             type="button"
-                                             onClick={() => setGlobalSearchViewLayout('TABLE')}
-                                             className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                                                globalSearchViewLayout === 'TABLE'
-                                                   ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                                                   : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
-                                             }`}
-                                             title="Paksa Tampilan Tabel"
-                                          >
-                                             <Layers size={13} />
-                                             <span className="hidden sm:inline">Tabel</span>
-                                          </button>
-                                          <button
-                                             type="button"
-                                             onClick={() => setGlobalSearchViewLayout('CARDS')}
-                                             className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                                                globalSearchViewLayout === 'CARDS'
-                                                   ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                                                   : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
-                                             }`}
-                                             title="Paksa Tampilan Kartu"
-                                          >
-                                             <LayoutGrid size={13} />
-                                             <span className="hidden sm:inline">Kartu</span>
-                                          </button>
-                                       </div>
-                                    </div>
-
-                                    {/* Panel Sinkronisasi Data (Muncul ke bawah saat tombol diklik & devmodenew aktif) */}
-                                    {isDevModeNew && renderSyncDataPanel()}
-
-                                    {/* Mode Switcher: Single vs Pencarian Massal */}
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                       <div className="inline-flex items-center bg-gray-100 dark:bg-gray-900/70 p-1 rounded-xl border border-gray-200 dark:border-gray-700 gap-1">
-                                          <button
-                                             type="button"
-                                             onClick={() => {
-                                                if (globalSearchMode !== 'SINGLE') {
-                                                   setGlobalSearchMode('SINGLE');
-                                                   setGlobalSearchResults([]);
-                                                }
-                                             }}
-                                             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                                                globalSearchMode === 'SINGLE'
-                                                   ? 'bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                                                   : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
-                                             }`}
-                                          >
-                                             <Search size={13} />
-                                             <span>Pencarian Satuan</span>
-                                          </button>
-                                          <button
-                                             type="button"
-                                             onClick={() => {
-                                                if (globalSearchMode !== 'MASS') {
-                                                   setGlobalSearchMode('MASS');
-                                                   setGlobalSearchResults([]);
-                                                }
-                                             }}
-                                             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                                                globalSearchMode === 'MASS'
-                                                   ? 'bg-indigo-600 text-white shadow-sm'
-                                                   : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
-                                             }`}
-                                          >
-                                             <Layers size={13} />
-                                             <span>Pencarian Massal (Banyak Resi)</span>
-                                             {parseGlobalMassBarcodes(globalMassInput).length > 0 && (
-                                                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                                                   globalSearchMode === 'MASS' ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-700'
-                                                }`}>
-                                                   {parseGlobalMassBarcodes(globalMassInput).length}
-                                                </span>
-                                             )}
-                                          </button>
-                                       </div>
-
-                                       {globalSearchMode === 'MASS' && (
-                                          <span className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">
-                                             Hasil otomatis dikelompokkan rapi per nomor resi &amp; per role (tidak tercampur).
-                                          </span>
-                                       )}
-                                    </div>
-
-                                    {/* Search Controls Form */}
-                                    {globalSearchMode === 'SINGLE' ? (
-                                       <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 w-full">
-                                          <div className="relative flex-1 group w-full">
-                                             <Search size={18} className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors" />
-                                             <input
-                                                type="text"
-                                                value={globalSearchTerm}
-                                                onChange={(e) => {
-                                                   const val = e.target.value;
-                                                   setGlobalSearchTerm(val);
-                                                   if (val.toLowerCase().includes('devmodenew')) {
-                                                      setGlobalSearchTerm(val.replace(/devmodenew/gi, '').trim());
-                                                      if (!isOnlyAdmin) return;
-                                                      const isCurrentlyOn = localStorage.getItem('isDevModeNew') === 'true';
-                                                      const newState = !isCurrentlyOn;
-                                                      localStorage.setItem('isDevModeNew', String(newState));
-                                                      setShowFsSyncDevMode(newState);
-                                                      setSuccessToast(newState ? "Dev Mode Aktif!" : "Dev Mode Dinonaktifkan");
-                                                   }
-                                                }}
-                                                onKeyDown={(e) => e.key === 'Enter' && handleGlobalSearch()}
-                                                placeholder="Ketik no resi / barcode (tekan Enter untuk mencari)..."
-                                                className="w-full h-11 sm:h-12 pl-10 sm:pl-12 pr-10 sm:pr-12 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm sm:text-base font-mono placeholder:font-sans transition-all shadow-2xs"
-                                                autoFocus
-                                             />
-                                             {globalSearchTerm && (
-                                                <button
-                                                   onClick={() => {
-                                                      setGlobalSearchTerm('');
-                                                      setGlobalSearchResults([]);
-                                                   }}
-                                                   className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-full transition-all cursor-pointer"
-                                                   title="Clear Search"
-                                                >
-                                                   <X size={18} />
+                                                   <RefreshCw size={14} strokeWidth={1.5} className={isSyncingFs ? 'animate-spin' : ''} />
+                                                   <span>Sinkronisasi</span>
+                                                   {showFsSyncDevMode ? <ChevronUp size={14} strokeWidth={1.5} /> : <ChevronDown size={14} strokeWidth={1.5} />}
                                                 </button>
                                              )}
-                                          </div>
 
-                                          <select
-                                             value={globalSearchServerFilter}
-                                             onChange={(e) => setGlobalSearchServerFilter(e.target.value as any)}
-                                             className="h-11 sm:h-12 px-3.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shrink-0 cursor-pointer shadow-2xs"
-                                             title="Filter Sumber Server Database"
-                                          >
-                                             <option value="ALL">Semua Server Database (Otomatis)</option>
-                                             <option value="SUPABASE_PRIMARY">Supabase VPS (103.52.114.209)</option>
-                                             <option value="SUPABASE_ARCHIVE">Supabase Archive</option>
-                                             <option value="SUPABASE_OLD">Supabase Lama</option>
-                                             <option value="FIRESTORE">Firestore</option>
-                                          </select>
-
-                                          <button
-                                             onClick={handleGlobalSearch}
-                                             disabled={isGlobalSearching || !globalSearchTerm.trim()}
-                                             className="h-11 sm:h-12 px-6 sm:px-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center gap-2 transition-all active:scale-95 w-full sm:w-auto text-sm sm:text-base shrink-0 cursor-pointer"
-                                          >
-                                             {isGlobalSearching ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}
-                                             Cari Data
-                                          </button>
-                                       </div>
-                                    ) : (
-                                       <div className="flex flex-col gap-3 w-full">
-                                          <div className="relative w-full">
-                                             <textarea
-                                                value={globalMassInput}
-                                                onChange={(e) => setGlobalMassInput(e.target.value)}
-                                                placeholder="Paste banyak nomor resi di sini (1 resi per baris, atau pisah koma / spasi, maks. 500 resi)...&#10;Contoh:&#10;SPXID06581228468B&#10;JY2241264400&#10;006922634762"
-                                                rows={4}
-                                                className="w-full p-3.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs sm:text-sm font-mono placeholder:font-sans transition-all shadow-2xs resize-y"
-                                             />
-                                             {globalMassInput && (
+                                             <div className="inline-flex items-center bg-gray-100 dark:bg-gray-900/60 p-1 rounded-lg border border-gray-200 dark:border-gray-700 h-9 gap-1">
                                                 <button
                                                    type="button"
-                                                   onClick={() => {
-                                                      setGlobalMassInput('');
-                                                      setGlobalMassQueries([]);
-                                                      setGlobalSearchResults([]);
-                                                   }}
-                                                   className="absolute right-3 top-3 p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-full transition-all cursor-pointer"
-                                                   title="Bersihkan input"
+                                                   onClick={() => setGlobalSearchViewLayout('AUTO')}
+                                                   className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors duration-150 flex items-center gap-1.5 cursor-pointer ${
+                                                      globalSearchViewLayout === 'AUTO'
+                                                         ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-xs'
+                                                         : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
+                                                   }`}
+                                                   title="Tampilan otomatis"
                                                 >
-                                                   <X size={16} />
+                                                   <SlidersHorizontal size={14} strokeWidth={1.5} />
+                                                   <span className="hidden sm:inline">Auto</span>
                                                 </button>
-                                             )}
+                                                <button
+                                                   type="button"
+                                                   onClick={() => setGlobalSearchViewLayout('TABLE')}
+                                                   className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors duration-150 flex items-center gap-1.5 cursor-pointer ${
+                                                      globalSearchViewLayout === 'TABLE'
+                                                         ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-xs'
+                                                         : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
+                                                   }`}
+                                                   title="Tampilan tabel"
+                                                >
+                                                   <Layers size={14} strokeWidth={1.5} />
+                                                   <span className="hidden sm:inline">Tabel</span>
+                                                </button>
+                                                <button
+                                                   type="button"
+                                                   onClick={() => setGlobalSearchViewLayout('CARDS')}
+                                                   className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors duration-150 flex items-center gap-1.5 cursor-pointer ${
+                                                      globalSearchViewLayout === 'CARDS'
+                                                         ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-xs'
+                                                         : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
+                                                   }`}
+                                                   title="Tampilan kartu"
+                                                >
+                                                   <LayoutGrid size={14} strokeWidth={1.5} />
+                                                   <span className="hidden sm:inline">Kartu</span>
+                                                </button>
+                                             </div>
+                                          </div>
+                                       </div>
+
+                                       {/* Panel Sinkronisasi Data (DevMode) */}
+                                       {isDevModeNew && renderSyncDataPanel()}
+
+                                       {/* Mode Switcher: Satuan vs Massal */}
+                                       <div className="flex flex-wrap items-center justify-between gap-2">
+                                          <div className="inline-flex items-center bg-gray-100 dark:bg-gray-900/60 p-1 rounded-lg border border-gray-200 dark:border-gray-700 gap-1">
+                                             <button
+                                                type="button"
+                                                onClick={() => {
+                                                   if (globalSearchMode !== 'SINGLE') {
+                                                      setGlobalSearchMode('SINGLE');
+                                                      setGlobalSearchResults([]);
+                                                   }
+                                                }}
+                                                className={`h-7 px-3 rounded-md text-xs font-medium transition-colors duration-150 flex items-center gap-1.5 cursor-pointer ${
+                                                   globalSearchMode === 'SINGLE'
+                                                      ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-xs'
+                                                      : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
+                                                }`}
+                                             >
+                                                <Search size={14} strokeWidth={1.5} />
+                                                <span>Pencarian satuan</span>
+                                             </button>
+                                             <button
+                                                type="button"
+                                                onClick={() => {
+                                                   if (globalSearchMode !== 'MASS') {
+                                                      setGlobalSearchMode('MASS');
+                                                      setGlobalSearchResults([]);
+                                                   }
+                                                }}
+                                                className={`h-7 px-3 rounded-md text-xs font-medium transition-colors duration-150 flex items-center gap-1.5 cursor-pointer ${
+                                                   globalSearchMode === 'MASS'
+                                                      ? 'bg-blue-600 text-white'
+                                                      : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
+                                                }`}
+                                             >
+                                                <Layers size={14} strokeWidth={1.5} />
+                                                <span>Pencarian massal</span>
+                                                {parsedMassCount > 0 && (
+                                                   <span className={`font-mono tabular-nums text-xs ${
+                                                      globalSearchMode === 'MASS' ? 'text-blue-100' : 'text-gray-400'
+                                                   }`}>
+                                                      {parsedMassCount}
+                                                   </span>
+                                                )}
+                                             </button>
                                           </div>
 
-                                          <div className="flex flex-wrap items-center justify-between gap-2.5">
-                                             <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
-                                                <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold font-mono">
-                                                   {parseGlobalMassBarcodes(globalMassInput).length} Resi Unik Terdeteksi
-                                                </span>
-                                                <select
-                                                   value={globalSearchServerFilter}
-                                                   onChange={(e) => setGlobalSearchServerFilter(e.target.value as any)}
-                                                   className="h-9 px-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
-                                                >
-                                                   <option value="ALL">Semua Server Database</option>
-                                                   <option value="SUPABASE_PRIMARY">Supabase VPS</option>
-                                                   <option value="SUPABASE_ARCHIVE">Supabase Archive</option>
-                                                   <option value="SUPABASE_OLD">Supabase Lama</option>
-                                                </select>
+                                          {globalSearchMode === 'MASS' && (
+                                             <span className="text-xs text-gray-500 dark:text-gray-400">
+                                                Hasil dikelompokkan per nomor resi dan tahap role.
+                                             </span>
+                                          )}
+                                       </div>
+
+                                       {/* Search Form */}
+                                       {globalSearchMode === 'SINGLE' ? (
+                                          <div className="flex flex-col sm:flex-row gap-2 w-full">
+                                             <div className="relative flex-1 w-full">
+                                                <Search size={16} strokeWidth={1.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                                <input
+                                                   type="text"
+                                                   value={globalSearchTerm}
+                                                   onChange={(e) => {
+                                                      const val = e.target.value;
+                                                      setGlobalSearchTerm(val);
+                                                      if (val.toLowerCase().includes('devmodenew')) {
+                                                         setGlobalSearchTerm(val.replace(/devmodenew/gi, '').trim());
+                                                         if (!isOnlyAdmin) return;
+                                                         const isCurrentlyOn = localStorage.getItem('isDevModeNew') === 'true';
+                                                         const newState = !isCurrentlyOn;
+                                                         localStorage.setItem('isDevModeNew', String(newState));
+                                                         setShowFsSyncDevMode(newState);
+                                                         setSuccessToast(newState ? "Dev Mode Aktif" : "Dev Mode Dinonaktifkan");
+                                                      }
+                                                   }}
+                                                   onKeyDown={(e) => e.key === 'Enter' && handleGlobalSearch()}
+                                                   placeholder="Masukkan nomor resi atau barcode"
+                                                   className="w-full h-10 pl-10 pr-9 bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:bg-white dark:focus:bg-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 text-sm font-mono text-gray-900 dark:text-gray-100 placeholder:font-sans placeholder:text-gray-400 transition-colors duration-150"
+                                                   autoFocus
+                                                />
+                                                {globalSearchTerm && (
+                                                   <button
+                                                      type="button"
+                                                      onClick={() => {
+                                                         setGlobalSearchTerm('');
+                                                         setGlobalSearchResults([]);
+                                                      }}
+                                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-md hover:bg-gray-200/70 dark:hover:bg-gray-700 transition-colors duration-150 cursor-pointer"
+                                                      title="Bersihkan pencarian"
+                                                   >
+                                                      <X size={15} strokeWidth={1.5} />
+                                                   </button>
+                                                )}
                                              </div>
+
+                                             <select
+                                                value={globalSearchServerFilter}
+                                                onChange={(e) => setGlobalSearchServerFilter(e.target.value as any)}
+                                                className="h-10 px-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-colors duration-150 shrink-0 cursor-pointer"
+                                                title="Filter sumber server database"
+                                             >
+                                                <option value="ALL">Semua server</option>
+                                                <option value="SUPABASE_PRIMARY">Supabase VPS (103.52.114.209)</option>
+                                                <option value="SUPABASE_ARCHIVE">Supabase Archive</option>
+                                                <option value="SUPABASE_OLD">Supabase Lama</option>
+                                                <option value="FIRESTORE">Firestore</option>
+                                             </select>
 
                                              <button
                                                 type="button"
-                                                onClick={handleGlobalMassSearch}
-                                                disabled={isGlobalSearching || parseGlobalMassBarcodes(globalMassInput).length === 0}
-                                                className="h-10 px-6 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all active:scale-95 text-xs sm:text-sm cursor-pointer"
+                                                onClick={handleGlobalSearch}
+                                                disabled={isGlobalSearching || !globalSearchTerm.trim()}
+                                                className="h-10 px-5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors duration-150 w-full sm:w-auto text-sm shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
                                              >
-                                                {isGlobalSearching ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
-                                                <span>Cari Massal ({parseGlobalMassBarcodes(globalMassInput).length} Resi)</span>
+                                                {isGlobalSearching ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} strokeWidth={1.5} />}
+                                                <span>Cari data</span>
                                              </button>
                                           </div>
-                                       </div>
-                                    )}
-                                 </div>
-                              </div>
-
-                              {/* Results Section */}
-                              <div className="flex-1 overflow-x-auto bg-white dark:bg-gray-800 flex flex-col">
-                                 {isGlobalSearching ? (
-                                    <div className="flex flex-col items-center justify-center p-12 sm:p-20 gap-4 min-h-[250px] my-auto">
-                                       <Loader2 size={36} className="animate-spin text-indigo-500" />
-                                       <p className="text-xs sm:text-sm text-gray-500 font-medium">Mencari data resi di Server Database secara bersamaan...</p>
-                                    </div>
-                                 ) : globalSearchMode === 'MASS' && globalMassQueries.length > 0 ? (
-                                    (() => {
-                                       const filteredList = globalSearchResults.filter(item => {
-                                          if (hideExpiredResi && (item.employee_name || '').toUpperCase().includes('RESI KEDALUWARSA')) {
-                                             return false;
-                                          }
-                                          if (globalSearchServerFilter === 'ALL') return true;
-                                          return item.source_db === globalSearchServerFilter;
-                                       });
-
-                                       const summaryRows = buildMassSearchSummaryRows(globalMassQueries, filteredList);
-                                       const foundRows = summaryRows.filter(r => r.found);
-                                       const missingRows = summaryRows.filter(r => !r.found);
-
-                                       return (
-                                          <div className="flex-1 flex flex-col">
-                                             {/* Mass Summary Action Bar */}
-                                             <div className="px-4 py-3 bg-indigo-50/80 dark:bg-indigo-950/40 border-b border-indigo-100 dark:border-indigo-900/50 flex flex-wrap items-center justify-between gap-2.5 text-xs font-bold shrink-0">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                   <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200">
-                                                      Dicari: <strong className="font-mono text-indigo-600 dark:text-indigo-400">{summaryRows.length}</strong> Resi
-                                                   </span>
-                                                   <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">
-                                                      Ditemukan: <strong className="font-mono">{foundRows.length}</strong>
-                                                   </span>
-                                                   <span className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300">
-                                                      Belum Ada: <strong className="font-mono">{missingRows.length}</strong>
-                                                   </span>
-                                                </div>
-
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                   {/* View Style Switcher: Matrix vs Grouped */}
-                                                   <div className="inline-flex bg-white dark:bg-gray-800 p-0.5 rounded-lg border border-gray-200 dark:border-gray-700">
-                                                      <button
-                                                         type="button"
-                                                         onClick={() => setGlobalMassViewStyle('MATRIX')}
-                                                         className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
-                                                            globalMassViewStyle === 'MATRIX'
-                                                               ? 'bg-indigo-600 text-white'
-                                                               : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
-                                                         }`}
-                                                      >
-                                                         Tabel Rapi Per Resi
-                                                      </button>
-                                                      <button
-                                                         type="button"
-                                                         onClick={() => setGlobalMassViewStyle('GROUPED')}
-                                                         className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
-                                                            globalMassViewStyle === 'GROUPED'
-                                                               ? 'bg-indigo-600 text-white'
-                                                               : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
-                                                         }`}
-                                                      >
-                                                         Detail Terkelompok
-                                                      </button>
-                                                   </div>
-
-                                                   {missingRows.length > 0 && (
-                                                      <button
-                                                         type="button"
-                                                         onClick={() => {
-                                                            navigator.clipboard.writeText(missingRows.map(m => m.barcode).join('\n'));
-                                                            showToast(`✓ ${missingRows.length} resi belum ada disalin!`, 'success');
-                                                         }}
-                                                         className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                                                      >
-                                                         <Copy size={12} />
-                                                         <span>Salin Belum Ada ({missingRows.length})</span>
-                                                      </button>
-                                                   )}
-
+                                       ) : (
+                                          <div className="flex flex-col gap-3 w-full">
+                                             <div className="relative w-full">
+                                                <textarea
+                                                   value={globalMassInput}
+                                                   onChange={(e) => setGlobalMassInput(e.target.value)}
+                                                   placeholder={"Tempel daftar nomor resi (satu per baris atau pisahkan koma, maksimal 500 resi)\nSPXID06581228468B\nJY2241264400\n006922634762"}
+                                                   rows={4}
+                                                   className="w-full p-3 bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:bg-white dark:focus:bg-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 text-xs sm:text-sm font-mono text-gray-900 dark:text-gray-100 placeholder:font-sans placeholder:text-gray-400 transition-colors duration-150 resize-y"
+                                                />
+                                                {globalMassInput && (
                                                    <button
                                                       type="button"
-                                                      onClick={() => handleCopyGlobalMassTsv(summaryRows)}
-                                                      className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-600 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                                                      onClick={() => {
+                                                         setGlobalMassInput('');
+                                                         setGlobalMassQueries([]);
+                                                         setGlobalSearchResults([]);
+                                                      }}
+                                                      className="absolute right-2.5 top-2.5 p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-200/70 dark:hover:bg-gray-700 rounded-md transition-colors duration-150 cursor-pointer"
+                                                      title="Bersihkan input"
                                                    >
-                                                      <Copy size={12} />
-                                                      <span>Salin Tabel Rapi</span>
+                                                      <X size={15} strokeWidth={1.5} />
                                                    </button>
-
-                                                   <button
-                                                      type="button"
-                                                      onClick={() => handleExportGlobalMassExcel(summaryRows, filteredList)}
-                                                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs"
-                                                   >
-                                                      <FileSpreadsheet size={13} />
-                                                      <span>Export Excel</span>
-                                                   </button>
-                                                </div>
+                                                )}
                                              </div>
 
-                                             {globalMassViewStyle === 'MATRIX' ? (
-                                                /* TABEL RAPI 1 BARIS = 1 RESI (KOLOM ROLE TERPISAH, TIDAK TERCAMPUR) */
-                                                <div className="flex-1 overflow-auto">
-                                                   <table className="w-full text-left border-collapse text-xs">
-                                                      <thead className="bg-gray-50/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 sticky top-0 z-10">
-                                                         <tr>
-                                                            <th className="px-3 py-3 text-[11px] font-extrabold text-gray-500 uppercase text-center w-12">No</th>
-                                                            <th className="px-3 py-3 text-[11px] font-extrabold text-gray-500 uppercase">Nomor Resi</th>
-                                                            <th className="px-3 py-3 text-[11px] font-extrabold text-gray-500 uppercase text-center">Status</th>
-                                                            <th className="px-3 py-3 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400 uppercase">Picker</th>
-                                                            <th className="px-3 py-3 text-[11px] font-extrabold text-blue-700 dark:text-blue-400 uppercase">Checker</th>
-                                                            <th className="px-3 py-3 text-[11px] font-extrabold text-purple-700 dark:text-purple-400 uppercase">Packing</th>
-                                                            <th className="px-3 py-3 text-[11px] font-extrabold text-amber-700 dark:text-amber-400 uppercase">Sortir / Logistik / Ojol</th>
-                                                            <th className="px-3 py-3 text-[11px] font-extrabold text-gray-600 dark:text-gray-300 uppercase">Leader / Gudang</th>
-                                                            <th className="px-3 py-3 text-[11px] font-extrabold text-gray-500 uppercase text-center">Server</th>
-                                                         </tr>
-                                                      </thead>
-                                                      <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                                                         {summaryRows.map((row) => (
-                                                            <tr
-                                                               key={`mass_matrix_${row.barcode}`}
-                                                               className={row.found ? 'hover:bg-indigo-50/30 dark:hover:bg-indigo-900/10 align-top' : 'bg-rose-50/40 dark:bg-rose-950/10 align-top'}
+                                             <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div className="flex flex-wrap items-center gap-3 text-xs text-gray-600 dark:text-gray-300">
+                                                   <span className="tabular-nums text-gray-500 dark:text-gray-400">
+                                                      <span className="font-mono font-medium text-gray-900 dark:text-gray-100">{parsedMassCount}</span> resi unik terdeteksi
+                                                   </span>
+                                                   <select
+                                                      value={globalSearchServerFilter}
+                                                      onChange={(e) => setGlobalSearchServerFilter(e.target.value as any)}
+                                                      className="h-9 px-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500 cursor-pointer"
+                                                   >
+                                                      <option value="ALL">Semua server</option>
+                                                      <option value="SUPABASE_PRIMARY">Supabase VPS</option>
+                                                      <option value="SUPABASE_ARCHIVE">Supabase Archive</option>
+                                                      <option value="SUPABASE_OLD">Supabase Lama</option>
+                                                   </select>
+                                                </div>
+
+                                                <button
+                                                   type="button"
+                                                   onClick={handleGlobalMassSearch}
+                                                   disabled={isGlobalSearching || parsedMassCount === 0}
+                                                   className="h-9 px-5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors duration-150 text-xs sm:text-sm cursor-pointer tabular-nums"
+                                                >
+                                                   {isGlobalSearching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} strokeWidth={1.5} />}
+                                                   <span>Cari massal ({parsedMassCount})</span>
+                                                </button>
+                                             </div>
+                                          </div>
+                                       )}
+                                    </div>
+                                 </div>
+
+                                 {/* RESULTS SECTION */}
+                                 <div className="flex-1 w-full max-w-7xl mx-auto px-4 py-5 sm:px-8 sm:py-6 flex flex-col">
+                                    <div className="flex-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col">
+                                       {isGlobalSearching ? (
+                                          <div className="flex flex-col items-center justify-center p-16 gap-3 flex-1 min-h-[240px]">
+                                             <Loader2 size={28} className="animate-spin text-blue-600 dark:text-blue-400" />
+                                             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                                                Mencari data resi di server database...
+                                             </p>
+                                          </div>
+                                       ) : globalSearchMode === 'MASS' && globalMassQueries.length > 0 ? (
+                                          (() => {
+                                             const filteredList = globalSearchResults.filter(item => {
+                                                if (hideExpiredResi && (item.employee_name || '').toUpperCase().includes('RESI KEDALUWARSA')) {
+                                                   return false;
+                                                }
+                                                if (globalSearchServerFilter === 'ALL') return true;
+                                                return item.source_db === globalSearchServerFilter;
+                                             });
+
+                                             const summaryRows = buildMassSearchSummaryRows(globalMassQueries, filteredList);
+                                             const foundRows = summaryRows.filter(r => r.found);
+                                             const missingRows = summaryRows.filter(r => !r.found);
+
+                                             return (
+                                                <div className="flex-1 flex flex-col">
+                                                   {/* Mass Summary Action Bar */}
+                                                   <div className="px-4 py-3 bg-gray-50/70 dark:bg-gray-900/40 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+                                                      <div className="flex flex-wrap items-center gap-4 tabular-nums">
+                                                         <span className="text-gray-600 dark:text-gray-300">
+                                                            Dicari <span className="font-mono font-medium text-gray-900 dark:text-gray-100">{summaryRows.length}</span>
+                                                         </span>
+                                                         <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                                                            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                                                            <span>Ditemukan <span className="font-mono font-medium">{foundRows.length}</span></span>
+                                                         </span>
+                                                         <span className="inline-flex items-center gap-1.5 text-red-700 dark:text-red-400">
+                                                            <span className="w-2 h-2 rounded-full bg-red-500" />
+                                                            <span>Belum ada <span className="font-mono font-medium">{missingRows.length}</span></span>
+                                                         </span>
+                                                      </div>
+
+                                                      <div className="flex flex-wrap items-center gap-2">
+                                                         <div className="inline-flex bg-gray-100 dark:bg-gray-900/60 p-1 rounded-lg border border-gray-200 dark:border-gray-700 gap-1">
+                                                            <button
+                                                               type="button"
+                                                               onClick={() => setGlobalMassViewStyle('MATRIX')}
+                                                               className={`h-6 px-2.5 rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer ${
+                                                                  globalMassViewStyle === 'MATRIX'
+                                                                     ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-xs'
+                                                                     : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
+                                                               }`}
                                                             >
-                                                               <td className="px-3 py-3 text-center font-mono text-gray-400 font-bold">{row.no}</td>
-                                                               <td className="px-3 py-3 whitespace-nowrap">
-                                                                  <div className="flex items-center gap-1.5">
-                                                                     <span className="font-mono font-bold text-gray-900 dark:text-white bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded border border-gray-200 dark:border-gray-700 select-all">
-                                                                        {row.barcode}
-                                                                     </span>
+                                                               Tabel per resi
+                                                            </button>
+                                                            <button
+                                                               type="button"
+                                                               onClick={() => setGlobalMassViewStyle('GROUPED')}
+                                                               className={`h-6 px-2.5 rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer ${
+                                                                  globalMassViewStyle === 'GROUPED'
+                                                                     ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-xs'
+                                                                     : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
+                                                               }`}
+                                                            >
+                                                               Detail per resi
+                                                            </button>
+                                                         </div>
+
+                                                         {missingRows.length > 0 && (
+                                                            <button
+                                                               type="button"
+                                                               onClick={() => {
+                                                                  navigator.clipboard.writeText(missingRows.map(m => m.barcode).join('\n'));
+                                                                  showToast(`${missingRows.length} resi belum ada disalin`, 'success');
+                                                               }}
+                                                               className="h-8 px-3 rounded-lg bg-red-50/70 hover:bg-red-100/80 dark:bg-red-950/30 dark:hover:bg-red-950/50 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900/60 text-xs font-medium flex items-center gap-1.5 cursor-pointer tabular-nums transition-colors duration-150"
+                                                            >
+                                                               <Copy size={13} strokeWidth={1.5} />
+                                                               <span>Salin belum ada ({missingRows.length})</span>
+                                                            </button>
+                                                         )}
+
+                                                         <button
+                                                            type="button"
+                                                            onClick={() => handleCopyGlobalMassTsv(summaryRows)}
+                                                            className="h-8 px-3 rounded-lg bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors duration-150"
+                                                         >
+                                                            <Copy size={13} strokeWidth={1.5} />
+                                                            <span>Salin tabel</span>
+                                                         </button>
+
+                                                         <button
+                                                            type="button"
+                                                            onClick={() => handleExportGlobalMassExcel(summaryRows, filteredList)}
+                                                            className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors duration-150"
+                                                         >
+                                                            <FileSpreadsheet size={14} strokeWidth={1.5} />
+                                                            <span>Ekspor Excel</span>
+                                                         </button>
+                                                      </div>
+                                                   </div>
+
+                                                   {globalMassViewStyle === 'MATRIX' ? (
+                                                      <div className="flex-1 overflow-auto">
+                                                         <table className="w-full text-left border-collapse text-xs">
+                                                            <thead className="bg-gray-50/90 dark:bg-gray-900/60 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10">
+                                                               <tr>
+                                                                  <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center w-12">No</th>
+                                                                  <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Nomor resi</th>
+                                                                  <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">Status</th>
+                                                                  <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Picker</th>
+                                                                  <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Checker</th>
+                                                                  <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Packing</th>
+                                                                  <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Sortir / Logistik / Ojol</th>
+                                                                  <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Leader / Gudang</th>
+                                                                  <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">Server</th>
+                                                               </tr>
+                                                            </thead>
+                                                            <tbody className="divide-y divide-gray-100 dark:divide-gray-700/80">
+                                                               {summaryRows.map((row) => (
+                                                                  <tr
+                                                                     key={`mass_matrix_${row.barcode}`}
+                                                                     className={row.found ? 'hover:bg-gray-50/70 dark:hover:bg-gray-700/30 align-top transition-colors duration-150' : 'bg-red-50/40 dark:bg-red-950/15 align-top'}
+                                                                  >
+                                                                     <td className="px-4 py-3 text-center font-mono tabular-nums text-gray-400">{row.no}</td>
+                                                                     <td className="px-4 py-3 whitespace-nowrap">
+                                                                        <div className="flex items-center gap-1.5">
+                                                                           <span className="font-mono font-medium text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-900/60 px-2 py-0.5 rounded-md border border-gray-200 dark:border-gray-700 select-all">
+                                                                              {row.barcode}
+                                                                           </span>
+                                                                           <button
+                                                                              type="button"
+                                                                              onClick={() => {
+                                                                                 navigator.clipboard.writeText(row.barcode);
+                                                                                 showToast(`Barcode ${row.barcode} disalin`, 'success');
+                                                                              }}
+                                                                              className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 p-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors duration-150"
+                                                                              title="Salin barcode"
+                                                                           >
+                                                                              <Copy size={13} strokeWidth={1.5} />
+                                                                           </button>
+                                                                        </div>
+                                                                     </td>
+                                                                     <td className="px-4 py-3 text-center whitespace-nowrap">
+                                                                        {row.found ? (
+                                                                           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-900/50 tabular-nums">
+                                                                              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                                                                              <span>Ditemukan ({row.totalRecords})</span>
+                                                                           </span>
+                                                                        ) : (
+                                                                           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400 border border-red-200/80 dark:border-red-900/60">
+                                                                              <span className="w-2 h-2 rounded-full bg-red-500" />
+                                                                              <span>Belum ada</span>
+                                                                           </span>
+                                                                        )}
+                                                                     </td>
+                                                                     {[
+                                                                        { list: row.pickerItems, showRole: false },
+                                                                        { list: row.checkerItems, showRole: false },
+                                                                        { list: row.packingItems, showRole: false },
+                                                                        { list: row.logistikItems, showRole: true },
+                                                                        { list: row.leaderItems, showRole: true },
+                                                                     ].map((col, cIdx) => (
+                                                                        <td key={`cell_${row.barcode}_${cIdx}`} className="px-4 py-2.5 min-w-[140px]">
+                                                                           {col.list.length === 0 ? (
+                                                                              <span className="text-gray-300 dark:text-gray-600 font-mono">-</span>
+                                                                           ) : (
+                                                                              <div className="flex flex-col gap-1.5">
+                                                                                 {col.list.map((entry, eIdx) => (
+                                                                                    <div key={`entry_${row.barcode}_${cIdx}_${eIdx}`} className="px-2.5 py-1.5 rounded-lg bg-gray-50 dark:bg-gray-900/60 border border-gray-200/70 dark:border-gray-700/70">
+                                                                                       <div className="font-medium text-gray-900 dark:text-gray-100 text-xs leading-snug">
+                                                                                          {col.showRole && entry.role ? (
+                                                                                             <span className="text-xs font-mono px-1.5 py-0.5 mr-1.5 rounded bg-gray-200/80 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
+                                                                                                {entry.role}
+                                                                                             </span>
+                                                                                          ) : null}
+                                                                                          {entry.employee_name || entry.staff || '-'}
+                                                                                       </div>
+                                                                                       <div className="text-xs font-mono tabular-nums text-gray-400 mt-0.5">
+                                                                                          {entry.timestamp ? new Date(entry.timestamp).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
+                                                                                          {showSearchTimestampTime && entry.timestamp ? ` ${new Date(entry.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : ''}
+                                                                                       </div>
+                                                                                    </div>
+                                                                                 ))}
+                                                                              </div>
+                                                                           )}
+                                                                        </td>
+                                                                     ))}
+                                                                     <td className="px-4 py-3 text-center whitespace-nowrap">
+                                                                        {row.servers.length === 0 ? (
+                                                                           <span className="text-gray-300 dark:text-gray-600">-</span>
+                                                                        ) : (
+                                                                           <div className="flex flex-col items-center gap-1">
+                                                                              {row.servers.map(srv => (
+                                                                                 <span key={`${row.barcode}_${srv}`} className="px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 dark:bg-gray-700/70 text-gray-700 dark:text-gray-300">
+                                                                                    {srv}
+                                                                                 </span>
+                                                                              ))}
+                                                                           </div>
+                                                                        )}
+                                                                     </td>
+                                                                  </tr>
+                                                               ))}
+                                                            </tbody>
+                                                         </table>
+                                                      </div>
+                                                   ) : (
+                                                      <div className="flex-1 overflow-auto p-4 space-y-3">
+                                                         {summaryRows.map((row) => (
+                                                            <div
+                                                               key={`mass_grp_${row.barcode}`}
+                                                               className={`rounded-xl border overflow-hidden ${
+                                                                  row.found
+                                                                     ? 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'
+                                                                     : 'border-red-200 dark:border-red-900/60 bg-red-50/40 dark:bg-red-950/15'
+                                                               }`}
+                                                            >
+                                                               <div className="px-4 py-2.5 bg-gray-50/80 dark:bg-gray-900/50 border-b border-gray-200/80 dark:border-gray-700/80 flex flex-wrap items-center justify-between gap-2">
+                                                                  <div className="flex items-center gap-2">
+                                                                     <span className="text-xs font-mono tabular-nums text-gray-400">#{row.no}</span>
+                                                                     <span className="font-mono font-medium text-sm text-gray-900 dark:text-gray-100 select-all">{row.barcode}</span>
                                                                      <button
                                                                         type="button"
                                                                         onClick={() => {
                                                                            navigator.clipboard.writeText(row.barcode);
-                                                                           showToast(`Barcode ${row.barcode} disalin!`, 'success');
+                                                                           showToast(`Barcode ${row.barcode} disalin`, 'success');
                                                                         }}
-                                                                        className="text-gray-400 hover:text-indigo-600 p-0.5 cursor-pointer"
+                                                                        className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 p-1 rounded-md hover:bg-gray-200/60 dark:hover:bg-gray-700 cursor-pointer transition-colors duration-150"
+                                                                        title="Salin barcode"
                                                                      >
-                                                                        <Copy size={12} />
+                                                                        <Copy size={13} strokeWidth={1.5} />
                                                                      </button>
                                                                   </div>
-                                                               </td>
-                                                               <td className="px-3 py-3 text-center whitespace-nowrap">
-                                                                  {row.found ? (
-                                                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                                                        <CheckCircle size={11} /> DITEMUKAN ({row.totalRecords})
-                                                                     </span>
-                                                                  ) : (
-                                                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                                                                        <XCircle size={11} /> BELUM ADA
-                                                                     </span>
-                                                                  )}
-                                                               </td>
-                                                               {[
-                                                                  { list: row.pickerItems, showRole: false },
-                                                                  { list: row.checkerItems, showRole: false },
-                                                                  { list: row.packingItems, showRole: false },
-                                                                  { list: row.logistikItems, showRole: true },
-                                                                  { list: row.leaderItems, showRole: true },
-                                                               ].map((col, cIdx) => (
-                                                                  <td key={`cell_${row.barcode}_${cIdx}`} className="px-3 py-2.5 min-w-[140px]">
-                                                                     {col.list.length === 0 ? (
-                                                                        <span className="text-gray-300 dark:text-gray-600 font-mono">-</span>
+                                                                  <div className="flex items-center gap-2">
+                                                                     {row.found ? (
+                                                                        <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-900/50 tabular-nums">
+                                                                           {row.totalRecords} riwayat scan
+                                                                        </span>
                                                                      ) : (
-                                                                        <div className="flex flex-col gap-1">
-                                                                           {col.list.map((entry, eIdx) => (
-                                                                              <div key={`entry_${row.barcode}_${cIdx}_${eIdx}`} className="px-2 py-1 rounded-lg bg-gray-50 dark:bg-gray-900/70 border border-gray-200/70 dark:border-gray-700/70">
-                                                                                 <div className="font-bold text-gray-800 dark:text-gray-100 text-[11px] leading-tight">
-                                                                                    {col.showRole && entry.role ? (
-                                                                                       <span className="text-[9.5px] font-mono px-1 py-0.2 mr-1 rounded bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
-                                                                                          {entry.role}
-                                                                                       </span>
-                                                                                    ) : null}
-                                                                                    {entry.employee_name || entry.staff || '-'}
-                                                                                 </div>
-                                                                                 <div className="text-[10px] font-mono text-gray-400 mt-0.5">
-                                                                                    {entry.timestamp ? new Date(entry.timestamp).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
-                                                                                    {showSearchTimestampTime && entry.timestamp ? ` ${new Date(entry.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : ''}
-                                                                                 </div>
-                                                                              </div>
-                                                                           ))}
-                                                                        </div>
+                                                                        <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400 border border-red-200/80 dark:border-red-900/60">
+                                                                           Tidak ditemukan
+                                                                        </span>
                                                                      )}
-                                                                  </td>
-                                                               ))}
-                                                               <td className="px-3 py-3 text-center whitespace-nowrap">
-                                                                  {row.servers.length === 0 ? (
-                                                                     <span className="text-gray-300 dark:text-gray-600">-</span>
-                                                                  ) : (
-                                                                     <div className="flex flex-col items-center gap-1">
-                                                                        {row.servers.map(srv => (
-                                                                           <span key={`${row.barcode}_${srv}`} className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                                                                              {srv}
-                                                                           </span>
-                                                                        ))}
-                                                                     </div>
-                                                                  )}
-                                                               </td>
-                                                            </tr>
-                                                         ))}
-                                                      </tbody>
-                                                   </table>
-                                                </div>
-                                             ) : (
-                                                /* DETAIL TERKELOMPOK PER RESI (TIDAK TERCAMPUR) */
-                                                <div className="flex-1 overflow-auto p-4 space-y-3.5">
-                                                   {summaryRows.map((row) => (
-                                                      <div
-                                                         key={`mass_grp_${row.barcode}`}
-                                                         className={`rounded-2xl border overflow-hidden shadow-2xs ${
-                                                            row.found
-                                                               ? 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'
-                                                               : 'border-rose-200 dark:border-rose-900 bg-rose-50/40 dark:bg-rose-950/20'
-                                                         }`}
-                                                      >
-                                                         <div className="px-4 py-2.5 bg-gray-50 dark:bg-gray-900/70 border-b border-gray-200/80 dark:border-gray-700/80 flex flex-wrap items-center justify-between gap-2">
-                                                            <div className="flex items-center gap-2">
-                                                               <span className="text-xs font-mono font-bold text-gray-400">#{row.no}</span>
-                                                               <span className="font-mono font-bold text-sm text-gray-900 dark:text-white select-all">{row.barcode}</span>
-                                                               <button
-                                                                  type="button"
-                                                                  onClick={() => {
-                                                                     navigator.clipboard.writeText(row.barcode);
-                                                                     showToast(`Barcode ${row.barcode} disalin!`, 'success');
-                                                                  }}
-                                                                  className="text-gray-400 hover:text-indigo-600 p-1 cursor-pointer"
-                                                               >
-                                                                  <Copy size={12} />
-                                                               </button>
-                                                            </div>
-                                                            <div className="flex items-center gap-2">
-                                                               {row.found ? (
-                                                                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                                                     {row.totalRecords} Riwayat Scan
-                                                                  </span>
-                                                               ) : (
-                                                                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
-                                                                     Tidak Ditemukan
-                                                                  </span>
-                                                               )}
-                                                            </div>
-                                                         </div>
-
-                                                         {row.found && (
-                                                            <div className="divide-y divide-gray-100 dark:divide-gray-800">
-                                                               {row.items.map((item, iIdx) => (
-                                                                  <div key={`grp_item_${row.barcode}_${iIdx}`} className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                                                     <div className="flex items-center gap-2.5">
-                                                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-600">
-                                                                           {item.role || 'UNKNOWN'}
-                                                                        </span>
-                                                                        <span className="font-bold text-gray-900 dark:text-white">{item.employee_name || item.staff || '-'}</span>
-                                                                        {item.destination && (
-                                                                           <span className="text-gray-400 flex items-center gap-1 text-[11px]">
-                                                                              <MapPin size={10} /> {item.destination}
-                                                                           </span>
-                                                                        )}
-                                                                     </div>
-                                                                     <div className="flex items-center gap-2.5 font-mono text-[11px] text-gray-500 dark:text-gray-400">
-                                                                        <span className="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-sans font-bold text-[10px]">
-                                                                           {item.source_db === 'SUPABASE_PRIMARY' ? 'VPS' : item.source_db === 'SUPABASE_ARCHIVE' ? 'Archive' : 'Lama'}
-                                                                        </span>
-                                                                        <span>
-                                                                           {item.timestamp ? new Date(item.timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}
-                                                                           {showSearchTimestampTime && item.timestamp ? ` ${new Date(item.timestamp).toLocaleTimeString('id-ID')}` : ''}
-                                                                        </span>
-                                                                     </div>
                                                                   </div>
-                                                               ))}
-                                                            </div>
-                                                         )}
-                                                      </div>
-                                                   ))}
-                                                </div>
-                                             )}
-                                          </div>
-                                       );
-                                    })()
-                                 ) : globalSearchResults.length > 0 ? (
-                                    (() => {
-                                       const filteredList = globalSearchResults.filter(item => {
-                                          if (hideExpiredResi && (item.employee_name || '').toUpperCase().includes('RESI KEDALUWARSA')) {
-                                             return false;
-                                          }
-                                          if (globalSearchServerFilter === 'ALL') return true;
-                                          return item.source_db === globalSearchServerFilter;
-                                       });
-
-                                       return (
-                                          <div className="flex-1 flex flex-col">
-                                             {/* Summary Stats Header Bar */}
-                                             <div className="px-4 py-3 bg-indigo-50/80 dark:bg-indigo-950/40 border-b border-indigo-100 dark:border-indigo-900/50 flex flex-wrap items-center justify-between gap-2.5 text-xs font-bold shrink-0">
-                                                <div className="text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
-                                                   <Search size={14} className="text-indigo-600 dark:text-indigo-400" />
-                                                   <span>Ditemukan <span className="text-indigo-600 dark:text-indigo-400 font-mono text-sm font-black">{filteredList.length}</span> records resi untuk &ldquo;{globalSearchTerm}&rdquo;</span>
-                                                </div>
-                                                <div className="flex items-center gap-2 text-[11px] flex-wrap">
-                                                   <button
-                                                      type="button"
-                                                      onClick={() => setGlobalSearchServerFilter(globalSearchServerFilter === 'SUPABASE_PRIMARY' ? 'ALL' : 'SUPABASE_PRIMARY')}
-                                                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
-                                                         globalSearchServerFilter === 'SUPABASE_PRIMARY'
-                                                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                                                            : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200/80 hover:bg-emerald-100'
-                                                      }`}
-                                                   >
-                                                      <Zap size={11} className={globalSearchServerFilter === 'SUPABASE_PRIMARY' ? "text-white" : "text-emerald-600 dark:text-emerald-400"} />
-                                                      VPS: {globalSearchResults.filter(r => r.source_db === 'SUPABASE_PRIMARY').length}
-                                                   </button>
-                                                   <button
-                                                      type="button"
-                                                      onClick={() => setGlobalSearchServerFilter(globalSearchServerFilter === 'SUPABASE_ARCHIVE' ? 'ALL' : 'SUPABASE_ARCHIVE')}
-                                                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
-                                                         globalSearchServerFilter === 'SUPABASE_ARCHIVE'
-                                                            ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
-                                                            : 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border-purple-200/80 hover:bg-purple-100'
-                                                      }`}
-                                                   >
-                                                      <Archive size={11} className={globalSearchServerFilter === 'SUPABASE_ARCHIVE' ? "text-white" : "text-purple-600 dark:text-purple-400"} />
-                                                      Archive: {globalSearchResults.filter(r => r.source_db === 'SUPABASE_ARCHIVE').length}
-                                                   </button>
-                                                   <button
-                                                      type="button"
-                                                      onClick={() => setGlobalSearchServerFilter(globalSearchServerFilter === 'SUPABASE_OLD' ? 'ALL' : 'SUPABASE_OLD')}
-                                                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
-                                                         globalSearchServerFilter === 'SUPABASE_OLD'
-                                                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                                                            : 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200/80 hover:bg-blue-100'
-                                                      }`}
-                                                   >
-                                                      <Database size={11} className={globalSearchServerFilter === 'SUPABASE_OLD' ? "text-white" : "text-blue-600 dark:text-blue-400"} />
-                                                      Lama: {globalSearchResults.filter(r => r.source_db === 'SUPABASE_OLD').length}
-                                                   </button>
-                                                   <button
-                                                      type="button"
-                                                      onClick={() => setGlobalSearchServerFilter(globalSearchServerFilter === 'FIRESTORE' ? 'ALL' : 'FIRESTORE')}
-                                                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
-                                                         globalSearchServerFilter === 'FIRESTORE'
-                                                            ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                                                            : 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200/80 hover:bg-amber-100'
-                                                      }`}
-                                                   >
-                                                      <Flame size={11} className={globalSearchServerFilter === 'FIRESTORE' ? "text-white" : "text-amber-600 dark:text-amber-400"} />
-                                                      Firestore: {globalSearchResults.filter(r => r.source_db === 'FIRESTORE').length}
-                                                   </button>
-                                                </div>
-                                             </div>
-
-                                             {/* DESKTOP / TABLE VIEW */}
-                                             <div className={`flex-1 overflow-auto ${
-                                                globalSearchViewLayout === 'TABLE' ? 'block' : globalSearchViewLayout === 'CARDS' ? 'hidden' : 'hidden md:block'
-                                             }`}>
-                                                <table className="w-full text-left whitespace-nowrap">
-                                                   <thead className="bg-gray-50/90 dark:bg-gray-900/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 sticky top-0 z-10">
-                                                      <tr>
-                                                         <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Barcode / Dest</th>
-                                                         <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Sumber Server</th>
-                                                         <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Timestamp</th>
-                                                         <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Staff / Employee</th>
-                                                         <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Role</th>
-                                                         <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Status</th>
-                                                      </tr>
-                                                   </thead>
-                                                   <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                                                      {filteredList.map((item, idx) => (
-                                                         <tr key={`${item.source_db || 'db'}_${item.id || item.barcode}_${idx}`} className="hover:bg-indigo-50/40 dark:hover:bg-indigo-900/10 transition-colors">
-                                                            <td className="px-4 py-3.5">
-                                                               <span className="font-mono font-bold text-xs sm:text-sm text-gray-900 dark:text-gray-100 tracking-wide select-all bg-gray-100/80 dark:bg-gray-800 px-2.5 py-1 rounded-lg border border-gray-200/70 dark:border-gray-700/70 inline-block shadow-2xs">
-                                                                  {item.barcode}
-                                                               </span>
-                                                               {(item.destination || item.description) && (
-                                                                  <div className="text-xs text-gray-400 mt-1 flex items-center gap-1">
-                                                                     <MapPin size={11} /> {item.destination || item.description}
-                                                                  </div>
-                                                               )}
-                                                            </td>
-                                                            <td className="px-4 py-3.5 text-center">
-                                                               {item.source_db === 'SUPABASE_PRIMARY' && (
-                                                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-2xs">
-                                                                     <Zap size={13} className="text-emerald-600 dark:text-emerald-400 fill-emerald-600/20" />
-                                                                     <span>Supabase VPS</span>
-                                                                  </span>
-                                                               )}
-                                                               {item.source_db === 'SUPABASE_ARCHIVE' && (
-                                                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shadow-2xs">
-                                                                     <Archive size={13} className="text-purple-600 dark:text-purple-400" />
-                                                                     <span>Supabase Archive</span>
-                                                                  </span>
-                                                               )}
-                                                               {item.source_db === 'SUPABASE_OLD' && (
-                                                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shadow-2xs">
-                                                                     <Database size={13} className="text-blue-600 dark:text-blue-400" />
-                                                                     <span>Supabase Lama</span>
-                                                                  </span>
-                                                               )}
-                                                               {item.source_db === 'FIRESTORE' && (
-                                                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shadow-2xs">
-                                                                     <Flame size={13} className="text-amber-600 dark:text-amber-400 fill-amber-500/30" />
-                                                                     <span>Firestore</span>
-                                                                  </span>
-                                                               )}
-                                                            </td>
-                                                            <td className="px-4 py-3.5 text-xs font-mono text-gray-500 dark:text-gray-400">
-                                                               <div>{item.timestamp ? new Date(item.timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}</div>
-                                                               {showSearchTimestampTime && item.timestamp && (
-                                                                  <div className="text-[11px] text-gray-400">{new Date(item.timestamp).toLocaleTimeString('id-ID')}</div>
-                                                               )}
-                                                            </td>
-                                                            <td className="px-4 py-3.5 text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200">
-                                                               <div className="flex items-center gap-2.5">
-                                                                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
-                                                                     {(item.employee_name || item.staff || item.user_email || '?').charAt(0).toUpperCase()}
-                                                                  </div>
-                                                                  <span>{item.employee_name || item.staff || item.user_email || '-'}</span>
                                                                </div>
-                                                            </td>
-                                                            <td className="px-4 py-3.5 text-center">
-                                                               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase border bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 border-gray-200 dark:border-gray-700">
-                                                                  {item.role || 'UNKNOWN'}
-                                                               </span>
-                                                            </td>
-                                                            <td className="px-4 py-3.5 text-center">
-                                                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase border ${item.status === 'COMPLETED' || item.status === 'OK' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800' : 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border-red-200/80 dark:border-red-800'}`}>
-                                                                  {item.status || 'COMPLETED'}
-                                                               </span>
-                                                            </td>
-                                                         </tr>
-                                                      ))}
-                                                   </tbody>
-                                                </table>
-                                             </div>
 
-                                             {/* MOBILE / CARD GRID VIEW */}
-                                             <div className={`flex-1 overflow-auto ${
-                                                globalSearchViewLayout === 'CARDS' ? 'block' : globalSearchViewLayout === 'TABLE' ? 'hidden' : 'block md:hidden'
-                                             }`}>
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 p-3.5 sm:p-4 pb-20">
-                                                   {filteredList.map((item, index) => (
-                                                      <GlobalSearchCard
-                                                         key={`${item.source_db || 'db'}_${item.id || item.barcode}_${index}`}
-                                                         item={item}
-                                                         showTime={showSearchTimestampTime}
-                                                         onCopyBarcode={(b) => showToast(`Barcode ${b} disalin!`, 'success')}
-                                                      />
-                                                   ))}
+                                                               {row.found && (
+                                                                  <div className="divide-y divide-gray-100 dark:divide-gray-700/80">
+                                                                     {row.items.map((item, iIdx) => (
+                                                                        <div key={`grp_item_${row.barcode}_${iIdx}`} className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                                           <div className="flex items-center gap-2.5">
+                                                                              <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 dark:bg-gray-700/70 text-gray-700 dark:text-gray-300">
+                                                                                 {item.role || 'Tidak diketahui'}
+                                                                              </span>
+                                                                              <span className="font-medium text-gray-900 dark:text-gray-100">{item.employee_name || item.staff || '-'}</span>
+                                                                              {item.destination && (
+                                                                                 <span className="text-gray-500 dark:text-gray-400 flex items-center gap-1 text-xs">
+                                                                                    <MapPin size={13} strokeWidth={1.5} /> {item.destination}
+                                                                                 </span>
+                                                                              )}
+                                                                           </div>
+                                                                           <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
+                                                                              <span>{formatServerName(item.source_db)}</span>
+                                                                              <span className="font-mono tabular-nums">
+                                                                                 {item.timestamp ? new Date(item.timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}
+                                                                                 {showSearchTimestampTime && item.timestamp ? ` ${new Date(item.timestamp).toLocaleTimeString('id-ID')}` : ''}
+                                                                              </span>
+                                                                           </div>
+                                                                        </div>
+                                                                     ))}
+                                                                  </div>
+                                                               )}
+                                                            </div>
+                                                         ))}
+                                                      </div>
+                                                   )}
                                                 </div>
-                                             </div>
+                                             );
+                                          })()
+                                       ) : globalSearchResults.length > 0 ? (
+                                          (() => {
+                                             const filteredList = globalSearchResults.filter(item => {
+                                                if (hideExpiredResi && (item.employee_name || '').toUpperCase().includes('RESI KEDALUWARSA')) {
+                                                   return false;
+                                                }
+                                                if (globalSearchServerFilter === 'ALL') return true;
+                                                return item.source_db === globalSearchServerFilter;
+                                             });
 
-                                             <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-200 dark:border-gray-700 text-center text-xs text-gray-500 dark:text-gray-400 shrink-0">
-                                                Menampilkan {filteredList.length} hasil untuk &ldquo;{globalSearchTerm}&rdquo;
-                                             </div>
+                                             const serverFilters: Array<{ key: 'SUPABASE_PRIMARY' | 'SUPABASE_ARCHIVE' | 'SUPABASE_OLD' | 'FIRESTORE'; label: string; count: number }> = [
+                                                { key: 'SUPABASE_PRIMARY', label: 'VPS', count: globalSearchResults.filter(r => r.source_db === 'SUPABASE_PRIMARY').length },
+                                                { key: 'SUPABASE_ARCHIVE', label: 'Archive', count: globalSearchResults.filter(r => r.source_db === 'SUPABASE_ARCHIVE').length },
+                                                { key: 'SUPABASE_OLD', label: 'Lama', count: globalSearchResults.filter(r => r.source_db === 'SUPABASE_OLD').length },
+                                                { key: 'FIRESTORE', label: 'Firestore', count: globalSearchResults.filter(r => r.source_db === 'FIRESTORE').length },
+                                             ];
+
+                                             return (
+                                                <div className="flex-1 flex flex-col">
+                                                   {/* Summary Stats Header Bar */}
+                                                   <div className="px-4 py-3 bg-gray-50/70 dark:bg-gray-900/40 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2.5 text-xs shrink-0">
+                                                      <div className="text-gray-600 dark:text-gray-300 flex items-center gap-2 tabular-nums">
+                                                         <span>Ditemukan <span className="font-mono font-medium text-gray-900 dark:text-gray-100">{filteredList.length}</span> data untuk &ldquo;{globalSearchTerm}&rdquo;</span>
+                                                      </div>
+                                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                                         {serverFilters.map(srv => {
+                                                            const isActive = globalSearchServerFilter === srv.key;
+                                                            return (
+                                                               <button
+                                                                  key={srv.key}
+                                                                  type="button"
+                                                                  onClick={() => setGlobalSearchServerFilter(isActive ? 'ALL' : srv.key)}
+                                                                  className={`h-7 inline-flex items-center gap-1.5 px-2.5 rounded-md border text-xs font-medium transition-colors duration-150 cursor-pointer tabular-nums ${
+                                                                     isActive
+                                                                        ? 'bg-blue-600 text-white border-blue-600'
+                                                                        : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
+                                                                  }`}
+                                                               >
+                                                                  <span>{srv.label}</span>
+                                                                  <span className={`font-mono ${isActive ? 'text-blue-100' : 'text-gray-400'}`}>{srv.count}</span>
+                                                               </button>
+                                                            );
+                                                         })}
+                                                      </div>
+                                                   </div>
+
+                                                   {/* DESKTOP / TABLE VIEW */}
+                                                   <div className={`flex-1 overflow-auto ${
+                                                      globalSearchViewLayout === 'TABLE' ? 'block' : globalSearchViewLayout === 'CARDS' ? 'hidden' : 'hidden md:block'
+                                                   }`}>
+                                                      <table className="w-full text-left whitespace-nowrap">
+                                                         <thead className="bg-gray-50/90 dark:bg-gray-900/60 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10">
+                                                            <tr>
+                                                               <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Nomor resi</th>
+                                                               <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Server</th>
+                                                               <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Waktu</th>
+                                                               <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Petugas</th>
+                                                               <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Role</th>
+                                                               <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-right">Status</th>
+                                                            </tr>
+                                                         </thead>
+                                                         <tbody className="divide-y divide-gray-100 dark:divide-gray-700/80">
+                                                            {filteredList.map((item, idx) => {
+                                                               const isOk = !item.status || item.status === 'COMPLETED' || item.status === 'OK';
+                                                               return (
+                                                                  <tr key={`${item.source_db || 'db'}_${item.id || item.barcode}_${idx}`} className="hover:bg-gray-50/70 dark:hover:bg-gray-700/30 transition-colors duration-150">
+                                                                     <td className="px-4 py-3">
+                                                                        <div className="flex items-center gap-1.5">
+                                                                           <span className="font-mono font-medium text-xs sm:text-sm text-gray-900 dark:text-gray-100 select-all bg-gray-50 dark:bg-gray-900/60 px-2 py-0.5 rounded-md border border-gray-200 dark:border-gray-700 inline-block">
+                                                                              {item.barcode}
+                                                                           </span>
+                                                                           <button
+                                                                              type="button"
+                                                                              onClick={() => {
+                                                                                 if (item.barcode) {
+                                                                                    navigator.clipboard.writeText(item.barcode);
+                                                                                    showToast(`Barcode ${item.barcode} disalin`, 'success');
+                                                                                 }
+                                                                              }}
+                                                                              className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 p-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors duration-150"
+                                                                              title="Salin barcode"
+                                                                           >
+                                                                              <Copy size={13} strokeWidth={1.5} />
+                                                                           </button>
+                                                                        </div>
+                                                                        {(item.destination || item.description) && (
+                                                                           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
+                                                                              <MapPin size={13} strokeWidth={1.5} /> {item.destination || item.description}
+                                                                           </div>
+                                                                        )}
+                                                                     </td>
+                                                                     <td className="px-4 py-3 text-xs text-gray-600 dark:text-gray-300">
+                                                                        {formatServerName(item.source_db)}
+                                                                     </td>
+                                                                     <td className="px-4 py-3 text-xs font-mono tabular-nums text-gray-500 dark:text-gray-400">
+                                                                        <span>{item.timestamp ? new Date(item.timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}</span>
+                                                                        {showSearchTimestampTime && item.timestamp && (
+                                                                           <span className="text-gray-400 ml-1.5">{new Date(item.timestamp).toLocaleTimeString('id-ID')}</span>
+                                                                        )}
+                                                                     </td>
+                                                                     <td className="px-4 py-3 text-xs sm:text-sm font-medium text-gray-900 dark:text-gray-100">
+                                                                        {item.employee_name || item.staff || item.user_email || '-'}
+                                                                     </td>
+                                                                     <td className="px-4 py-3">
+                                                                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700/70 dark:text-gray-300">
+                                                                           {item.role || 'Tidak diketahui'}
+                                                                        </span>
+                                                                     </td>
+                                                                     <td className="px-4 py-3 text-right">
+                                                                        <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${
+                                                                           isOk
+                                                                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-900/50'
+                                                                              : 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400 border-red-200/80 dark:border-red-900/60'
+                                                                        }`}>
+                                                                           {item.status || 'COMPLETED'}
+                                                                        </span>
+                                                                     </td>
+                                                                  </tr>
+                                                               );
+                                                            })}
+                                                         </tbody>
+                                                      </table>
+                                                   </div>
+
+                                                   {/* MOBILE / CARD GRID VIEW */}
+                                                   <div className={`flex-1 overflow-auto ${
+                                                      globalSearchViewLayout === 'CARDS' ? 'block' : globalSearchViewLayout === 'TABLE' ? 'hidden' : 'block md:hidden'
+                                                   }`}>
+                                                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-4 pb-16">
+                                                         {filteredList.map((item, index) => (
+                                                            <GlobalSearchCard
+                                                               key={`${item.source_db || 'db'}_${item.id || item.barcode}_${index}`}
+                                                               item={item}
+                                                               showTime={showSearchTimestampTime}
+                                                               onCopyBarcode={(b) => showToast(`Barcode ${b} disalin`, 'success')}
+                                                            />
+                                                         ))}
+                                                      </div>
+                                                   </div>
+
+                                                   <div className="px-4 py-3 bg-gray-50/70 dark:bg-gray-900/40 border-t border-gray-200 dark:border-gray-700 text-center text-xs text-gray-500 dark:text-gray-400 tabular-nums shrink-0">
+                                                      Menampilkan {filteredList.length} hasil untuk &ldquo;{globalSearchTerm}&rdquo;
+                                                   </div>
+                                                </div>
+                                             );
+                                          })()
+                                       ) : (
+                                          <div className="flex flex-col items-center justify-center p-16 text-gray-500 dark:text-gray-400 flex-1 min-h-[240px]">
+                                             <Search size={28} strokeWidth={1.5} className="mb-3 text-gray-300 dark:text-gray-600" />
+                                             <p className="text-xs sm:text-sm text-center max-w-md">
+                                                {globalSearchMode === 'MASS'
+                                                   ? 'Tempel daftar nomor resi pada kolom di atas lalu tekan Cari massal untuk melihat ringkasan per resi.'
+                                                   : 'Masukkan nomor resi atau barcode di atas untuk melacak riwayat pemindaian lintas server.'}
+                                             </p>
                                           </div>
-                                       );
-                                    })()
-                                 ) : (
-                                    <div className="flex flex-col items-center justify-center p-12 sm:p-20 text-gray-400 min-h-[250px] my-auto">
-                                       <Search size={44} className="mb-3 opacity-20 sm:w-12 sm:h-12" />
-                                       <p className="text-xs sm:text-sm text-center">
-                                          {globalSearchMode === 'MASS'
-                                             ? 'Paste daftar nomor resi pada kolom di atas, lalu klik "Cari Massal" untuk melihat hasil rapi per resi.'
-                                             : 'Masukkan nomor resi pada kolom pencarian di atas untuk mencari di Database secara bersamaan.'}
-                                       </p>
+                                       )}
                                     </div>
-                                 )}
+                                 </div>
                               </div>
-                           </div>
-                        )}
+                           );
+                        })()}
 
                         {activeView === 'SEARCH_ALL_FIRESTORE' && (
                            <div className="w-full h-full min-h-full bg-white dark:bg-gray-800 flex flex-col overflow-y-auto">
@@ -17996,126 +18063,119 @@ if (filterPackingShift !== 'ALL') {
                               <div className={`w-full ${activeView === 'PACKING_2_DATA' && filterPackingStaff !== 'ALL' ? 'lg:flex-1 min-w-0 flex flex-col' : 'flex-1 min-w-0 flex flex-col h-full overflow-hidden'}`}>
                                  {/* Banner Info Filter Staff Aktif (Khusus PACKING_2_DATA) */}
                                  {activeView === 'PACKING_2_DATA' && filterPackingStaff !== 'ALL' && (
-                                    <div className="px-4 py-2.5 bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 dark:from-blue-500/15 dark:via-indigo-500/15 dark:to-purple-500/15 border-b border-blue-200/60 dark:border-blue-800/60 flex items-center justify-between shrink-0">
-                                       <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300">
-                                          <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-ping"></span>
-                                          <span className="flex items-center gap-1.5">
-                                             <Activity size={14} className="text-blue-600 dark:text-blue-400" />
-                                             Mode Rincian Staff: <span className="font-extrabold text-blue-900 dark:text-blue-100 bg-blue-100 dark:bg-blue-900/50 px-2 py-0.5 rounded-md">{filterPackingStaff}</span>
+                                    <div className="px-4 sm:px-6 py-2.5 bg-blue-50/60 dark:bg-blue-950/20 border-b border-blue-200 dark:border-blue-800/60 flex items-center justify-between shrink-0">
+                                       <div className="flex items-center gap-2 text-xs font-medium text-blue-700 dark:text-blue-300">
+                                          <Activity size={15} className="text-blue-600 dark:text-blue-400" />
+                                          <span>
+                                             Rincian staf: <span className="font-medium text-gray-900 dark:text-white bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-2 py-0.5 rounded-md ml-1">{filterPackingStaff}</span>
                                           </span>
                                        </div>
-                                       <button 
+                                       <button
                                           onClick={() => setFilterPackingStaff('ALL')}
-                                          className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-750 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 shadow-2xs transition-all hover:scale-105 cursor-pointer"
+                                          className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 transition-colors duration-150 cursor-pointer"
                                        >
-                                          <X size={12} /> Tampilkan Semua Staff
+                                          <X size={13} /> Tampilkan semua staf
                                        </button>
                                     </div>
                                  )}
                               {/* Dashboard Stats */}
-                              <div className="p-3.5 sm:p-5 border-b border-gray-200/80 dark:border-gray-800 bg-white/80 dark:bg-gray-800/80 backdrop-blur-md shrink-0">
-                                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                                    {/* Stat 1: Total Scans */}
-                                    <div className="bg-gradient-to-br from-blue-50/80 to-indigo-50/40 dark:from-blue-950/20 dark:to-indigo-950/10 border border-blue-100 dark:border-blue-900/40 rounded-2xl p-3.5 sm:p-4 shadow-sm">
-                                       <div className="flex items-center justify-between">
-                                          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">Total Scans</span>
-                                          <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                                             <Package size={16} />
-                                          </div>
+                              <div className="p-4 sm:px-6 border-b border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/40 shrink-0">
+                                 <div className="grid grid-cols-2 lg:grid-cols-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-gray-200 dark:divide-gray-700 overflow-hidden">
+                                    {/* Stat 1: Total Scan */}
+                                    <div className="p-4">
+                                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+                                          <span>Total scan</span>
+                                          <Package size={16} className="text-gray-400 shrink-0" />
                                        </div>
                                        <div className="flex items-baseline gap-2 mt-1.5">
-                                          <h3 className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${isHalfCountMode && (activeView === 'PACKING_DATA' || activeView === 'PACKING_2_DATA') ? 'text-red-600 dark:text-red-500' : 'text-gray-900 dark:text-white'}`}>
-                                             {(isHalfCountMode && (activeView === 'PACKING_DATA' || activeView === 'PACKING_2_DATA') ? Math.ceil(packingStats.total / 2) : packingStats.total).toLocaleString()}
-                                          </h3>
+                                          <span className={`text-2xl font-medium font-mono tabular-nums ${isHalfCountMode && (activeView === 'PACKING_DATA' || activeView === 'PACKING_2_DATA') ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-white'}`}>
+                                             {(isHalfCountMode && (activeView === 'PACKING_DATA' || activeView === 'PACKING_2_DATA') ? Math.ceil(packingStats.total / 2) : packingStats.total).toLocaleString('id-ID')}
+                                          </span>
                                           {isHalfCountMode && (activeView === 'PACKING_DATA' || activeView === 'PACKING_2_DATA') && (
-                                             <span className="text-xs font-bold text-gray-400 line-through decoration-red-500/60">{packingStats.total}</span>
+                                             <span className="text-xs font-mono tabular-nums text-gray-400 line-through">{packingStats.total.toLocaleString('id-ID')}</span>
                                           )}
                                        </div>
-                                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Total paket ter-scan</p>
+                                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Paket ter-scan</p>
                                     </div>
 
-                                    {/* Stat 2: Active Staff */}
-                                    <div className="bg-gradient-to-br from-purple-50/80 to-pink-50/40 dark:from-purple-950/20 dark:to-pink-950/10 border border-purple-100 dark:border-purple-900/40 rounded-2xl p-3.5 sm:p-4 shadow-sm">
-                                       <div className="flex items-center justify-between">
-                                          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-purple-700 dark:text-purple-300">Active Staff</span>
-                                          <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                                             <Users size={16} />
-                                          </div>
+                                    {/* Stat 2: Staf Aktif */}
+                                    <div className="p-4">
+                                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+                                          <span>Staf aktif</span>
+                                          <Users size={16} className="text-gray-400 shrink-0" />
                                        </div>
-                                       <div className="text-2xl sm:text-3xl font-extrabold text-purple-600 dark:text-purple-400 mt-1.5 font-mono">{packingStats.activeStaff}</div>
-                                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Staf bertugas aktif</p>
+                                       <div className="text-2xl font-medium font-mono tabular-nums text-gray-900 dark:text-white mt-1.5">
+                                          {packingStats.activeStaff}
+                                       </div>
+                                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Staf bertugas aktif</p>
                                     </div>
 
-                                    {/* Stat 3: Latest Scan */}
-                                    <div className="bg-gradient-to-br from-emerald-50/80 to-teal-50/40 dark:from-emerald-950/20 dark:to-teal-950/10 border border-emerald-100 dark:border-emerald-900/40 rounded-2xl p-3.5 sm:p-4 shadow-sm">
-                                       <div className="flex items-center justify-between">
-                                          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Latest Scan</span>
-                                          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                                             <Clock size={16} />
-                                          </div>
+                                    {/* Stat 3: Scan Terbaru */}
+                                    <div className="p-4">
+                                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+                                          <span>Scan terbaru</span>
+                                          <Clock size={16} className="text-gray-400 shrink-0" />
                                        </div>
-                                       <div className="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1.5 font-mono">{packingStats.latest}</div>
-                                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Waktu scan terbaru</p>
+                                       <div className="text-2xl font-medium font-mono tabular-nums text-gray-900 dark:text-white mt-1.5">
+                                          {packingStats.latest}
+                                       </div>
+                                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Waktu scan terakhir</p>
                                     </div>
 
-                                    {/* Stat 4: Rata-rata / Staff */}
-                                    <div className="bg-gradient-to-br from-amber-50/80 to-orange-50/40 dark:from-amber-950/20 dark:to-orange-950/10 border border-amber-100 dark:border-amber-900/40 rounded-2xl p-3.5 sm:p-4 shadow-sm">
-                                       <div className="flex items-center justify-between">
-                                          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Rata-rata / Staf</span>
-                                          <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                                             <Zap size={16} />
-                                          </div>
+                                    {/* Stat 4: Rata-rata / Staf */}
+                                    <div className="p-4">
+                                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+                                          <span>Rata-rata / staf</span>
+                                          <BarChart3 size={16} className="text-gray-400 shrink-0" />
                                        </div>
-                                       <div className="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-1.5 font-mono">
-                                          {packingStats.activeStaff > 0 ? Math.round(packingStats.total / packingStats.activeStaff).toLocaleString() : '0'}
+                                       <div className="text-2xl font-medium font-mono tabular-nums text-gray-900 dark:text-white mt-1.5">
+                                          {packingStats.activeStaff > 0 ? Math.round(packingStats.total / packingStats.activeStaff).toLocaleString('id-ID') : '0'}
                                        </div>
-                                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Rata-rata scan per staf</p>
+                                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Scan per staf</p>
                                     </div>
                                  </div>
 
                                  {/* Filter Active Sub-Banner */}
                                  {(packingSearch || filterPackingShift !== 'ALL' || filterPackingStaff !== 'ALL' || filterCancelOnly || isHalfCountMode) && (
-                                    <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 text-xs">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-gray-200 dark:border-gray-700 text-xs">
                                        <div className="flex items-center gap-2 flex-wrap">
-                                          <span className="text-gray-500 dark:text-gray-400">
-                                             Filter aktif:
-                                          </span>
+                                          <span className="text-gray-500 dark:text-gray-400">Filter aktif:</span>
                                           {filterDate && (
-                                             <span className="px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-semibold text-[11px]">
+                                             <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-medium">
                                                 {formatDisplayDate(filterDate)}
                                              </span>
                                           )}
                                           {filterPackingShift !== 'ALL' && (
-                                             <span className="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold text-[11px]">
+                                             <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-medium">
                                                 Shift: {filterPackingShift}
                                              </span>
                                           )}
                                           {filterPackingStaff !== 'ALL' && (
-                                             <span className="px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold text-[11px]">
+                                             <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-medium">
                                                 Staf: {filterPackingStaff}
                                              </span>
                                           )}
                                           {filterCancelOnly && (
-                                             <span className="px-2 py-0.5 rounded-md bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 font-semibold text-[11px]">
-                                                Cancel Only
+                                             <span className="px-2 py-0.5 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 font-medium">
+                                                Hanya batal
                                              </span>
                                           )}
                                           {isHalfCountMode && (
-                                             <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 font-semibold text-[11px]">
-                                                50% Cut
+                                             <span className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-medium">
+                                                Potong 50%
                                              </span>
                                           )}
                                           {packingSearch && (
-                                             <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-semibold text-[11px]">
+                                             <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-medium">
                                                 Cari: &ldquo;{packingSearch}&rdquo;
                                              </span>
                                           )}
                                        </div>
                                        <button
                                           onClick={handleResetPackingFilters}
-                                          className="text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
+                                          className="text-blue-600 dark:text-blue-400 hover:underline font-medium cursor-pointer"
                                        >
-                                          Reset Filter
+                                          Reset filter
                                        </button>
                                     </div>
                                  )}
@@ -18124,18 +18184,18 @@ if (filterPackingShift !== 'ALL') {
                               {/* Enhanced Table */}
                               <div className="flex-1 w-full flex flex-col relative overflow-hidden min-h-[420px]">
                                  {activeView === 'GUDANG_REPORT' && (
-                                    <div className="flex items-center gap-4 px-4 pt-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 shrink-0">
-                                       <button 
-                                          onClick={() => setGudangReportTab('CURRENT')} 
-                                          className={`px-4 py-2 font-bold text-sm border-b-2 transition-colors ${gudangReportTab === 'CURRENT' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
+                                    <div className="flex items-center gap-6 px-4 sm:px-6 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shrink-0">
+                                       <button
+                                          onClick={() => setGudangReportTab('CURRENT')}
+                                          className={`py-3 font-medium text-xs sm:text-sm border-b-2 transition-colors duration-150 cursor-pointer ${gudangReportTab === 'CURRENT' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 hover:text-gray-900 dark:hover:text-gray-200'}`}
                                        >
-                                          Data Saat Ini
+                                          Data saat ini
                                        </button>
-                                       <button 
-                                          onClick={() => setGudangReportTab('IMPORT')} 
-                                          className={`px-4 py-2 font-bold text-sm border-b-2 transition-colors ${gudangReportTab === 'IMPORT' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
+                                       <button
+                                          onClick={() => setGudangReportTab('IMPORT')}
+                                          className={`py-3 font-medium text-xs sm:text-sm border-b-2 transition-colors duration-150 cursor-pointer ${gudangReportTab === 'IMPORT' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 hover:text-gray-900 dark:hover:text-gray-200'}`}
                                        >
-                                          Import Data Excel
+                                          Impor data Excel
                                        </button>
                                     </div>
                                  )}
@@ -18144,62 +18204,62 @@ if (filterPackingShift !== 'ALL') {
                                     <div className="flex-1 flex flex-col p-6 overflow-auto bg-gray-50 dark:bg-gray-900/30">
                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                                           {/* Kiri: Form Paste Data */}
-                                          <div className="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 flex flex-col">
-                                             <h4 className="font-bold text-gray-800 dark:text-white mb-1">Paste Data Barcode</h4>
-                                             <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Paste data hasil salinan dari "Data Saat Ini"</p>
+                                          <div className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col">
+                                             <h4 className="font-medium text-gray-900 dark:text-white mb-1">Tempel data barcode</h4>
+                                             <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Tempel data hasil salinan dari &ldquo;Data saat ini&rdquo;</p>
                                              <textarea
-                                                className="flex-1 w-full bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 rounded-lg p-3 text-sm font-mono text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-indigo-500 outline-none resize-none min-h-[150px]"
-                                                placeholder="Paste barcode di sini (satu per baris)..."
+                                                className="flex-1 w-full bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 rounded-lg p-3 text-sm font-mono text-gray-700 dark:text-gray-300 focus:border-blue-500 outline-none resize-none min-h-[150px]"
+                                                placeholder="Tempel barcode di sini (satu per baris)..."
                                                 value={pastedBarcodes}
                                                 onChange={(e) => setPastedBarcodes(e.target.value)}
                                              ></textarea>
-                                             <button 
-                                                className="mt-4 w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-sm transition-colors shadow-sm"
+                                             <button
+                                                className="mt-4 w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-sm transition-colors duration-150 cursor-pointer"
                                                 onClick={handleProcessPastedBarcodes}
                                              >
-                                                Proses Barcode
+                                                Proses barcode
                                              </button>
                                           </div>
 
                                           {/* Kanan: Form Import Excel */}
-                                          <div className="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 flex flex-col">
-                                             <h4 className="font-bold text-gray-800 dark:text-white mb-1">Upload File Excel</h4>
-                                             <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Format .xlsx, .xls atau .csv</p>
-                                             <div className="flex-1 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg flex flex-col items-center justify-center relative hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                          <div className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col">
+                                             <h4 className="font-medium text-gray-900 dark:text-white mb-1">Unggah file Excel</h4>
+                                             <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Format .xlsx, .xls, atau .csv</p>
+                                             <div className="flex-1 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg flex flex-col items-center justify-center relative hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors duration-150 p-6">
                                                 <input type="file" accept=".xlsx, .xls, .csv" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" id="excel-upload" onChange={handleExcelUpload} />
-                                                <UploadCloud size={40} className="text-indigo-400 mb-3 pointer-events-none" />
-                                                <span className="font-bold text-gray-700 dark:text-gray-300 pointer-events-none">Pilih File Excel</span>
-                                                <span className="text-xs text-gray-500 mt-1 pointer-events-none">atau drag & drop ke area ini</span>
+                                                <UploadCloud size={32} className="text-gray-400 mb-2 pointer-events-none" />
+                                                <span className="font-medium text-sm text-gray-700 dark:text-gray-300 pointer-events-none">Pilih file Excel</span>
+                                                <span className="text-xs text-gray-500 mt-1 pointer-events-none">atau seret ke area ini</span>
                                              </div>
                                           </div>
                                        </div>
 
                                        {/* Bawah: Data Table */}
-                                       <div className="flex-1 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 flex flex-col min-h-[300px]">
-                                          <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gray-50/50 dark:bg-gray-900/20 rounded-t-xl">
-                                             <h4 className="font-bold text-gray-800 dark:text-white">Preview Data ({importedData.length} baris)</h4>
+                                       <div className="flex-1 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col min-h-[300px]">
+                                          <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900/40 rounded-t-xl">
+                                             <h4 className="font-medium text-gray-900 dark:text-white tabular-nums">Pratinjau data ({importedData.length} baris)</h4>
                                              {importedData.length > 0 && (
                                                 <div className="flex items-center gap-2">
                                                    {importedColumns.includes('Konversi ID Pesanan') && (
-                                                   <button 
-                                                      onClick={handleCopyImportedData}
-                                                      className="flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-md shadow-sm shadow-blue-500/30 transition-all hover:shadow-md"
-                                                      title="Salin Semua Data"
-                                                   >
-                                                      <Copy size={14} className="text-blue-100" />
-                                                      Salin Semua Data
-                                                   </button>
+                                                      <button
+                                                         onClick={handleCopyImportedData}
+                                                         className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors duration-150 cursor-pointer"
+                                                         title="Salin semua data"
+                                                      >
+                                                         <Copy size={14} />
+                                                         Salin semua data
+                                                      </button>
                                                    )}
-                                                   <button 
+                                                   <button
                                                       onClick={() => {
                                                          setImportedData([]);
                                                          setImportedColumns([]);
                                                          setParsedPastedData([]);
                                                          setExcelMapping({});
                                                       }}
-                                                      className="text-xs text-red-600 hover:text-red-700 font-bold px-3 py-1 bg-red-50 hover:bg-red-100 rounded-md transition-colors"
+                                                      className="text-xs text-red-600 hover:text-red-700 font-medium px-3 py-1.5 bg-red-50 hover:bg-red-100 rounded-lg transition-colors duration-150 cursor-pointer"
                                                    >
-                                                      Bersihkan Data
+                                                      Bersihkan data
                                                    </button>
                                                 </div>
                                              )}
@@ -18210,17 +18270,17 @@ if (filterPackingShift !== 'ALL') {
                                                    <thead className="sticky top-0 z-10">
                                                       <tr>
                                                          {importedColumns.map((col, idx) => (
-                                                            <th key={idx} className="p-3 text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-100 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+                                                            <th key={idx} className="px-4 py-3 text-xs font-medium text-gray-500 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
                                                                {col}
                                                             </th>
                                                          ))}
                                                       </tr>
                                                    </thead>
-                                                   <tbody className="divide-y divide-gray-100 dark:divide-gray-800/50">
+                                                   <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                                                       {importedData.map((row, rowIdx) => (
                                                          <tr key={rowIdx} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                                             {importedColumns.map((col, colIdx) => (
-                                                               <td key={colIdx} className="p-3 text-sm text-gray-700 dark:text-gray-300">
+                                                               <td key={colIdx} className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
                                                                   {row[col] !== undefined && row[col] !== null ? String(row[col]) : '-'}
                                                                </td>
                                                             ))}
@@ -18229,8 +18289,8 @@ if (filterPackingShift !== 'ALL') {
                                                    </tbody>
                                                 </table>
                                              ) : (
-                                                <div className="h-full flex flex-col items-center justify-center text-gray-400">
-                                                   <Database size={32} className="mb-2 opacity-50" />
+                                                <div className="h-full flex flex-col items-center justify-center text-gray-400 py-10">
+                                                   <Database size={28} className="mb-2 opacity-50" />
                                                    <p className="text-sm">Belum ada data untuk ditampilkan</p>
                                                 </div>
                                              )}
@@ -18239,14 +18299,14 @@ if (filterPackingShift !== 'ALL') {
                                     </div>
                                  )}
 
-                                  {isLoadingPacking && (activeView !== 'GUDANG_REPORT' || gudangReportTab === 'CURRENT') && (
-                                     <div className="absolute inset-0 z-20 bg-white/70 dark:bg-gray-900/70 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 transition-all duration-200 pointer-events-none">
-                                        <div className="px-5 py-3 rounded-2xl bg-white/95 dark:bg-gray-800/95 border border-gray-200/90 dark:border-gray-700/90 shadow-lg flex items-center gap-3 animate-in zoom-in-95 duration-150">
-                                           <Loader2 className="animate-spin text-blue-600 dark:text-blue-400" size={20} />
-                                           <span className="text-xs font-bold text-gray-800 dark:text-gray-200 uppercase tracking-wider">Memuat Data...</span>
-                                        </div>
-                                     </div>
-                                  )}
+                                 {isLoadingPacking && (activeView !== 'GUDANG_REPORT' || gudangReportTab === 'CURRENT') && (
+                                    <div className="absolute inset-0 z-20 bg-white/75 dark:bg-gray-900/75 flex flex-col items-center justify-center p-4 pointer-events-none">
+                                       <div className="px-4 py-2.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center gap-2.5">
+                                          <Loader2 className="animate-spin text-blue-600 dark:text-blue-400" size={18} />
+                                          <span className="text-xs font-medium text-gray-700 dark:text-gray-200">Memuat data...</span>
+                                       </div>
+                                    </div>
+                                 )}
                                  {/* Table Always Rendered */}
                                  {(activeView !== 'GUDANG_REPORT' || gudangReportTab === 'CURRENT') && (
                                     <>
@@ -18257,10 +18317,10 @@ if (filterPackingShift !== 'ALL') {
                                              : 'block'
                                        }`}>
                                           <table className="w-full text-left whitespace-nowrap">
-                                             <thead className="bg-gray-50/90 dark:bg-gray-900/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 sticky top-0 z-10">
+                                             <thead className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10">
                                                 <tr>
                                                     {(activeView === 'SCAN_ALL' || activeView === 'LEADER_2_DATA' || ((activeView === 'LOGISTIK_DATA' || activeView === 'LEADER_PENDING_ADMIN') && isDevModeNew) || (isGudangMenu && (isDevMode || isOnlyAdmin))) && (
-                                                      <th className="px-4 py-3.5 w-12 bg-gray-50/90 dark:bg-gray-900/90">
+                                                      <th className="px-4 py-3 w-12 bg-gray-50 dark:bg-gray-900">
                                                          <button
                                                             onClick={() => {
                                                                if (isGudangMenu && (isOnlyAdmin || isDevMode)) {
@@ -18271,7 +18331,7 @@ if (filterPackingShift !== 'ALL') {
                                                                   else setSelectedScanIds(packingData.map(d => d.id as string));
                                                                }
                                                             }}
-                                                            className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${((isGudangMenu && (isOnlyAdmin || isDevMode)) ? selectedGudangIds.length : selectedScanIds.length) > 0 && ((isGudangMenu && (isOnlyAdmin || isDevMode)) ? selectedGudangIds.length : selectedScanIds.length) === packingData.length
+                                                            className={`w-4 h-4 rounded border flex items-center justify-center transition-colors duration-150 cursor-pointer ${((isGudangMenu && (isOnlyAdmin || isDevMode)) ? selectedGudangIds.length : selectedScanIds.length) > 0 && ((isGudangMenu && (isOnlyAdmin || isDevMode)) ? selectedGudangIds.length : selectedScanIds.length) === packingData.length
                                                                ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800'
                                                                }`}
                                                          >
@@ -18280,39 +18340,39 @@ if (filterPackingShift !== 'ALL') {
                                                          </button>
                                                       </th>
                                                    )}
-                                                   {activeView !== 'GUDANG_REPORT' && <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-16 min-w-[60px]">No.</th>}
-                                                   {activeView !== 'GUDANG_REPORT' && <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[140px]">Timestamp</th>}
-                                                   <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                                   {activeView !== 'GUDANG_REPORT' && <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 w-16 min-w-[60px]">No.</th>}
+                                                   {activeView !== 'GUDANG_REPORT' && <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[140px]">Waktu</th>}
+                                                   <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">
                                                       <div className="flex items-center gap-2">
-                                                         <span className="min-w-[180px]">Barcode Data</span>
+                                                         <span className="min-w-[180px]">Barcode</span>
                                                          {(((activeView === 'PACKING_DATA' || activeView === 'PACKING_2_DATA') && filterPackingStaff !== 'ALL') || activeView === 'GUDANG_REPORT' || (activeView === 'LOGISTIK_DATA' && isDevModeNew)) && (
                                                             <div className="flex gap-2">
                                                                {activeView === 'GUDANG_REPORT' && (
                                                                   <button
                                                                      onClick={handleExportGudangReportExcel}
                                                                      disabled={isExportingGudangReport}
-                                                                     className="flex items-center gap-1.5 px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-2xs transition-all"
-                                                                     title="Export Excel"
+                                                                     className="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg transition-colors duration-150 cursor-pointer"
+                                                                     title="Ekspor Excel"
                                                                   >
                                                                      {isExportingGudangReport ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-                                                                     Export Excel
+                                                                     Ekspor Excel
                                                                   </button>
                                                                )}
                                                                <button
                                                                   onClick={() => handleCopyAllBarcodes(true, true, 'allData')}
-                                                                  className="flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-lg shadow-2xs transition-all hover:scale-[1.02] active:scale-95"
-                                                                  title="Salin Semua Data (Excel Ready)"
+                                                                  className="flex items-center gap-1.5 px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors duration-150 cursor-pointer"
+                                                                  title="Salin semua data (siap Excel)"
                                                                >
-                                                                  <Copy size={13} className="text-blue-100" />
-                                                                  Salin Semua Data
+                                                                  <Copy size={13} />
+                                                                  Salin semua data
                                                                </button>
                                                                <button
                                                                   onClick={() => handleCopyAllBarcodes(false, true, 'barcode')}
-                                                                  className="flex items-center gap-1.5 px-3 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-750 text-gray-700 dark:text-gray-300 text-xs font-bold rounded-lg shadow-2xs transition-all active:scale-95"
-                                                                  title="Salin Barcode Saja"
+                                                                  className="flex items-center gap-1.5 px-2.5 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-750 text-gray-700 dark:text-gray-300 text-xs font-medium rounded-lg transition-colors duration-150 cursor-pointer"
+                                                                  title="Salin barcode saja"
                                                                >
                                                                   <Copy size={13} className="text-gray-400" />
-                                                                  Salin Barcode
+                                                                  Salin barcode
                                                                </button>
                                                             </div>
                                                          )}
@@ -18320,10 +18380,10 @@ if (filterPackingShift !== 'ALL') {
                                                             <button
                                                                onClick={handleBulkDeleteGudang}
                                                                disabled={isDeletingGudang}
-                                                               className="ml-2 px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95"
+                                                               className="ml-2 px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors duration-150 flex items-center gap-1 cursor-pointer tabular-nums"
                                                             >
                                                                {isDeletingGudang ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
-                                                               Hapus ({selectedGudangIds.length}) Data
+                                                               Hapus ({selectedGudangIds.length})
                                                             </button>
                                                          )}
                                                           {isDevModeNew && activeView === 'LEADER_PENDING_ADMIN' && selectedScanIds.length > 0 && (
@@ -18347,76 +18407,74 @@ if (filterPackingShift !== 'ALL') {
                                                                    }
                                                                 }}
                                                                 disabled={isDeletingGudang}
-                                                                className="ml-2 px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs cursor-pointer"
+                                                                className="ml-2 px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors duration-150 flex items-center gap-1 cursor-pointer tabular-nums"
                                                              >
                                                                 {isDeletingGudang ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
-                                                                Delete ({selectedScanIds.length})
+                                                                Hapus ({selectedScanIds.length})
                                                              </button>
                                                           )}
                                                       </div>
                                                    </th>
                                                    {activeView === 'GUDANG_REPORT' && (
                                                       <>
-                                                         <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[150px]">Keterangan</th>
-                                                         <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[150px]">MSKU</th>
-                                                         <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[80px]">Qty</th>
+                                                         <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[150px]">Keterangan</th>
+                                                         <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[150px]">MSKU</th>
+                                                         <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[80px]">Qty</th>
                                                       </>
                                                    )}
                                                    {activeView === 'LEADER_PENDING_ADMIN' ? (
-                                                      <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[150px]">Leader / Profil</th>
+                                                      <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[150px]">Leader / Profil</th>
                                                    ) : activeView !== 'LEADER_2_DATA' && activeView !== 'GUDANG_REPORT' && (
-                                                      <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[150px]">Staff</th>
+                                                      <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[150px]">Staf</th>
                                                    )}
                                                    {(activeView === 'PICKER_DATA' || activeView === 'CHECKER_DATA') && (
-                                                      <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[150px]">LEADER</th>
+                                                      <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[150px]">Leader</th>
                                                    )}
 
                                                    {activeView !== 'GUDANG_PENDING' && activeView !== 'GUDANG_READY' && activeView !== 'GUDANG_CANCEL' && activeView !== 'GUDANG_REPORT' && activeView !== 'LEADER_2_DATA' && activeView !== 'LEADER_PENDING_ADMIN' && (
-                                                      <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[120px]">Shift</th>
+                                                      <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[120px]">Shift</th>
                                                    )}
                                                    {(activeView === 'GUDANG_PENDING' || activeView === 'GUDANG_READY' || activeView === 'GUDANG_CANCEL') && (
-                                                      <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[150px]">Context</th>
+                                                      <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[150px]">Konteks</th>
                                                    )}
                                                    {activeView === 'LEADER_PENDING_ADMIN' ? (
-                                                      <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Status</th>
+                                                      <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">Status</th>
                                                    ) : activeView === 'LEADER_2_DATA' ? (
-                                                      <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Type</th>
+                                                      <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">Tipe</th>
                                                    ) : activeView !== 'GUDANG_REPORT' ? (
-                                                      <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Role</th>
+                                                      <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">Role</th>
                                                    ) : null}
                                                    {activeView === 'LEADER_2_DATA' && (
-                                                      <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[160px]">STAFF</th>
+                                                      <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[160px]">Staf</th>
                                                    )}
                                                    {!['PACKING_DATA', 'PACKING_2_DATA', 'SORTIR_DATA', 'OJOL_DATA', 'PICKER_DATA', 'LEADER_2_DATA', 'LEADER_PENDING_ADMIN', 'GUDANG_REPORT'].includes(activeView) && (
-                                                      <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Status</th>
+                                                      <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">Status</th>
                                                    )}
                                                    {isGudangAdminAllowed && (
-                                                      <th className="px-4 py-3.5 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center w-20">Aksi</th>
+                                                      <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center w-20">Aksi</th>
                                                    )}
                                                 </tr>
                                              </thead>
-                                             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                                             <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                                                 {packingData.length === 0 ? (
-                                                   <tr><td colSpan={isGudangAdminAllowed ? 10 : 7} className="p-10 text-center text-gray-400 dark:text-gray-500 text-sm font-medium">
+                                                   <tr><td colSpan={isGudangAdminAllowed ? 10 : 7} className="p-10 text-center text-gray-500 dark:text-gray-400 text-sm">
                                                        {dateFilterMode === 'RANGE' && !hasExecutedRangeSearch ? (
-                                                          <div className="flex flex-col items-center justify-center gap-2.5 py-6">
-                                                             <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-xs">
-                                                                <Calendar size={24} />
-                                                             </div>
-                                                             <div className="text-sm font-bold text-gray-700 dark:text-gray-200">Mode Rentang Tanggal Aktif</div>
+                                                          <div className="flex flex-col items-center justify-center gap-2 py-6">
+                                                             <Calendar size={24} className="text-gray-400" />
+                                                             <div className="text-sm font-medium text-gray-900 dark:text-white">Mode rentang tanggal aktif</div>
                                                              <p className="text-xs text-gray-500 dark:text-gray-400 max-w-sm text-center">
-                                                                Silakan tentukan Tanggal Mulai dan Tanggal Akhir di atas, lalu klik tombol <span className="font-bold text-blue-600 dark:text-blue-400">Cari</span> untuk menampilkan data.
+                                                                Tentukan tanggal mulai dan akhir di atas, lalu klik <span className="font-medium text-blue-600 dark:text-blue-400">Cari</span> untuk menampilkan data.
                                                              </p>
                                                           </div>
                                                        ) : (
-                                                          "No data matches your filter"
+                                                          "Tidak ada data yang cocok dengan filter."
                                                        )}
                                                     </td></tr>
                                                 ) : (
                                                    packingData.map((item, index) => (
-                                                      <tr key={item.id} className={`transition-colors duration-150 ${((isGudangMenu && (isOnlyAdmin || isDevMode)) ? selectedGudangIds.includes(item.id) : selectedScanIds.includes(item.id)) ? 'bg-blue-50/80 dark:bg-blue-900/30' : 'hover:bg-slate-50 dark:hover:bg-gray-750/50'}`}>
+                                                      <tr key={item.id} className={`transition-colors duration-150 ${((isGudangMenu && (isOnlyAdmin || isDevMode)) ? selectedGudangIds.includes(item.id) : selectedScanIds.includes(item.id)) ? 'bg-blue-50/70 dark:bg-blue-900/25' : 'hover:bg-gray-50 dark:hover:bg-gray-800/60'}`}>
                                                          {(activeView === 'SCAN_ALL' || activeView === 'LEADER_2_DATA' || ((activeView === 'LOGISTIK_DATA' || activeView === 'LEADER_PENDING_ADMIN') && isDevModeNew) || (isGudangMenu && (isDevMode || isOnlyAdmin))) && (
-                                                            <td className="px-4 py-3.5">
+                                                            <td className="px-4 py-3">
                                                                <button
                                                                   onClick={() => {
                                                                      if (isGudangMenu && (isOnlyAdmin || isDevMode)) {
@@ -18425,17 +18483,17 @@ if (filterPackingShift !== 'ALL') {
                                                                         setSelectedScanIds(prev => prev.includes(item.id) ? prev.filter(id => id !== item.id) : [...prev, item.id]);
                                                                      }
                                                                   }}
-                                                                  className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${((isGudangMenu && (isOnlyAdmin || isDevMode)) ? selectedGudangIds.includes(item.id) : selectedScanIds.includes(item.id)) ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800'}`}
+                                                                  className={`w-4 h-4 rounded border flex items-center justify-center transition-colors duration-150 cursor-pointer ${((isGudangMenu && (isOnlyAdmin || isDevMode)) ? selectedGudangIds.includes(item.id) : selectedScanIds.includes(item.id)) ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800'}`}
                                                                >
                                                                   {((isGudangMenu && (isOnlyAdmin || isDevMode)) ? selectedGudangIds.includes(item.id) : selectedScanIds.includes(item.id)) && <Check size={12} />}
                                                                </button>
                                                             </td>
                                                          )}
-                                                         {activeView !== 'GUDANG_REPORT' && <td className="px-4 py-3.5 text-xs font-bold text-gray-400 dark:text-gray-500 font-mono">{(page - 1) * rowsPerPage + index + 1}</td>}
-                                                         {activeView !== 'GUDANG_REPORT' && <td className="px-4 py-3.5 text-xs text-gray-500 dark:text-gray-400 font-mono">{new Date(item.timestamp).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>}
-                                                         <td className="px-4 py-3.5">
+                                                         {activeView !== 'GUDANG_REPORT' && <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 font-mono tabular-nums">{(page - 1) * rowsPerPage + index + 1}</td>}
+                                                         {activeView !== 'GUDANG_REPORT' && <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 font-mono tabular-nums">{new Date(item.timestamp).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>}
+                                                         <td className="px-4 py-3">
                                                             <div className="flex items-center gap-1.5">
-                                                               <span className="font-mono font-bold text-xs sm:text-sm text-gray-900 dark:text-gray-100 tracking-wide select-all bg-gray-100/80 dark:bg-gray-800 px-2.5 py-1 rounded-lg border border-gray-200/70 dark:border-gray-700/70 inline-block shadow-2xs">
+                                                               <span className="font-mono font-medium text-xs sm:text-sm text-gray-900 dark:text-gray-100 select-all bg-gray-50 dark:bg-gray-900 px-2.5 py-1 rounded-md border border-gray-200 dark:border-gray-700 inline-block">
                                                                   {item.barcode}
                                                                </span>
                                                                {isDevModeNew && (
@@ -18444,105 +18502,95 @@ if (filterPackingShift !== 'ALL') {
                                                                         const ok = await copyToClipboard(item.barcode);
                                                                         if (ok) setSuccessToast(`Barcode ${item.barcode} disalin!`);
                                                                      }}
-                                                                     className="p-1 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-400 hover:text-blue-600 transition-colors cursor-pointer"
-                                                                     title="Salin Barcode Ini"
+                                                                     className="p-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 hover:text-blue-600 transition-colors duration-150 cursor-pointer"
+                                                                     title="Salin barcode ini"
                                                                   >
-                                                                     <Copy size={13} />
+                                                                     <Copy size={14} />
                                                                   </button>
                                                                )}
                                                             </div>
                                                          </td>
                                                          {activeView === 'GUDANG_REPORT' && (
                                                             <>
-                                                               <td className="px-4 py-3.5 text-xs text-gray-600 dark:text-gray-300">{item.report_keterangan || ''}</td>
-                                                               <td className="px-4 py-3.5 text-xs text-gray-600 dark:text-gray-300">{item.report_msku || ''}</td>
-                                                               <td className="px-4 py-3.5 text-xs font-mono text-gray-600 dark:text-gray-300">{item.report_qty || 1}</td>
+                                                               <td className="px-4 py-3 text-xs text-gray-600 dark:text-gray-300">{item.report_keterangan || ''}</td>
+                                                               <td className="px-4 py-3 text-xs text-gray-600 dark:text-gray-300">{item.report_msku || ''}</td>
+                                                               <td className="px-4 py-3 text-xs font-mono tabular-nums text-gray-600 dark:text-gray-300">{item.report_qty || 1}</td>
                                                             </>
                                                          )}
                                                          {activeView === 'LEADER_PENDING_ADMIN' ? (
-                                                            <td className="px-4 py-3.5 text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200">
-                                                               <div className="flex items-center gap-2.5">
-                                                                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
-                                                                     {(item.leader_name || item.leader_profile || item.employee_name || 'L').charAt(0).toUpperCase()}
-                                                                  </div>
-                                                                  <div>
-                                                                     <span className="font-bold text-gray-900 dark:text-gray-100">{item.leader_name || item.leader_profile || item.employee_name || 'Leader'}</span>
-                                                                     {item.leader_profile && item.leader_profile !== item.leader_name && (
-                                                                        <div className="text-[10px] text-gray-400 font-normal">Profil: {item.leader_profile}</div>
-                                                                     )}
-                                                                  </div>
+                                                            <td className="px-4 py-3 text-xs sm:text-sm font-medium text-gray-900 dark:text-gray-100">
+                                                               <div>
+                                                                  <span>{item.leader_name || item.leader_profile || item.employee_name || 'Leader'}</span>
+                                                                  {item.leader_profile && item.leader_profile !== item.leader_name && (
+                                                                     <div className="text-xs text-gray-500 dark:text-gray-400 font-normal">Profil: {item.leader_profile}</div>
+                                                                  )}
                                                                </div>
                                                             </td>
                                                          ) : activeView !== 'LEADER_2_DATA' && activeView !== 'GUDANG_REPORT' && (
-                                                            <td className="px-4 py-3.5 text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200">
-                                                               <div className="flex items-center gap-2.5">
-                                                                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
-                                                                     {item.employee_name?.charAt(0) || '?'}
-                                                                  </div>
-                                                                  <span>{item.employee_name}</span>
-                                                               </div>
+                                                            <td className="px-4 py-3 text-xs sm:text-sm font-medium text-gray-900 dark:text-gray-100">
+                                                               {item.employee_name || '-'}
                                                             </td>
                                                          )}
                                                          {(activeView === 'PICKER_DATA' || activeView === 'CHECKER_DATA') && (
-                                                            <td className="px-4 py-3.5 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">{item.leader_profile || '-'}</td>
+                                                            <td className="px-4 py-3 text-xs sm:text-sm text-gray-700 dark:text-gray-300">{item.leader_profile || '-'}</td>
                                                          )}
                                                          {activeView !== 'GUDANG_PENDING' && activeView !== 'GUDANG_READY' && activeView !== 'GUDANG_CANCEL' && activeView !== 'GUDANG_REPORT' && activeView !== 'LEADER_2_DATA' && activeView !== 'LEADER_PENDING_ADMIN' && (
-                                                            <td className="px-4 py-3.5">
+                                                            <td className="px-4 py-3">
                                                                {item.shift ? (
-                                                                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide border ${item.shift.includes('Suhel') ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800' : 'bg-purple-50 text-purple-700 border-purple-200/80 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800'}`}>
+                                                                  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600">
                                                                      {item.shift}
                                                                   </span>
-                                                               ) : <span className="text-gray-400 text-xs italic">- No Shift -</span>}
+                                                               ) : <span className="text-gray-400 text-xs">Tanpa shift</span>}
                                                             </td>
                                                          )}
                                                          {(activeView === 'GUDANG_PENDING' || activeView === 'GUDANG_READY' || activeView === 'GUDANG_CANCEL' || activeView === 'GUDANG_BUNDLING') && (
-                                                            <td className="px-4 py-3.5 text-xs font-mono text-gray-500 dark:text-gray-400">{item.menu_context || '-'}</td>
+                                                            <td className="px-4 py-3 text-xs font-mono text-gray-500 dark:text-gray-400">{item.menu_context || '-'}</td>
                                                          )}
                                                          {activeView === 'LEADER_PENDING_ADMIN' ? (
-                                                            <td className="px-4 py-3.5 text-center">
-                                                               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/50 dark:text-amber-400 dark:border-amber-800">
-                                                                  PENDING LEADER
+                                                            <td className="px-4 py-3 text-center">
+                                                               <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800">
+                                                                  Menunggu leader
                                                                </span>
                                                             </td>
                                                          ) : activeView === 'LEADER_2_DATA' ? (
-                                                            <td className="px-4 py-3.5 text-center">
-                                                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase border ${item.scan_type === 'SATUAN' ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : item.scan_type === 'PRETELAN' ? 'bg-pink-100 text-pink-700 border-pink-200' : 'bg-gray-100 text-gray-700'}`}>
+                                                            <td className="px-4 py-3 text-center">
+                                                               <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${item.scan_type === 'SATUAN' ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800' : item.scan_type === 'PRETELAN' ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800' : 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600'}`}>
                                                                   {item.scan_type || 'UNKNOWN'}
                                                                </span>
                                                             </td>
                                                          ) : activeView !== 'GUDANG_REPORT' ? (
-                                                            <td className="px-4 py-3.5 text-center">
-                                                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase border ${(item.role === 'PACKING' || item.role === 'PACKING_2') ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800' : item.role === 'SORTIR' ? 'bg-purple-50 text-purple-700 border-purple-200/80 dark:bg-purple-950/50 dark:text-purple-400 dark:border-purple-800' : item.role === 'GUDANG' ? 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-400 dark:border-amber-800' : item.role === 'PICKER' ? 'bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-950/50 dark:text-blue-400 dark:border-blue-800' : item.role === 'CHECKER' ? 'bg-teal-50 text-teal-700 border-teal-200/80 dark:bg-teal-950/50 dark:text-teal-400 dark:border-teal-800' : 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300'}`}>
+                                                            <td className="px-4 py-3 text-center">
+                                                               <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600">
                                                                   {item.role || 'UNKNOWN'}
                                                                </span>
                                                             </td>
                                                          ) : null}
                                                          {activeView === 'LEADER_2_DATA' && (
-                                                            <td className="px-4 py-3.5 text-xs text-gray-600 dark:text-gray-300">
+                                                            <td className="px-4 py-3 text-xs text-gray-600 dark:text-gray-300">
                                                                {item.assignees
                                                                   ? (Array.isArray(item.assignees)
                                                                      ? item.assignees.join(', ')
                                                                      : String(item.assignees))
-                                                                  : <span className="text-gray-400 italic text-xs">-</span>
+                                                                  : <span className="text-gray-400 text-xs">-</span>
                                                                }
                                                             </td>
                                                          )}
                                                          {!['PACKING_DATA', 'PACKING_2_DATA', 'SORTIR_DATA', 'OJOL_DATA', 'PICKER_DATA', 'LEADER_2_DATA', 'LEADER_PENDING_ADMIN', 'GUDANG_REPORT'].includes(activeView) && (
-                                                            <td className="px-4 py-3.5 text-center">
-                                                               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800">
-                                                                  COMPLETED
+                                                            <td className="px-4 py-3 text-center">
+                                                               <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                                                  Selesai
                                                                </span>
                                                             </td>
                                                          )}
                                                          {isGudangAdminAllowed && (
-                                                            <td className="px-4 py-3.5 text-center">
+                                                            <td className="px-4 py-3 text-center">
                                                                <button
                                                                   type="button"
                                                                   onClick={() => setDeleteGudangModal({ isOpen: true, items: [item] })}
-                                                                  className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/60 text-red-600 dark:text-red-400 border border-red-200/80 dark:border-red-800/80 transition-colors shadow-2xs inline-flex items-center justify-center cursor-pointer active:scale-95"
-                                                                  title="Hapus Data Ini"
+                                                                  className="p-1.5 rounded-md bg-white hover:bg-red-50 dark:bg-gray-800 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 border border-gray-200 dark:border-gray-700 hover:border-red-300 transition-colors duration-150 inline-flex items-center justify-center cursor-pointer"
+                                                                  title="Hapus data ini"
                                                                >
-                                                                  <Trash2 size={13} />
+                                                                  <Trash2 size={14} />
                                                                </button>
                                                             </td>
                                                          )}
@@ -18559,9 +18607,9 @@ if (filterPackingShift !== 'ALL') {
                                              packingViewLayout === 'CARDS' ? 'block' : packingViewLayout === 'TABLE' ? 'hidden' : 'block md:hidden'
                                           }`}>
                                              {packingData.length === 0 ? (
-                                                <div className="p-10 text-center text-gray-400 dark:text-gray-500 text-sm font-medium">No data matches your filter</div>
+                                                <div className="p-10 text-center text-gray-500 dark:text-gray-400 text-sm">Tidak ada data yang cocok dengan filter.</div>
                                              ) : (
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 p-3.5 sm:p-4 pb-20">
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-4 pb-20">
                                                    {packingData.map((item, index) => (
                                                       <PackingCard
                                                          key={item.id || index}
@@ -18577,67 +18625,69 @@ if (filterPackingShift !== 'ALL') {
                                           </div>
                                        )}
 
-                                       <div className="px-4 py-3 border-t border-gray-200/80 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-900/80 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+                                       <div className="px-4 sm:px-6 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
                                           <div className="flex items-center gap-2">
-                                             <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">Baris per halaman:</span>
-                                             <select value={rowsPerPage} onChange={(e) => setRowsPerPage(Number(e.target.value))} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-semibold px-2.5 py-1 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 cursor-pointer shadow-2xs">
+                                             <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Baris per halaman:</span>
+                                             <select value={rowsPerPage} onChange={(e) => setRowsPerPage(Number(e.target.value))} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium px-2.5 py-1 text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500 cursor-pointer tabular-nums">
                                                 <option value={100}>100</option>
                                                 <option value={200}>200</option>
                                                 <option value={500}>500</option>
                                              </select>
                                           </div>
                                           <div className="flex items-center gap-4">
-                                             <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                                                Halaman <strong className="font-bold text-gray-800 dark:text-gray-200">{page}</strong> dari <strong className="font-bold text-gray-800 dark:text-gray-200">{Math.ceil(totalRows / rowsPerPage) || 1}</strong>
-                                                <span className="mx-2 text-gray-300 dark:text-gray-700">•</span>
-                                                Total <strong className="font-bold text-gray-800 dark:text-gray-200">{totalRows.toLocaleString('id-ID')}</strong> data
+                                             <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums flex items-center flex-wrap gap-1.5">
+                                                <span>
+                                                   Halaman <span className="font-medium text-gray-900 dark:text-white">{page}</span> dari <span className="font-medium text-gray-900 dark:text-white">{Math.ceil(totalRows / rowsPerPage) || 1}</span>
+                                                </span>
+                                                <span className="text-gray-300 dark:text-gray-600">•</span>
+                                                <span>
+                                                   Total <span className="font-medium text-gray-900 dark:text-white">{totalRows.toLocaleString('id-ID')}</span> data
+                                                </span>
                                                 {firestoreLoadingText && (
-                                                   <span className="ml-2 text-xs font-semibold text-amber-600 dark:text-amber-400 animate-pulse flex items-center gap-1">
+                                                   <span className="ml-1 text-xs font-medium text-amber-600 dark:text-amber-400 inline-flex items-center gap-1">
                                                       <Loader2 size={12} className="animate-spin" /> {firestoreLoadingText}
                                                    </span>
                                                 )}
                                                 {activeDataSource === 'FIRESTORE' ? (
-                                                   <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 shadow-2xs">
-                                                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                                   <span className="ml-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                                                       Firestore
                                                       {isDevModeNew && (
-                                                       <button
-                                                          type="button"
-                                                         onClick={() => {
-                                                            handleSwitchDatabase('SUPABASE');
-                                                         }}
-                                                         className="ml-1 text-[10px] font-normal underline hover:text-emerald-950 dark:hover:text-white cursor-pointer"
-                                                         title="Klik untuk paksa beralih ke sumber Supabase"
-                                                      >
-                                                         (Ke Supabase)
-                                                      </button>
-                                                    )}
+                                                         <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                               handleSwitchDatabase('SUPABASE');
+                                                            }}
+                                                            className="underline hover:text-emerald-900 dark:hover:text-white cursor-pointer"
+                                                            title="Klik untuk beralih ke sumber Supabase"
+                                                         >
+                                                            (Ke Supabase)
+                                                         </button>
+                                                      )}
                                                    </span>
                                                 ) : (
-                                                   <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-300 dark:border-blue-800 shadow-2xs">
-                                                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                                                   <span className="ml-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
                                                       Supabase
                                                       {isDevModeNew && (
-                                                       <button
-                                                          type="button"
-                                                         onClick={() => {
-                                                            handleSwitchDatabase('FIRESTORE');
-                                                         }}
-                                                         className="ml-1 text-[10px] font-normal underline hover:text-blue-950 dark:hover:text-white cursor-pointer"
-                                                         title="Klik untuk paksa beralih ke sumber Firestore"
-                                                      >
-                                                         (Ke Firestore)
-                                                      </button>
-                                                    )}
+                                                         <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                               handleSwitchDatabase('FIRESTORE');
+                                                            }}
+                                                            className="underline hover:text-gray-900 dark:hover:text-white cursor-pointer"
+                                                            title="Klik untuk beralih ke sumber Firestore"
+                                                         >
+                                                            (Ke Firestore)
+                                                         </button>
+                                                      )}
                                                    </span>
                                                 )}
                                              </span>
                                              <div className="flex items-center gap-1">
-                                                <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-750 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300 transition-colors shadow-2xs" title="Halaman Sebelumnya">
-                                                   <ChevronLeft size={18} />
+                                                <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300 transition-colors duration-150 cursor-pointer" title="Halaman sebelumnya">
+                                                   <ChevronLeft size={16} />
                                                 </button>
-                                                <button onClick={() => setPage(p => (p * rowsPerPage < totalRows ? p + 1 : p))} disabled={page * rowsPerPage >= totalRows} className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-750 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300 transition-colors shadow-2xs" title="Halaman Selanjutnya">
-                                                   <ChevronRight size={18} />
+                                                <button onClick={() => setPage(p => (p * rowsPerPage < totalRows ? p + 1 : p))} disabled={page * rowsPerPage >= totalRows} className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300 transition-colors duration-150 cursor-pointer" title="Halaman berikutnya">
+                                                   <ChevronRight size={16} />
                                                 </button>
                                              </div>
                                           </div>
@@ -18650,57 +18700,47 @@ if (filterPackingShift !== 'ALL') {
 
                               {/* Right: Staff Analytics Sidebar Panel (Khusus PACKING_2_DATA saat filter staff aktif) */}
                               {activeView === 'PACKING_2_DATA' && filterPackingStaff !== 'ALL' && packing2StaffAnalytics && (
-                                 <div className="w-full lg:w-[350px] xl:w-[390px] 2xl:w-[420px] shrink-0 border-t lg:border-t-0 lg:border-l border-gray-200/80 dark:border-gray-700/80 bg-gradient-to-b from-gray-50/95 via-white to-gray-50/95 dark:from-gray-900/95 dark:via-gray-850 dark:to-slate-900/90 backdrop-blur-xl p-3.5 sm:p-4 lg:p-4.5 flex flex-col gap-3 shadow-xl lg:sticky lg:top-0 lg:max-h-[calc(100vh-80px)] overflow-y-auto custom-scrollbar transition-all duration-300">
+                                 <div className="w-full lg:w-[350px] xl:w-[380px] shrink-0 border-t lg:border-t-0 lg:border-l border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/50 p-4 flex flex-col gap-3 lg:sticky lg:top-0 lg:max-h-[calc(100vh-80px)] overflow-y-auto custom-scrollbar">
                                     {/* 1. Header Card */}
-                                    <div className="relative overflow-hidden rounded-2xl p-3 sm:p-3.5 bg-gradient-to-br from-blue-600 via-indigo-600 to-slate-900 text-white shadow-lg border border-white/10 shrink-0">
-                                       <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none"></div>
-                                       <div className="flex items-center justify-between relative z-10 gap-2">
-                                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                                             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center font-black text-base sm:text-lg tracking-wider text-white shadow-inner shrink-0">
-                                                {packing2StaffAnalytics.initials}
+                                    <div className="rounded-xl p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shrink-0">
+                                       <div className="flex items-start justify-between gap-2">
+                                          <div className="min-w-0">
+                                             <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
+                                                <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                                   PACKING
+                                                </span>
+                                                <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600 truncate">
+                                                   {packing2StaffAnalytics.shift}
+                                                </span>
                                              </div>
-                                             <div className="min-w-0">
-                                                <div className="flex items-center gap-1.5 mb-0.5">
-                                                   <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1 shrink-0">
-                                                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                                                      PACKING
-                                                   </span>
-                                                   <span className="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/15 text-white/90 border border-white/20 truncate">
-                                                      {packing2StaffAnalytics.shift}
-                                                   </span>
-                                                </div>
-                                                <h3 className="text-sm sm:text-base font-black tracking-tight text-white leading-tight truncate" title={packing2StaffAnalytics.staffName}>
-                                                   {packing2StaffAnalytics.staffName}
-                                                </h3>
-                                             </div>
+                                             <h3 className="text-base font-medium text-gray-900 dark:text-white leading-snug truncate" title={packing2StaffAnalytics.staffName}>
+                                                {packing2StaffAnalytics.staffName}
+                                             </h3>
                                           </div>
-                                          <button 
+                                          <button
                                              onClick={() => setFilterPackingStaff('ALL')}
-                                             className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white/80 hover:text-white transition-all cursor-pointer shrink-0"
-                                             title="Tutup Panel Analisis"
+                                             className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors duration-150 cursor-pointer shrink-0"
+                                             title="Tutup panel analisis"
                                           >
                                              <X size={16} />
                                           </button>
                                        </div>
                                     </div>
 
-                                    {/* 2. Circular Progress Ring Card (100% Responsive & Non-Clipping) */}
-                                    <div className="rounded-2xl p-3 sm:p-4 bg-white dark:bg-gray-800/90 border border-gray-200/80 dark:border-gray-700/80 shadow-2xs backdrop-blur-md flex flex-col items-center justify-center relative shrink-0">
-                                       <div className="w-full flex items-center justify-between mb-1 text-xs font-bold text-gray-500 dark:text-gray-400">
-                                          <span className="flex items-center gap-1.5">
-                                             <Award size={14} className="text-amber-500 shrink-0" /> 
-                                             <span className="truncate">Kontribusi Scan Hari Ini</span>
-                                          </span>
-                                          <span className="font-mono text-blue-600 dark:text-blue-400 font-extrabold shrink-0">{packing2StaffAnalytics.percentage}%</span>
+                                    {/* 2. Circular Progress Ring Card */}
+                                    <div className="rounded-xl p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center shrink-0">
+                                       <div className="w-full flex items-center justify-between mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+                                          <span className="truncate">Kontribusi scan hari ini</span>
+                                          <span className="font-mono tabular-nums text-blue-600 dark:text-blue-400 shrink-0">{packing2StaffAnalytics.percentage}%</span>
                                        </div>
 
-                                       <div className="relative flex items-center justify-center my-1.5 sm:my-2 w-full">
-                                          <svg className="w-28 h-28 sm:w-32 sm:h-32 xl:w-36 xl:h-36 transform -rotate-90 overflow-visible" viewBox="0 0 120 120">
+                                       <div className="relative flex items-center justify-center my-2 w-full">
+                                          <svg className="w-28 h-28 sm:w-32 sm:h-32 transform -rotate-90 overflow-visible" viewBox="0 0 120 120">
                                              <circle
                                                 cx="60"
                                                 cy="60"
                                                 r="48"
-                                                className="text-gray-100 dark:text-gray-700/60"
+                                                className="text-gray-100 dark:text-gray-700"
                                                 strokeWidth="10"
                                                 stroke="currentColor"
                                                 fill="transparent"
@@ -18709,80 +18749,65 @@ if (filterPackingShift !== 'ALL') {
                                                 cx="60"
                                                 cy="60"
                                                 r="48"
-                                                stroke="url(#blueGradient2)"
+                                                stroke="#2563eb"
                                                 strokeWidth="10"
                                                 strokeDasharray={301.59}
                                                 strokeDashoffset={301.59 - (301.59 * Math.min(100, Math.max(0, packing2StaffAnalytics.percentage))) / 100}
                                                 strokeLinecap="round"
                                                 fill="transparent"
-                                                className="transition-all duration-1000 ease-out"
+                                                className="transition-all duration-500 ease-out"
                                              />
-                                             <defs>
-                                                <linearGradient id="blueGradient2" x1="0%" y1="0%" x2="100%" y2="100%">
-                                                   <stop offset="0%" stopColor="#3b82f6" />
-                                                   <stop offset="50%" stopColor="#6366f1" />
-                                                   <stop offset="100%" stopColor="#06b6d4" />
-                                                </linearGradient>
-                                             </defs>
                                           </svg>
                                           <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                                             <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-gray-900 dark:text-white leading-none">
+                                             <span className="text-2xl font-medium font-mono tabular-nums text-gray-900 dark:text-white leading-none">
                                                 {packing2StaffAnalytics.percentage}%
                                              </span>
-                                             <span className="text-[9px] sm:text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mt-1">
-                                                Share Scan
+                                             <span className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                                Porsi scan
                                              </span>
                                           </div>
                                        </div>
 
-                                       <div className="w-full mt-1 pt-2 sm:pt-2.5 border-t border-gray-100 dark:border-gray-700/60 flex items-center justify-between text-xs">
-                                          <span className="text-gray-500 dark:text-gray-400 text-[11px] sm:text-xs">Total Scan Staff:</span>
-                                          <span className="font-bold font-mono text-gray-800 dark:text-gray-200 text-[11px] sm:text-xs">
-                                             {packing2StaffAnalytics.staffTotal.toLocaleString()} <span className="text-gray-400 font-normal">/ {packing2StaffAnalytics.overallTotal.toLocaleString()}</span>
+                                       <div className="w-full mt-2 pt-2.5 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs">
+                                          <span className="text-gray-500 dark:text-gray-400">Total scan staf:</span>
+                                          <span className="font-medium font-mono tabular-nums text-gray-900 dark:text-gray-100">
+                                             {packing2StaffAnalytics.staffTotal.toLocaleString('id-ID')} <span className="text-gray-400 font-normal">/ {packing2StaffAnalytics.overallTotal.toLocaleString('id-ID')}</span>
                                           </span>
                                        </div>
                                     </div>
 
                                     {/* 3. Performance 2x2 Grid */}
-                                    <div className="grid grid-cols-2 gap-2 sm:gap-2.5 shrink-0">
-                                       <div className="p-2.5 sm:p-3 rounded-2xl bg-white dark:bg-gray-800/90 border border-gray-200/80 dark:border-gray-700/80 shadow-2xs">
-                                          <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-blue-600 dark:text-blue-400 mb-0.5">
-                                             <Package size={13} /> Total Scan
-                                          </div>
-                                          <div className="text-lg sm:text-xl font-black font-mono text-gray-900 dark:text-white">
-                                             {packing2StaffAnalytics.staffTotal.toLocaleString()}
+                                    <div className="grid grid-cols-2 gap-3 shrink-0">
+                                       <div className="p-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                                          <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Total scan</div>
+                                          <div className="text-lg font-medium font-mono tabular-nums text-gray-900 dark:text-white">
+                                             {packing2StaffAnalytics.staffTotal.toLocaleString('id-ID')}
                                           </div>
                                           {isHalfCountMode && (
-                                             <div className="text-[9px] text-red-500 font-semibold mt-0.5">Mode 50% Cut</div>
+                                             <div className="text-xs text-red-600 dark:text-red-400 mt-0.5">Mode potong 50%</div>
                                           )}
                                        </div>
 
-                                       <div className="p-2.5 sm:p-3 rounded-2xl bg-white dark:bg-gray-800/90 border border-gray-200/80 dark:border-gray-700/80 shadow-2xs">
-                                          <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-indigo-600 dark:text-indigo-400 mb-0.5">
-                                             <Zap size={13} /> Avg / Jam
+                                       <div className="p-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                                          <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Rata-rata / jam</div>
+                                          <div className="text-lg font-medium font-mono tabular-nums text-gray-900 dark:text-white">
+                                             {packing2StaffAnalytics.avgPerHour} <span className="text-xs font-normal text-gray-400">/jam</span>
                                           </div>
-                                          <div className="text-lg sm:text-xl font-black font-mono text-gray-900 dark:text-white">
-                                             {packing2StaffAnalytics.avgPerHour} <span className="text-[10px] sm:text-xs font-normal text-gray-400">/jam</span>
-                                          </div>
-                                          <div className="text-[9px] sm:text-[10px] text-gray-400 font-semibold mt-0.5">{packing2StaffAnalytics.activeHoursCount} jam aktif</div>
+                                          <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 tabular-nums">{packing2StaffAnalytics.activeHoursCount} jam aktif</div>
                                        </div>
 
-                                       <div className="p-2.5 sm:p-3 rounded-2xl bg-white dark:bg-gray-800/90 border border-gray-200/80 dark:border-gray-700/80 shadow-2xs">
-                                          <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-purple-600 dark:text-purple-400 mb-0.5">
-                                             <Clock size={13} /> Jam Aktif
+                                       <div className="p-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                                          <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Jam aktif</div>
+                                          <div className="text-lg font-medium font-mono tabular-nums text-gray-900 dark:text-white">
+                                             {packing2StaffAnalytics.activeHoursCount} <span className="text-xs font-normal text-gray-400">jam</span>
                                           </div>
-                                          <div className="text-lg sm:text-xl font-black font-mono text-gray-900 dark:text-white">
-                                             {packing2StaffAnalytics.activeHoursCount} <span className="text-[10px] sm:text-xs font-normal text-gray-400">Jam</span>
-                                          </div>
-                                          <div className="text-[9px] sm:text-[10px] text-gray-400 font-semibold mt-0.5">Hari ini</div>
+                                          <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Hari ini</div>
                                        </div>
 
-                                       <div className="p-2.5 sm:p-3 rounded-2xl bg-white dark:bg-gray-800/90 border border-gray-200/80 dark:border-gray-700/80 shadow-2xs">
-                                          <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mb-0.5">
-                                             <Activity size={13} /> Performa
-                                          </div>
+                                       <div className="p-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                                          <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Performa</div>
                                           <div className="mt-1">
-                                             <span className={`text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-md border inline-block ${packing2StaffAnalytics.speedTag.color}`}>
+                                             <span className={`text-xs font-medium px-2 py-0.5 rounded-md border inline-block ${packing2StaffAnalytics.speedTag.color}`}>
                                                 {packing2StaffAnalytics.speedTag.label}
                                              </span>
                                           </div>
@@ -18790,44 +18815,44 @@ if (filterPackingShift !== 'ALL') {
                                     </div>
 
                                     {/* 4. Hourly Activity Bar Chart */}
-                                    <div className="rounded-2xl p-3 sm:p-4 bg-white dark:bg-gray-800/90 border border-gray-200/80 dark:border-gray-700/80 shadow-2xs flex flex-col gap-2 sm:gap-3 shrink-0">
+                                    <div className="rounded-xl p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex flex-col gap-3 shrink-0">
                                        <div className="flex items-center justify-between">
-                                          <div className="text-xs font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
-                                             <BarChart3 size={14} className="text-blue-600 dark:text-blue-400" />
-                                             Distribusi Scan Per Jam
+                                          <div className="text-xs font-medium text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
+                                             <BarChart3 size={15} className="text-gray-400" />
+                                             Distribusi scan per jam
                                           </div>
-                                          <span className="text-[10px] font-mono font-bold text-gray-400">
-                                             Peak: {packing2StaffAnalytics.maxCountInHour} scan
+                                          <span className="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-400">
+                                             Puncak: {packing2StaffAnalytics.maxCountInHour}
                                           </span>
                                        </div>
 
                                        {/* Bars Container */}
-                                       <div className="h-24 sm:h-28 flex items-end gap-1 sm:gap-1.5 pt-4 pb-1 px-2 bg-gray-50/80 dark:bg-gray-900/50 rounded-xl border border-gray-100 dark:border-gray-800/80 overflow-x-auto custom-scrollbar">
+                                       <div className="h-24 flex items-end gap-1.5 pt-4 pb-1 px-2 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-x-auto custom-scrollbar">
                                           {packing2StaffAnalytics.hourlyChartData.map((item, idx) => {
-                                             const heightPercent = packing2StaffAnalytics.maxCountInHour > 0 
+                                             const heightPercent = packing2StaffAnalytics.maxCountInHour > 0
                                                 ? Math.max(8, Math.round((item.count / packing2StaffAnalytics.maxCountInHour) * 100))
                                                 : 8;
                                              const isPeak = item.count === packing2StaffAnalytics.maxCountInHour && item.count > 0;
 
                                              return (
-                                                <div key={idx} className="flex-1 min-w-[16px] sm:min-w-[20px] flex flex-col items-center h-full justify-end group relative">
+                                                <div key={idx} className="flex-1 min-w-[20px] flex flex-col items-center h-full justify-end group relative">
                                                    {/* Hover Tooltip */}
-                                                   <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-6 bg-gray-900 text-white text-[9px] font-mono font-bold py-0.5 px-1.5 rounded shadow-md pointer-events-none z-20 whitespace-nowrap">
+                                                   <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute -top-6 bg-gray-900 text-white text-xs font-mono py-0.5 px-1.5 rounded pointer-events-none z-20 whitespace-nowrap tabular-nums">
                                                       {item.hour}: {item.count}
                                                    </div>
 
                                                    {/* Bar Element */}
                                                    <div
-                                                      className={`w-full rounded-t-md transition-all duration-500 ${
+                                                      className={`w-full rounded-t-sm transition-colors duration-150 ${
                                                          item.count > 0
                                                             ? isPeak
-                                                               ? 'bg-gradient-to-t from-indigo-600 to-cyan-400 shadow-sm ring-1 ring-cyan-400/40'
-                                                               : 'bg-gradient-to-t from-blue-600 to-indigo-400 group-hover:from-blue-500 group-hover:to-indigo-300'
-                                                            : 'bg-gray-200 dark:bg-gray-700/40 h-1.5'
+                                                               ? 'bg-blue-600'
+                                                               : 'bg-gray-400 dark:bg-gray-500 group-hover:bg-blue-500'
+                                                            : 'bg-gray-200 dark:bg-gray-700'
                                                       }`}
-                                                      style={{ height: item.count > 0 ? `${heightPercent}%` : '5px' }}
+                                                      style={{ height: item.count > 0 ? `${heightPercent}%` : '4px' }}
                                                    />
-                                                   <span className="text-[8px] sm:text-[9px] font-mono text-gray-400 dark:text-gray-500 mt-1 scale-90">
+                                                   <span className="text-xs font-mono tabular-nums text-gray-400 dark:text-gray-500 mt-1">
                                                       {item.rawHour}
                                                    </span>
                                                 </div>
@@ -18836,25 +18861,22 @@ if (filterPackingShift !== 'ALL') {
                                        </div>
                                     </div>
 
-                                    {/* 5. Latest Scan Live Card */}
-                                    <div className="rounded-2xl p-2.5 sm:p-3 bg-white dark:bg-gray-800/90 border border-gray-200/80 dark:border-gray-700/80 shadow-2xs flex flex-col gap-1.5 sm:gap-2 shrink-0">
-                                       <div className="flex items-center justify-between text-xs font-bold text-gray-600 dark:text-gray-300">
-                                          <span className="flex items-center gap-1.5">
-                                             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                                             Scan Terakhir
-                                          </span>
-                                          <span className="font-mono text-[10px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">
+                                    {/* 5. Latest Scan Card */}
+                                    <div className="rounded-xl p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex flex-col gap-2 shrink-0">
+                                       <div className="flex items-center justify-between text-xs font-medium text-gray-600 dark:text-gray-300">
+                                          <span>Scan terakhir</span>
+                                          <span className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
                                              {packing2StaffAnalytics.latestTimeStr}
                                           </span>
                                        </div>
                                        {packing2StaffAnalytics.latestItem ? (
-                                          <div className="p-2 sm:p-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2">
+                                          <div className="px-2.5 py-2 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2">
                                              <div className="truncate">
-                                                <div className="font-mono font-bold text-xs text-gray-900 dark:text-white truncate">
+                                                <div className="font-mono font-medium text-xs text-gray-900 dark:text-white truncate">
                                                    {packing2StaffAnalytics.latestItem.barcode}
                                                 </div>
-                                                <div className="text-[10px] text-gray-400 truncate">
-                                                   {packing2StaffAnalytics.latestItem.description || 'Verified Scan'}
+                                                <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                                                   {packing2StaffAnalytics.latestItem.description || 'Scan terverifikasi'}
                                                 </div>
                                              </div>
                                              <button
@@ -18862,10 +18884,10 @@ if (filterPackingShift !== 'ALL') {
                                                    navigator.clipboard.writeText(packing2StaffAnalytics.latestItem.barcode);
                                                    showToast('Barcode berhasil disalin!', 'success');
                                                 }}
-                                                className="p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-500 hover:text-blue-600 transition-colors shrink-0 cursor-pointer"
-                                                title="Salin Barcode"
+                                                className="p-1.5 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-400 hover:text-blue-600 transition-colors duration-150 shrink-0 cursor-pointer"
+                                                title="Salin barcode"
                                              >
-                                                <Copy size={13} />
+                                                <Copy size={14} />
                                              </button>
                                           </div>
                                        ) : (
@@ -18885,172 +18907,132 @@ if (filterPackingShift !== 'ALL') {
                                                 showToast('Tidak ada barcode untuk disalin', 'error');
                                              }
                                           }}
-                                          className="w-full py-2 sm:py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 hover:scale-[1.01] transition-all cursor-pointer"
+                                          className="w-full h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer tabular-nums"
                                        >
-                                          <Copy size={14} /> Salin Semua Barcode Staff ({packingData.length})
+                                          <Copy size={14} /> Salin semua barcode staf ({packingData.length})
                                        </button>
-                                       
+
                                        <button
                                           onClick={() => setFilterPackingStaff('ALL')}
-                                          className="w-full py-2 px-4 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-gray-200 dark:border-gray-700"
+                                          className="w-full h-9 px-4 rounded-lg bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer border border-gray-200 dark:border-gray-700"
                                        >
-                                          <RotateCcw size={13} /> Reset Filter Staff
-                                        </button>
-                                     </div>
-                                  </div>
+                                          <RotateCcw size={14} /> Reset filter staf
+                                       </button>
+                                    </div>
+                                 </div>
                               )}
                            </div>
                         )}
 
                         {/* 18.2 DATA LOGISTIK - TAB 2: KOMPARASI 2 KOLOM (DATA PICKER & OJOL VS DATA LOGISTIK) */}
                         {activeView === 'LOGISTIK_DATA' && logistikActiveTab === 'PICKER' && (
-                            <div className="w-full flex-1 flex flex-col min-h-0 overflow-y-auto bg-gray-50/50 dark:bg-gray-900/50 p-3.5 sm:p-5 gap-4">
+                            <div className="w-full flex-1 flex flex-col min-h-0 overflow-y-auto bg-gray-50/60 dark:bg-gray-900/50 p-4 sm:p-6 gap-4">
                                {/* 1. TOP COMPARISON KPI ANALYTICS HEADER */}
-                               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                               <div className="grid grid-cols-2 lg:grid-cols-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-gray-200 dark:divide-gray-700 overflow-hidden shrink-0">
                                   {/* Card 1: Total Picker & Ojol */}
-                                  <div className="p-4 rounded-2xl bg-white dark:bg-gray-800 border border-cyan-100 dark:border-cyan-900/60 shadow-xs hover:shadow-md transition-all flex flex-col justify-between min-h-[108px] group">
-                                     <div className="flex items-center justify-between gap-2">
-                                        <div className="flex items-center gap-2.5">
-                                           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-cyan-500/20 group-hover:scale-105 transition-transform">
-                                              <ScanLine size={18} />
-                                           </div>
-                                           <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Total Scan Picker</span>
-                                        </div>
-                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-50 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300 border border-cyan-200/60 dark:border-cyan-800/60 font-mono">
-                                           {compComparisonStats.uniqueStaff} Staff
+                                  <div className="p-4 flex flex-col justify-between">
+                                     <div className="flex items-center justify-between gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+                                        <span>Total scan Picker</span>
+                                        <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-mono tabular-nums">
+                                           {compComparisonStats.uniqueStaff} staf
                                         </span>
                                      </div>
-                                     <div className="flex items-baseline gap-1.5 mt-2">
-                                        <div className="text-2xl font-black text-gray-900 dark:text-white font-mono tracking-tight">
-                                           {(compComparisonStats.totalPicker || 0).toLocaleString('id-ID')}
-                                        </div>
-                                        <span className="text-[11px] font-semibold text-gray-400">Scan</span>
+                                     <div className="text-2xl font-medium text-gray-900 dark:text-white font-mono tabular-nums mt-1.5">
+                                        {(compComparisonStats.totalPicker || 0).toLocaleString('id-ID')}
                                      </div>
-                                     <div className="text-[10px] text-gray-500 dark:text-gray-400 flex items-center gap-1.5 font-medium mt-1 truncate">
-                                        <span className="text-cyan-600 dark:text-cyan-400 font-semibold">{(compComparisonStats.pickerCount || 0).toLocaleString('id-ID')} Picker</span>
+                                     <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 mt-1 truncate tabular-nums">
+                                        <span>{(compComparisonStats.pickerCount || 0).toLocaleString('id-ID')} Picker</span>
                                         <span>•</span>
-                                        <span className="text-amber-600 dark:text-amber-400 font-semibold">{(compComparisonStats.ojolCount || 0).toLocaleString('id-ID')} Ojol</span>
+                                        <span>{(compComparisonStats.ojolCount || 0).toLocaleString('id-ID')} Ojol</span>
                                      </div>
                                   </div>
 
                                   {/* Card 2: Total Logistik */}
-                                  <div className="p-4 rounded-2xl bg-white dark:bg-gray-800 border border-indigo-100 dark:border-indigo-900/60 shadow-xs hover:shadow-md transition-all flex flex-col justify-between min-h-[108px] group">
-                                     <div className="flex items-center justify-between gap-2">
-                                        <div className="flex items-center gap-2.5">
-                                           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-500/20 group-hover:scale-105 transition-transform">
-                                              <Truck size={18} />
-                                           </div>
-                                           <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Total Logistik</span>
-                                        </div>
-                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60 font-mono">
-                                           Database
-                                        </span>
+                                  <div className="p-4 flex flex-col justify-between">
+                                     <div className="flex items-center justify-between gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+                                        <span>Total Logistik</span>
+                                        <Truck size={16} className="text-gray-400 shrink-0" />
                                      </div>
-                                     <div className="flex items-baseline gap-1.5 mt-2">
-                                        <div className="text-2xl font-black text-gray-900 dark:text-white font-mono tracking-tight">
-                                           {(compComparisonStats.totalLogistik || 0).toLocaleString('id-ID')}
-                                        </div>
-                                        <span className="text-[11px] font-semibold text-gray-400">Resi</span>
+                                     <div className="text-2xl font-medium text-gray-900 dark:text-white font-mono tabular-nums mt-1.5">
+                                        {(compComparisonStats.totalLogistik || 0).toLocaleString('id-ID')}
                                      </div>
-                                     <div className="text-[10px] text-gray-500 dark:text-gray-400 flex items-center gap-1.5 font-medium mt-1 truncate">
-                                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{(compComparisonStats.matchTodayCount || 0).toLocaleString('id-ID')} Hari Ini</span>
+                                     <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 mt-1 truncate tabular-nums">
+                                        <span className="text-emerald-600 dark:text-emerald-400">{(compComparisonStats.matchTodayCount || 0).toLocaleString('id-ID')} hari ini</span>
                                         <span>•</span>
-                                        <span className="text-amber-600 dark:text-amber-400 font-semibold">{(compComparisonStats.matchPrevCount || 0).toLocaleString('id-ID')} Beda Hari</span>
+                                        <span className="text-amber-600 dark:text-amber-400">{(compComparisonStats.matchPrevCount || 0).toLocaleString('id-ID')} beda hari</span>
                                      </div>
                                   </div>
 
-                                  {/* Card 3: Total Match */}
-                                  <div className="p-4 rounded-2xl bg-white dark:bg-gray-800 border border-emerald-100 dark:border-emerald-900/60 shadow-xs hover:shadow-md transition-all flex flex-col justify-between min-h-[108px] group">
-                                     <div className="flex items-center justify-between gap-2">
-                                        <div className="flex items-center gap-2.5">
-                                           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/20 group-hover:scale-105 transition-transform">
-                                              <CheckCircle2 size={18} />
-                                           </div>
-                                           <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Total Match</span>
-                                        </div>
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-mono">
+                                  {/* Card 3: Total Cocok */}
+                                  <div className="p-4 flex flex-col justify-between">
+                                     <div className="flex items-center justify-between gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+                                        <span>Total cocok</span>
+                                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-mono tabular-nums">
                                            {compComparisonStats.matchPercentage}
                                         </span>
                                      </div>
-                                     <div className="flex items-baseline gap-1.5 mt-2">
-                                        <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight">
-                                           {(compComparisonStats.totalMatchLogistik || 0).toLocaleString('id-ID')}
-                                        </div>
-                                        <span className="text-[11px] font-semibold text-emerald-600/70 dark:text-emerald-400/70">Cocok</span>
+                                     <div className="text-2xl font-medium text-emerald-600 dark:text-emerald-400 font-mono tabular-nums mt-1.5">
+                                        {(compComparisonStats.totalMatchLogistik || 0).toLocaleString('id-ID')}
                                      </div>
-                                     <div className="text-[10px] text-gray-500 dark:text-gray-400 flex items-center gap-1.5 font-medium mt-1 truncate">
-                                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{(compComparisonStats.matchTodayCount || 0).toLocaleString('id-ID')} Hari Ini</span>
+                                     <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 mt-1 truncate tabular-nums">
+                                        <span>{(compComparisonStats.matchTodayCount || 0).toLocaleString('id-ID')} hari ini</span>
                                         <span>•</span>
-                                        <span className="text-amber-600 dark:text-amber-400 font-semibold">{(compComparisonStats.matchPrevCount || 0).toLocaleString('id-ID')} Beda Hari</span>
+                                        <span>{(compComparisonStats.matchPrevCount || 0).toLocaleString('id-ID')} beda hari</span>
                                      </div>
                                   </div>
 
                                   {/* Card 4: Selisih & Perlu Dicari */}
-                                  <div className="p-4 rounded-2xl bg-white dark:bg-gray-800 border border-amber-200/80 dark:border-amber-900/60 shadow-xs hover:shadow-md transition-all flex flex-col justify-between min-h-[108px] group">
-                                     <div className="flex items-center justify-between gap-2">
-                                        <div className="flex items-center gap-2.5">
-                                           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20 group-hover:scale-105 transition-transform">
-                                              <AlertTriangle size={18} />
-                                           </div>
-                                           <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Selisih & Dicari</span>
-                                        </div>
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-800 font-mono">
-                                           {((compComparisonStats.totalPicker || 0) - (compComparisonStats.totalLogistik || 0)) >= 0 ? `+${((compComparisonStats.totalPicker || 0) - (compComparisonStats.totalLogistik || 0)).toLocaleString('id-ID')}` : ((compComparisonStats.totalPicker || 0) - (compComparisonStats.totalLogistik || 0)).toLocaleString('id-ID')} Selisih
+                                  <div className="p-4 flex flex-col justify-between">
+                                     <div className="flex items-center justify-between gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+                                        <span>Perlu dicari</span>
+                                        <span className="px-2 py-0.5 rounded-md bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800 font-mono tabular-nums">
+                                           {((compComparisonStats.totalPicker || 0) - (compComparisonStats.totalLogistik || 0)) >= 0 ? `+${((compComparisonStats.totalPicker || 0) - (compComparisonStats.totalLogistik || 0)).toLocaleString('id-ID')}` : ((compComparisonStats.totalPicker || 0) - (compComparisonStats.totalLogistik || 0)).toLocaleString('id-ID')} selisih
                                         </span>
                                      </div>
-                                     <div className="flex items-baseline gap-2 mt-2">
-                                        <div className="text-2xl font-black text-amber-600 dark:text-amber-400 font-mono tracking-tight flex items-center gap-1">
-                                           <Search size={16} className="text-amber-500" />
-                                           {((compComparisonStats.pendingLt3PickerCount || 0) + (compComparisonStats.pickerUnmatchCount || 0)).toLocaleString('id-ID')}
-                                        </div>
-                                        <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">Fisik Perlu Dicari</span>
+                                     <div className="text-2xl font-medium text-amber-600 dark:text-amber-400 font-mono tabular-nums mt-1.5">
+                                        {((compComparisonStats.pendingLt3PickerCount || 0) + (compComparisonStats.pickerUnmatchCount || 0)).toLocaleString('id-ID')}
                                      </div>
-                                     <div className="text-[10px] text-gray-500 dark:text-gray-400 flex items-center gap-1.5 font-medium mt-1 truncate">
-                                        <span className="text-orange-600 dark:text-orange-400 font-bold">{compComparisonStats.pendingLt3PickerCount || 0} Pending LT3</span>
+                                     <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 mt-1 truncate tabular-nums">
+                                        <span>{compComparisonStats.pendingLt3PickerCount || 0} pending LT3</span>
                                         <span>•</span>
-                                        <span className="text-rose-600 dark:text-rose-400 font-bold">{compComparisonStats.pickerUnmatchCount || 0} Belum Logistik</span>
+                                        <span>{compComparisonStats.pickerUnmatchCount || 0} belum Logistik</span>
                                      </div>
                                   </div>
                                </div>
 
                                {/* GLOBAL ACTION BAR: DATE PICKER & REFRESH */}
-                               <div className="bg-white dark:bg-gray-800 p-3 sm:p-4 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
-                                  <div className="flex items-center gap-3 flex-wrap">
-                                     <div className="relative h-10 w-48 sm:w-56">
-                                       <div className="relative w-full h-full group">
-                                          <div className="absolute inset-0 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-3 flex items-center justify-between transition-all group-hover:border-cyan-500 shadow-2xs pointer-events-none">
-                                             <div className="flex items-center gap-2 overflow-hidden">
-                                                <div className="w-6 h-6 rounded-lg bg-cyan-50 dark:bg-cyan-950 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
-                                                   <CalendarIcon size={13} />
-                                                </div>
-                                                <div className="flex flex-col text-left">
-                                                   <span className="text-[9px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-500 leading-none">Tanggal Data</span>
-                                                   <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate mt-0.5">
-                                                      {filterDate || 'Pilih Tanggal'}
-                                                   </span>
-                                                </div>
-                                             </div>
-                                             <ChevronDown size={14} className="text-gray-400 group-hover:text-cyan-500 shrink-0 transition-colors" />
-                                          </div>
-                                          <input
-                                             id="logistik-dual-comp-date-filter"
-                                             type="date"
-                                             value={filterDate}
-                                             onChange={(e) => {
-                                                setFilterDate(e.target.value);
-                                                resetDualComparisonFilters();
-                                             }}
-                                             onClick={(e) => {
-                                                try {
-                                                   if (typeof (e.currentTarget as any).showPicker === 'function') {
-                                                      (e.currentTarget as any).showPicker();
-                                                   }
-                                                } catch (err) {}
-                                             }}
-                                             className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
-                                          />
-                                       </div>
-                                    </div>
+                               <div className="bg-white dark:bg-gray-800 p-3 sm:px-4 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                                  <div className="flex items-center gap-2.5 flex-wrap">
+                                     <div className="relative h-9 w-48 sm:w-52">
+                                        <div className="relative w-full h-full group">
+                                           <div className="absolute inset-0 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-3 flex items-center justify-between transition-colors duration-150 group-hover:border-gray-300 dark:group-hover:border-gray-600 pointer-events-none">
+                                              <div className="flex items-center gap-2 overflow-hidden">
+                                                 <CalendarIcon size={14} className="text-gray-400 shrink-0" />
+                                                 <span className="text-xs font-medium text-gray-900 dark:text-gray-100 truncate tabular-nums">
+                                                    {filterDate || 'Pilih tanggal'}
+                                                 </span>
+                                              </div>
+                                              <ChevronDown size={14} className="text-gray-400 shrink-0" />
+                                           </div>
+                                           <input
+                                              id="logistik-dual-comp-date-filter"
+                                              type="date"
+                                              value={filterDate}
+                                              onChange={(e) => {
+                                                 setFilterDate(e.target.value);
+                                                 resetDualComparisonFilters();
+                                              }}
+                                              onClick={(e) => {
+                                                 try {
+                                                    if (typeof (e.currentTarget as any).showPicker === 'function') {
+                                                       (e.currentTarget as any).showPicker();
+                                                    }
+                                                 } catch (err) {}
+                                              }}
+                                              className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
+                                           />
+                                        </div>
+                                     </div>
 
                                      <button
                                         onClick={() => {
@@ -19058,10 +19040,10 @@ if (filterPackingShift !== 'ALL') {
                                            loadDualComparisonData();
                                         }}
                                         disabled={isLoadingDualComparison}
-                                        className="px-3.5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-750 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
+                                        className="h-9 px-3 rounded-lg bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 cursor-pointer disabled:opacity-50"
                                      >
                                         <RefreshCw size={14} className={isLoadingDualComparison ? 'animate-spin' : ''} />
-                                        <span>Refresh Kedua Data (Default)</span>
+                                        <span>Muat ulang &amp; reset</span>
                                      </button>
                                   </div>
 
@@ -19072,25 +19054,25 @@ if (filterPackingShift !== 'ALL') {
                                            onClick={async () => {
                                               const textToCopy = filteredPickerComparisonList.map(item => item.barcode).join('\n');
                                               const ok = await copyToClipboard(textToCopy);
-                                              if (ok) setSuccessToast(`⚡ DevMode: ${filteredPickerComparisonList.length} Barcode Picker/Ojol disalin ke Clipboard!`);
+                                              if (ok) setSuccessToast(`${filteredPickerComparisonList.length} barcode Picker/Ojol disalin.`);
                                            }}
-                                           className="h-10 px-3.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
-                                           title="Salin Seluruh Kolom Barcode / Resi Picker & Ojol"
+                                           className="h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 cursor-pointer tabular-nums"
+                                           title="Salin seluruh barcode Picker dan Ojol"
                                         >
                                            <Copy size={14} />
-                                           <span>Salin Barcode Picker & Ojol ({filteredPickerComparisonList.length})</span>
+                                           <span>Salin Picker &amp; Ojol ({filteredPickerComparisonList.length})</span>
                                         </button>
                                         <button
                                            onClick={async () => {
                                               const textToCopy = filteredLogistikComparisonList.map(item => item.barcode).join('\n');
                                               const ok = await copyToClipboard(textToCopy);
-                                              if (ok) setSuccessToast(`⚡ DevMode: ${filteredLogistikComparisonList.length} Barcode Logistik disalin ke Clipboard!`);
+                                              if (ok) setSuccessToast(`${filteredLogistikComparisonList.length} barcode Logistik disalin.`);
                                            }}
-                                           className="h-10 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
-                                           title="Salin Seluruh Kolom Barcode / Resi Logistik"
+                                           className="h-9 px-3 rounded-lg bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 cursor-pointer tabular-nums"
+                                           title="Salin seluruh barcode Logistik"
                                         >
-                                           <Copy size={14} />
-                                           <span>Salin Barcode Logistik ({filteredLogistikComparisonList.length})</span>
+                                           <Copy size={14} className="text-gray-400" />
+                                           <span>Salin Logistik ({filteredLogistikComparisonList.length})</span>
                                         </button>
                                      </div>
                                   )}
@@ -19101,113 +19083,107 @@ if (filterPackingShift !== 'ALL') {
                                   {/* ========================================================================= */}
                                   {/* KOLOM KIRI: DATA PICKER & OJOL                                            */}
                                   {/* ========================================================================= */}
-                                  <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs flex flex-col overflow-hidden">
+                                  <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden">
                                      {/* Header Kolom Kiri */}
-                                     <div className="p-3.5 bg-gradient-to-r from-cyan-50 to-blue-50/40 dark:from-cyan-950/40 dark:to-blue-950/20 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2.5">
-                                        <div className="flex items-center gap-2.5">
-                                           <div className="w-8 h-8 rounded-xl bg-cyan-600 text-white flex items-center justify-center font-bold shadow-sm shadow-cyan-600/30">
-                                              <ScanLine size={16} />
+                                     <div className="p-4 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                           <div className="flex items-center gap-2">
+                                              <h3 className="text-sm font-medium text-gray-900 dark:text-white">Data Picker &amp; Ojol</h3>
+                                              <span className="px-2 py-0.5 rounded-md text-xs font-mono tabular-nums bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
+                                                 {(compComparisonStats.totalPicker || 0).toLocaleString('id-ID')} resi
+                                              </span>
                                            </div>
-                                           <div>
-                                              <div className="flex items-center gap-2">
-                                                 <h3 className="text-sm font-bold text-gray-900 dark:text-white">Data Picker & Ojol</h3>
-                                                 <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-cyan-100 dark:bg-cyan-900 text-cyan-800 dark:text-cyan-200 font-mono">
-                                                    {(compComparisonStats.totalPicker || 0).toLocaleString('id-ID')} Resi
-                                                 </span>
-                                              </div>
-                                               <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1.5 flex-wrap font-medium">
-                                                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Match: {(compComparisonStats.matchCount || 0).toLocaleString('id-ID')}</span>
-                                                  <span>•</span>
-                                                  <span className="text-orange-600 dark:text-orange-400 font-semibold">Pending LT3: {(compComparisonStats.pendingLt3PickerCount || 0).toLocaleString('id-ID')}</span>
-                                                  <span>•</span>
-                                                  <span className="text-rose-600 dark:text-rose-400 font-semibold">Cancel: {(compComparisonStats.cancelPickerCount || 0).toLocaleString('id-ID')}</span>
-                                                  <span>•</span>
-                                                  <span className="text-rose-600 dark:text-rose-400 font-semibold">Belum Logistik: {(compComparisonStats.pickerUnmatchCount || 0).toLocaleString('id-ID')}</span>
-                                               </div>
-                                            </div>
-                                         </div>
+                                           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1.5 flex-wrap tabular-nums">
+                                              <span className="text-emerald-600 dark:text-emerald-400 font-medium">Cocok: {(compComparisonStats.matchCount || 0).toLocaleString('id-ID')}</span>
+                                              <span>•</span>
+                                              <span className="text-amber-600 dark:text-amber-400 font-medium">Pending LT3: {(compComparisonStats.pendingLt3PickerCount || 0).toLocaleString('id-ID')}</span>
+                                              <span>•</span>
+                                              <span className="text-red-600 dark:text-red-400 font-medium">Batal: {(compComparisonStats.cancelPickerCount || 0).toLocaleString('id-ID')}</span>
+                                              <span>•</span>
+                                              <span className="text-red-600 dark:text-red-400 font-medium">Belum Logistik: {(compComparisonStats.pickerUnmatchCount || 0).toLocaleString('id-ID')}</span>
+                                           </div>
+                                        </div>
 
-                                         {/* Filter Status Match & Copy Button */}
-                                         <div className="flex items-center gap-2 flex-wrap">
-                                            {canCopyComparison && (
-                                               <button
-                                                  onClick={async () => {
-                                                     const textToCopy = filteredPickerComparisonList.map(item => item.barcode).join('\n');
-                                                     const ok = await copyToClipboard(textToCopy);
-                                                     if (ok) setSuccessToast(`⚡ DevMode: ${filteredPickerComparisonList.length} Barcode Picker/Ojol disalin!`);
-                                                  }}
-                                                  className="px-2.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs transition-all active:scale-95 cursor-pointer"
-                                                  title="Salin Kolom Barcode / Resi Picker & Ojol"
-                                               >
-                                                  <Copy size={12} />
-                                                  <span>Salin Barcode Picker & Ojol ({filteredPickerComparisonList.length})</span>
-                                               </button>
-                                            )}
-                                            <div className="flex items-center bg-white dark:bg-gray-850 p-1 rounded-xl border border-gray-200 dark:border-gray-700 text-xs flex-wrap gap-1">
-                                               <button
-                                                  onClick={() => { setPickerLogistikMatchFilter('ALL'); setPickerLogistikPage(1); }}
-                                                  className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer ${
-                                                     pickerLogistikMatchFilter === 'ALL'
-                                                        ? 'bg-cyan-600 text-white shadow-xs'
-                                                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-                                                  }`}
-                                               >
-                                                  Semua ({(compComparisonStats.totalPicker || 0).toLocaleString('id-ID')})
-                                               </button>
-                                               <button
-                                                  onClick={() => { setPickerLogistikMatchFilter('MATCH'); setPickerLogistikPage(1); }}
-                                                  className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer ${
-                                                     pickerLogistikMatchFilter === 'MATCH'
-                                                        ? 'bg-emerald-600 text-white shadow-xs'
-                                                        : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
-                                                  }`}
-                                               >
-                                                  ✅ Match ({(compComparisonStats.matchCount || 0).toLocaleString('id-ID')})
-                                               </button>
-                                               <button
-                                                  onClick={() => { setPickerLogistikMatchFilter('PENDING_LT3'); setPickerLogistikPage(1); }}
-                                                  className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer ${
-                                                     pickerLogistikMatchFilter === 'PENDING_LT3'
-                                                        ? 'bg-orange-600 text-white shadow-xs'
-                                                        : 'text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/40'
-                                                  }`}
-                                                  title="Resi tertahan di Pending Scans (LT3)"
-                                               >
-                                                  ⏳ Pending LT3 ({(compComparisonStats.pendingLt3PickerCount || 0).toLocaleString('id-ID')})
-                                               </button>
-                                               <button
-                                                  onClick={() => { setPickerLogistikMatchFilter('CANCEL'); setPickerLogistikPage(1); }}
-                                                  className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer ${
-                                                     pickerLogistikMatchFilter === 'CANCEL'
-                                                        ? 'bg-rose-600 text-white shadow-xs'
-                                                        : 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
-                                                  }`}
-                                                  title="Resi berstatus Cancel"
-                                               >
-                                                  🚫 Cancel ({(compComparisonStats.cancelPickerCount || 0).toLocaleString('id-ID')})
-                                               </button>
-                                               <button
-                                                  onClick={() => { setPickerLogistikMatchFilter('UNMATCH'); setPickerLogistikPage(1); }}
-                                                  className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer ${
-                                                     pickerLogistikMatchFilter === 'UNMATCH'
-                                                        ? 'bg-rose-700 text-white shadow-xs'
-                                                        : 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
-                                                  }`}
-                                                  title="Resi yang murni belum sampai ke Logistik (di luar pending & cancel)"
-                                               >
-                                                  ❌ Belum Logistik ({(compComparisonStats.pickerUnmatchCount || 0).toLocaleString('id-ID')})
-                                               </button>
-                                            </div>
-                                         </div>
-
-                                      </div>
+                                        {/* Filter Status Match & Copy Button */}
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                           {canCopyComparison && (
+                                              <button
+                                                 onClick={async () => {
+                                                    const textToCopy = filteredPickerComparisonList.map(item => item.barcode).join('\n');
+                                                    const ok = await copyToClipboard(textToCopy);
+                                                    if (ok) setSuccessToast(`${filteredPickerComparisonList.length} barcode Picker/Ojol disalin.`);
+                                                 }}
+                                                 className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center gap-1 transition-colors duration-150 cursor-pointer tabular-nums"
+                                                 title="Salin barcode Picker & Ojol"
+                                              >
+                                                 <Copy size={13} />
+                                                 <span>Salin ({filteredPickerComparisonList.length})</span>
+                                              </button>
+                                           )}
+                                           <div className="flex items-center bg-gray-100 dark:bg-gray-900 p-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs flex-wrap gap-1">
+                                              <button
+                                                 onClick={() => { setPickerLogistikMatchFilter('ALL'); setPickerLogistikPage(1); }}
+                                                 className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
+                                                    pickerLogistikMatchFilter === 'ALL'
+                                                       ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
+                                                       : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                                                 }`}
+                                              >
+                                                 Semua ({(compComparisonStats.totalPicker || 0).toLocaleString('id-ID')})
+                                              </button>
+                                              <button
+                                                 onClick={() => { setPickerLogistikMatchFilter('MATCH'); setPickerLogistikPage(1); }}
+                                                 className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
+                                                    pickerLogistikMatchFilter === 'MATCH'
+                                                       ? 'bg-emerald-600 text-white'
+                                                       : 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                                                 }`}
+                                              >
+                                                 Cocok ({(compComparisonStats.matchCount || 0).toLocaleString('id-ID')})
+                                              </button>
+                                              <button
+                                                 onClick={() => { setPickerLogistikMatchFilter('PENDING_LT3'); setPickerLogistikPage(1); }}
+                                                 className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
+                                                    pickerLogistikMatchFilter === 'PENDING_LT3'
+                                                       ? 'bg-amber-600 text-white'
+                                                       : 'text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                                                 }`}
+                                                 title="Resi tertahan di Pending Scans (LT3)"
+                                              >
+                                                 Pending LT3 ({(compComparisonStats.pendingLt3PickerCount || 0).toLocaleString('id-ID')})
+                                              </button>
+                                              <button
+                                                 onClick={() => { setPickerLogistikMatchFilter('CANCEL'); setPickerLogistikPage(1); }}
+                                                 className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
+                                                    pickerLogistikMatchFilter === 'CANCEL'
+                                                       ? 'bg-red-600 text-white'
+                                                       : 'text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40'
+                                                 }`}
+                                                 title="Resi berstatus batal"
+                                              >
+                                                 Batal ({(compComparisonStats.cancelPickerCount || 0).toLocaleString('id-ID')})
+                                              </button>
+                                              <button
+                                                 onClick={() => { setPickerLogistikMatchFilter('UNMATCH'); setPickerLogistikPage(1); }}
+                                                 className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
+                                                    pickerLogistikMatchFilter === 'UNMATCH'
+                                                       ? 'bg-red-700 text-white'
+                                                       : 'text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40'
+                                                 }`}
+                                                 title="Resi yang belum sampai ke Logistik (di luar pending & batal)"
+                                              >
+                                                 Belum Logistik ({(compComparisonStats.pickerUnmatchCount || 0).toLocaleString('id-ID')})
+                                              </button>
+                                           </div>
+                                        </div>
+                                     </div>
                                      {/* Toolbar Filter Kolom Picker & Ojol */}
-                                     <div className="p-2.5 bg-gray-50/70 dark:bg-gray-850/50 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center gap-2">
-                                        <div className="flex-1 min-w-[140px] relative h-8">
-                                           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" size={13} />
+                                     <div className="p-3 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center gap-2">
+                                        <div className="flex-1 min-w-[140px] relative h-9">
+                                           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
                                            <input
                                               type="text"
-                                              placeholder="Cari barcode / staff / ojol..."
+                                              placeholder="Cari barcode / staf / ojol..."
                                               value={pickerLogistikSearch}
                                               onChange={(e) => {
                                                  const val = e.target.value;
@@ -19221,14 +19197,14 @@ if (filterPackingShift !== 'ALL') {
                                                     setShowFakeReportMenu(true);
                                                     localStorage.setItem('showSecretMenu', 'true');
                                                     localStorage.setItem('isDevModeNew', 'true');
-                                                    setSuccessToast("⚡ Dev Mode Rahasia Activated!");
+                                                    setSuccessToast("Dev Mode aktif!");
                                                  }
                                               }}
-                                              className="w-full pl-7 pr-6 h-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-semibold text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:border-cyan-500"
+                                              className="w-full pl-8 pr-7 h-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:border-blue-500"
                                            />
                                            {pickerLogistikSearch && (
-                                              <button onClick={() => setPickerLogistikSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                                                 <X size={11} />
+                                              <button onClick={() => setPickerLogistikSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer">
+                                                 <X size={13} />
                                               </button>
                                            )}
                                         </div>
@@ -19237,9 +19213,9 @@ if (filterPackingShift !== 'ALL') {
                                         <select
                                            value={pickerLogistikStaffFilter}
                                            onChange={(e) => { setPickerLogistikStaffFilter(e.target.value); setPickerLogistikPage(1); }}
-                                           className="h-8 px-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-200 focus:outline-none focus:border-cyan-500"
+                                           className="h-9 px-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500 cursor-pointer"
                                         >
-                                           <option value="ALL">Semua Staff ({logistikPickerStaffList.length})</option>
+                                           <option value="ALL">Semua staf ({logistikPickerStaffList.length})</option>
                                            {logistikPickerStaffList.map(st => (
                                               <option key={st} value={st}>{st}</option>
                                            ))}
@@ -19249,13 +19225,13 @@ if (filterPackingShift !== 'ALL') {
                                         <select
                                            value={pickerLogistikTypeFilter}
                                            onChange={(e) => { setPickerLogistikTypeFilter(e.target.value as any); setPickerLogistikPage(1); }}
-                                           className="h-8 px-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-200 focus:outline-none focus:border-cyan-500"
+                                           className="h-9 px-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500 cursor-pointer"
                                         >
-                                           <option value="ALL">Semua Role & Tipe</option>
-                                           <option value="PICKER">📦 Hanya Picker ({compComparisonStats.pickerCount})</option>
-                                           <option value="OJOL">🛵 Hanya Ojol ({compComparisonStats.ojolCount})</option>
-                                           <option value="PACKING_LIST">📄 Packing List ({compComparisonStats.packingListCount})</option>
-                                           <option value="MANUAL">🏷️ Manual Satuan ({compComparisonStats.satuanCount})</option>
+                                           <option value="ALL">Semua role &amp; tipe</option>
+                                           <option value="PICKER">Hanya Picker ({compComparisonStats.pickerCount})</option>
+                                           <option value="OJOL">Hanya Ojol ({compComparisonStats.ojolCount})</option>
+                                           <option value="PACKING_LIST">Packing list ({compComparisonStats.packingListCount})</option>
+                                           <option value="MANUAL">Manual satuan ({compComparisonStats.satuanCount})</option>
                                         </select>
 
                                         <button
@@ -19264,21 +19240,21 @@ if (filterPackingShift !== 'ALL') {
                                               loadDualComparisonData();
                                            }}
                                            disabled={isLoadingDualComparison}
-                                           className="px-2.5 py-1.5 rounded-lg bg-cyan-50 dark:bg-cyan-950 text-cyan-600 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-800 text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                                           title="Refresh & Reset Filter"
+                                           className="h-9 px-2.5 rounded-lg bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 text-xs font-medium flex items-center gap-1 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                                           title="Muat ulang & reset filter"
                                         >
-                                           <RefreshCw size={12} className={isLoadingDualComparison ? 'animate-spin' : ''} />
+                                           <RefreshCw size={14} className={isLoadingDualComparison ? 'animate-spin' : ''} />
                                         </button>
                                      </div>
 
                                      {/* Tabel Data Kolom Kiri (Picker & Ojol) */}
                                      <div className="flex-1 overflow-x-auto overflow-y-auto min-h-[300px] max-h-[500px]">
                                         <table className="w-full text-left whitespace-nowrap text-xs">
-                                           <thead className="bg-gray-50/90 dark:bg-gray-850/90 backdrop-blur sticky top-0 z-10 border-b border-gray-200 dark:border-gray-700">
+                                           <thead className="bg-gray-50 dark:bg-gray-900 sticky top-0 z-10 border-b border-gray-200 dark:border-gray-700">
                                               <tr>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400 w-10 text-center">#</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">Waktu</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400 w-10 text-center">No.</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">Waktu</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">
                                                     <div className="flex items-center gap-2">
                                                        <span>Barcode / Resi</span>
                                                        {canCopyComparison && filteredPickerComparisonList.length > 0 && (
@@ -19286,143 +19262,139 @@ if (filterPackingShift !== 'ALL') {
                                                              onClick={async () => {
                                                                 const textToCopy = filteredPickerComparisonList.map(item => item.barcode).join('\n');
                                                                 const ok = await copyToClipboard(textToCopy);
-                                                                if (ok) setSuccessToast(`⚡ DevMode: ${filteredPickerComparisonList.length} Barcode Picker/Ojol disalin!`);
+                                                                if (ok) setSuccessToast(`${filteredPickerComparisonList.length} barcode Picker/Ojol disalin.`);
                                                              }}
-                                                             className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-[10px] font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
-                                                             title="Salin Seluruh Barcode Picker & Ojol (Sesuai Filter)"
+                                                             className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition-colors duration-150 cursor-pointer tabular-nums"
+                                                             title="Salin seluruh barcode Picker & Ojol (sesuai filter)"
                                                           >
-                                                             <Copy size={10} />
+                                                             <Copy size={11} />
                                                              <span>Salin ({filteredPickerComparisonList.length})</span>
                                                           </button>
                                                        )}
                                                     </div>
                                                  </th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">Role & Staff</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">Leader</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400 text-center">Status Logistik</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">Role &amp; Staf</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">Leader</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400 text-center">Status Logistik</th>
                                               </tr>
                                            </thead>
-                                           <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                                           <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                                               {isLoadingDualComparison ? (
                                                  <tr>
-                                                    <td colSpan={6} className="py-12 text-center text-gray-400">
-                                                       <Loader2 size={24} className="animate-spin mx-auto text-cyan-600 mb-2" />
-                                                       <span>Memuat seluruh data Picker & Ojol...</span>
+                                                    <td colSpan={6} className="py-12 text-center text-gray-500 dark:text-gray-400">
+                                                       <Loader2 size={24} className="animate-spin mx-auto text-blue-600 mb-2" />
+                                                       <span>Memuat data Picker &amp; Ojol...</span>
                                                     </td>
                                                  </tr>
                                               ) : paginatedPickerComparisonList.length === 0 ? (
                                                  <tr>
-                                                    <td colSpan={6} className="py-12 text-center text-gray-400 text-xs">
-                                                       Tidak ada data Picker/Ojol yang sesuai dengan filter.
+                                                    <td colSpan={6} className="py-12 text-center text-gray-500 dark:text-gray-400 text-xs">
+                                                       Tidak ada data Picker/Ojol yang cocok dengan filter.
                                                     </td>
                                                  </tr>
                                               ) : (
                                                  paginatedPickerComparisonList.map((item, idx) => (
                                                      <tr
                                                         key={item.id || idx}
-                                                        className={`transition-colors ${
+                                                        className={`transition-colors duration-150 ${
                                                            item.is_cancelled
-                                                              ? 'bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100/70 border-l-4 border-l-rose-500'
+                                                              ? 'bg-red-50/60 dark:bg-red-950/30 hover:bg-red-50 border-l-2 border-l-red-500'
                                                               : item.is_matched_logistik
-                                                              ? 'hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20'
+                                                              ? 'hover:bg-gray-50 dark:hover:bg-gray-800/60'
                                                               : item.is_pending_lt3
-                                                              ? 'bg-orange-50/40 dark:bg-orange-950/20 hover:bg-orange-50/70 border-l-4 border-l-orange-500'
-                                                              : 'bg-rose-50/20 dark:bg-rose-950/10 hover:bg-rose-50/50'
+                                                              ? 'bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-50/70 border-l-2 border-l-amber-500'
+                                                              : 'hover:bg-gray-50 dark:hover:bg-gray-800/60'
                                                         }`}
                                                      >
-                                                        <td className="px-3 py-2 text-center font-mono text-gray-400 font-bold">
+                                                        <td className="px-3 py-2.5 text-center font-mono tabular-nums text-gray-500 dark:text-gray-400">
                                                            {(pickerLogistikPage - 1) * pickerLogistikRowsPerPage + idx + 1}
                                                         </td>
-                                                        <td className="px-3 py-2 text-gray-500 dark:text-gray-400 font-mono text-[11px]">
+                                                        <td className="px-3 py-2.5 text-gray-500 dark:text-gray-400 font-mono tabular-nums text-xs">
                                                            {new Date(item.timestamp).toLocaleTimeString('id-ID')}
                                                         </td>
-                                                        <td 
-                                                            className={`px-3 py-2 font-mono font-bold text-gray-900 dark:text-gray-100 ${canCopyComparison ? 'select-text cursor-text' : 'select-none cursor-default'}`}
+                                                        <td
+                                                            className={`px-3 py-2.5 font-mono font-medium text-gray-900 dark:text-gray-100 ${canCopyComparison ? 'select-text cursor-text' : 'select-none cursor-default'}`}
                                                             onContextMenu={(e) => { if (!canCopyComparison) e.preventDefault(); }}
                                                             onCopy={(e) => { if (!canCopyComparison) e.preventDefault(); }}
                                                             onMouseDown={(e) => { if (!canCopyComparison && e.detail > 1) e.preventDefault(); }}
                                                          >
                                                             <div className="flex items-center gap-1.5 flex-wrap">
-                                                              <span 
-                                                                 className={canCopyComparison ? "inline-block select-text" : "select-none pointer-events-none inline-block"} 
+                                                              <span
+                                                                 className={canCopyComparison ? "inline-block select-text" : "select-none pointer-events-none inline-block"}
                                                                  style={canCopyComparison ? {} : { userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}
                                                               >
                                                                  {item.barcode}
                                                               </span>
                                                               {item.is_cancelled && (
-                                                                 <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-rose-600 text-white shadow-xs">
-                                                                    CANCEL
+                                                                 <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-red-600 text-white">
+                                                                    Batal
                                                                  </span>
                                                               )}
                                                               {item.is_pending_lt3 && !item.is_cancelled && (
-                                                                 <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-orange-500 text-white shadow-xs">
-                                                                    PENDING LT3
+                                                                 <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-amber-600 text-white">
+                                                                    Pending LT3
                                                                  </span>
                                                               )}
                                                               {canCopyComparison && (
                                                                  <button
                                                                     onClick={async () => {
                                                                        const ok = await copyToClipboard(item.barcode);
-                                                                       if (ok) setSuccessToast(`Barcode ${item.barcode} disalin!`);
+                                                                       if (ok) setSuccessToast(`Barcode ${item.barcode} disalin.`);
                                                                     }}
-                                                                    className="p-1 rounded hover:bg-cyan-100 dark:hover:bg-cyan-900/60 text-cyan-600 dark:text-cyan-400 transition-colors cursor-pointer"
-                                                                    title="Salin Barcode Ini"
+                                                                    className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 hover:text-blue-600 transition-colors duration-150 cursor-pointer"
+                                                                    title="Salin barcode ini"
                                                                  >
-                                                                    <Copy size={11} />
+                                                                    <Copy size={13} />
                                                                  </button>
                                                               )}
                                                             </div>
                                                          </td>
-                                                        <td className="px-3 py-2 font-medium text-gray-800 dark:text-gray-200">
+                                                        <td className="px-3 py-2.5 font-medium text-gray-800 dark:text-gray-200">
                                                            <div className="flex items-center gap-1.5 flex-wrap">
-                                                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
-                                                                 item.role_category === 'OJOL'
-                                                                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800'
-                                                                    : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800'
-                                                              }`}>
-                                                                 {item.role_category === 'OJOL' ? '🛵 OJOL' : '📦 PICKER'}
+                                                              <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
+                                                                 {item.role_category === 'OJOL' ? 'OJOL' : 'PICKER'}
                                                               </span>
-                                                              <span className="font-semibold text-xs">{item.employee_name || '-'}</span>
+                                                              <span className="text-xs font-medium">{item.employee_name || '-'}</span>
                                                               {item.is_cancelled && (
-                                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
-                                                                    <AlertTriangle size={10} /> DATA CANCEL
+                                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800">
+                                                                    Batal
                                                                  </span>
                                                               )}
                                                               {item.is_pending_lt3 && !item.is_cancelled && (
-                                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300 border border-orange-300 dark:border-orange-800">
-                                                                    <Clock size={10} /> PENDING LT3
+                                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                                                    Pending LT3
                                                                  </span>
                                                               )}
                                                            </div>
                                                         </td>
-                                                        <td className="px-3 py-2 text-[11px] text-gray-500 font-mono">
+                                                        <td className="px-3 py-2.5 text-xs text-gray-500 dark:text-gray-400 font-mono">
                                                            {item.leader_profile || '-'}
                                                         </td>
-                                                        <td className="px-3 py-2 text-center">
+                                                        <td className="px-3 py-2.5 text-center">
                                                            {item.is_cancelled ? (
-                                                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
-                                                                 <Ban size={11} className="text-rose-600 dark:text-rose-400" />
-                                                                 DATA CANCEL
+                                                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800">
+                                                                 <Ban size={12} />
+                                                                 Data batal
                                                               </span>
                                                            ) : item.is_matched_logistik ? (
-                                                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800">
-                                                                 ✅ MATCH
+                                                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                                                 Cocok
                                                               </span>
                                                            ) : item.is_pending_lt3 ? (
                                                               <div className="flex flex-col items-center">
-                                                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300 border border-orange-300 dark:border-orange-800 shadow-2xs">
-                                                                    <Clock size={11} className="text-orange-600 dark:text-orange-400" />
-                                                                    ⏳ PENDING LT3
+                                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                                                    <Clock size={12} />
+                                                                    Pending LT3
                                                                  </span>
                                                                  {item.pending_lt3_staff && (
-                                                                    <span className="text-[10px] text-orange-700 dark:text-orange-400 mt-0.5 font-bold">
+                                                                    <span className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
                                                                        Oleh: {item.pending_lt3_staff}
                                                                     </span>
                                                                  )}
                                                               </div>
                                                            ) : (
-                                                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-300 dark:border-rose-800">
-                                                                 ❌ BELUM LOGISTIK
+                                                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800">
+                                                                 Belum Logistik
                                                               </span>
                                                            )}
                                                         </td>
@@ -19434,13 +19406,13 @@ if (filterPackingShift !== 'ALL') {
                                      </div>
 
                                      {/* Pagination Footer Kolom Picker */}
-                                     <div className="p-2.5 bg-gray-50 dark:bg-gray-850 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs">
-                                        <div className="flex items-center gap-1 text-gray-500">
+                                     <div className="px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs tabular-nums">
+                                        <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
                                            <span>Baris:</span>
                                            <select
                                               value={pickerLogistikRowsPerPage}
                                               onChange={(e) => { setPickerLogistikRowsPerPage(Number(e.target.value)); setPickerLogistikPage(1); }}
-                                              className="px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 font-bold text-[11px]"
+                                              className="px-2 py-0.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 font-medium text-xs text-gray-700 dark:text-gray-200 cursor-pointer"
                                            >
                                               <option value={25}>25</option>
                                               <option value={50}>50</option>
@@ -19448,26 +19420,26 @@ if (filterPackingShift !== 'ALL') {
                                               <option value={200}>200</option>
                                               <option value={10000}>Semua</option>
                                            </select>
-                                           <span className="ml-1 text-[11px]">({filteredPickerComparisonList.length} dari {allPickerMasterList.length})</span>
+                                           <span className="ml-1">({filteredPickerComparisonList.length} dari {allPickerMasterList.length})</span>
                                         </div>
 
                                         <div className="flex items-center gap-1">
                                            <button
                                               onClick={() => setPickerLogistikPage(p => Math.max(1, p - 1))}
                                               disabled={pickerLogistikPage === 1}
-                                              className="px-2 py-1 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-xs font-bold cursor-pointer"
+                                              className="p-1.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-gray-600 dark:text-gray-300 cursor-pointer"
                                            >
-                                              <ChevronLeft size={12} />
+                                              <ChevronLeft size={14} />
                                            </button>
-                                           <span className="px-2 py-0.5 font-bold text-[11px] text-cyan-600 dark:text-cyan-400">
+                                           <span className="px-2 py-0.5 font-medium text-xs text-gray-700 dark:text-gray-200">
                                               {pickerLogistikPage} / {Math.max(1, Math.ceil(filteredPickerComparisonList.length / pickerLogistikRowsPerPage))}
                                            </span>
                                            <button
                                               onClick={() => setPickerLogistikPage(p => p + 1)}
                                               disabled={pickerLogistikPage * pickerLogistikRowsPerPage >= filteredPickerComparisonList.length}
-                                              className="px-2 py-1 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-xs font-bold cursor-pointer"
+                                              className="p-1.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-gray-600 dark:text-gray-300 cursor-pointer"
                                            >
-                                              <ChevronRight size={12} />
+                                              <ChevronRight size={14} />
                                            </button>
                                         </div>
                                      </div>
@@ -19476,135 +19448,130 @@ if (filterPackingShift !== 'ALL') {
                                   {/* ========================================================================= */}
                                   {/* KOLOM KANAN: DATA LOGISTIK                                                */}
                                   {/* ========================================================================= */}
-                                  <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs flex flex-col overflow-hidden">
+                                  <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden">
                                      {/* Header Kolom Kanan */}
-                                     <div className="p-3.5 bg-gradient-to-r from-indigo-50 to-purple-50/40 dark:from-indigo-950/40 dark:to-purple-950/20 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2.5">
-                                        <div className="flex items-center gap-2.5">
-                                           <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-sm shadow-indigo-600/30">
-                                              <Truck size={16} />
+                                     <div className="p-4 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                           <div className="flex items-center gap-2">
+                                              <h3 className="text-sm font-medium text-gray-900 dark:text-white">Data Logistik</h3>
+                                              <span className="px-2 py-0.5 rounded-md text-xs font-mono tabular-nums bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
+                                                 {(compComparisonStats.totalLogistik || 0).toLocaleString('id-ID')} resi
+                                              </span>
                                            </div>
-                                           <div>
-                                              <div className="flex items-center gap-2">
-                                                 <h3 className="text-sm font-bold text-gray-900 dark:text-white">Data Logistik</h3>
-                                                 <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200 font-mono">
-                                                    {(compComparisonStats.totalLogistik || 0).toLocaleString('id-ID')} Resi
-                                                 </span>
-                                              </div>
-                                               <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1.5 flex-wrap font-medium">
-                                                   <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Match Hari Ini: {(compComparisonStats.matchTodayCount || 0).toLocaleString('id-ID')}</span>
-                                                   <span>•</span>
-                                                   <span className="text-amber-600 dark:text-amber-400 font-semibold">Match Beda Hari: {(compComparisonStats.matchPrevCount || 0).toLocaleString('id-ID')}</span>
-                                                   <span>•</span>
-                                                   <span className="text-rose-600 dark:text-rose-400 font-semibold">Cancel: {(compComparisonStats.cancelLogistikCount || 0).toLocaleString('id-ID')}</span>
-                                                   <span>•</span>
-                                                   <span className="text-gray-500 dark:text-gray-400 font-semibold">Belum di-scan: {(compComparisonStats.pureUnmatchLogistik || 0).toLocaleString('id-ID')}</span>
-                                                </div>
-                                             </div>
-                                         </div>
+                                           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1.5 flex-wrap tabular-nums">
+                                              <span className="text-emerald-600 dark:text-emerald-400 font-medium">Cocok hari ini: {(compComparisonStats.matchTodayCount || 0).toLocaleString('id-ID')}</span>
+                                              <span>•</span>
+                                              <span className="text-amber-600 dark:text-amber-400 font-medium">Beda hari: {(compComparisonStats.matchPrevCount || 0).toLocaleString('id-ID')}</span>
+                                              <span>•</span>
+                                              <span className="text-red-600 dark:text-red-400 font-medium">Batal: {(compComparisonStats.cancelLogistikCount || 0).toLocaleString('id-ID')}</span>
+                                              <span>•</span>
+                                              <span className="text-gray-500 dark:text-gray-400 font-medium">Belum scan: {(compComparisonStats.pureUnmatchLogistik || 0).toLocaleString('id-ID')}</span>
+                                           </div>
+                                        </div>
 
-                                         {/* Filter Status Match & Copy Button */}
-                                         <div className="flex items-center gap-2 flex-wrap">
-                                         {canCopyComparison && (
-                                            <button
-                                               onClick={async () => {
-                                                  const textToCopy = filteredLogistikComparisonList.map(item => item.barcode).join('\n');
-                                                  const ok = await copyToClipboard(textToCopy);
-                                                  if (ok) setSuccessToast(`⚡ DevMode: ${filteredLogistikComparisonList.length} Barcode Logistik disalin!`);
-                                               }}
-                                               className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs transition-all active:scale-95 cursor-pointer"
-                                               title="Salin Kolom Barcode / Resi Logistik"
-                                            >
-                                               <Copy size={12} />
-                                               <span>Salin Barcode Logistik ({filteredLogistikComparisonList.length})</span>
-                                            </button>
-                                         )}
-                                         <div className="flex items-center bg-white dark:bg-gray-850 p-1 rounded-xl border border-gray-200 dark:border-gray-700 text-xs flex-wrap gap-1">
-                                             <button
-                                                onClick={() => { setCompLogistikMatchFilter('ALL'); setCompLogistikPage(1); }}
-                                                className={`px-2 py-1 rounded-lg font-bold text-[10px] sm:text-[11px] transition-colors cursor-pointer ${
-                                                   compLogistikMatchFilter === 'ALL'
-                                                      ? 'bg-indigo-600 text-white shadow-xs'
-                                                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-                                                }`}
-                                             >
-                                                Semua ({(compComparisonStats.totalLogistik || 0).toLocaleString('id-ID')})
-                                             </button>
-                                             <button
-                                                onClick={() => { setCompLogistikMatchFilter('MATCH_SAME_DAY'); setCompLogistikPage(1); }}
-                                                className={`px-2 py-1 rounded-lg font-bold text-[10px] sm:text-[11px] transition-colors cursor-pointer ${
-                                                   compLogistikMatchFilter === 'MATCH_SAME_DAY'
-                                                      ? 'bg-emerald-600 text-white shadow-xs'
-                                                      : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
-                                                }`}
-                                                title="Match dengan scan Picker/Ojol hari yang sama"
-                                             >
-                                                🟢 Match Hari Ini ({(compComparisonStats.matchTodayCount || 0).toLocaleString('id-ID')})
-                                             </button>
-                                             <button
-                                                onClick={() => { setCompLogistikMatchFilter('MATCH_PREV_DAY'); setCompLogistikPage(1); }}
-                                                className={`px-2 py-1 rounded-lg font-bold text-[10px] sm:text-[11px] transition-colors cursor-pointer ${
-                                                   compLogistikMatchFilter === 'MATCH_PREV_DAY'
-                                                      ? 'bg-amber-600 text-white shadow-xs'
-                                                      : 'text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                                                }`}
-                                                title="Match dengan scan Picker/Ojol tanggal sebelumnya / riwayat"
-                                             >
-                                                🟡 Match Beda Hari ({(compComparisonStats.matchPrevCount || 0).toLocaleString('id-ID')})
-                                             </button>
-                                             <button
-                                                onClick={() => { setCompLogistikMatchFilter('CANCEL'); setCompLogistikPage(1); }}
-                                                className={`px-2 py-1 rounded-lg font-bold text-[10px] sm:text-[11px] transition-colors cursor-pointer ${
-                                                   compLogistikMatchFilter === 'CANCEL'
-                                                      ? 'bg-rose-600 text-white shadow-xs'
-                                                      : 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
-                                                }`}
-                                                title="Data Logistik yang terdaftar di menu Data Cancel"
-                                             >
-                                                🚫 Cancel ({(compComparisonStats.cancelLogistikCount || 0).toLocaleString('id-ID')})
-                                             </button>
-                                             <button
-                                                onClick={() => { setCompLogistikMatchFilter('UNMATCH'); setCompLogistikPage(1); }}
-                                                className={`px-2 py-1 rounded-lg font-bold text-[10px] sm:text-[11px] transition-colors cursor-pointer ${
-                                                   compLogistikMatchFilter === 'UNMATCH'
-                                                      ? 'bg-gray-700 text-white shadow-xs'
-                                                      : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
-                                                }`}
-                                                title="Resi yang murni belum pernah di-scan sama sekali"
-                                             >
-                                                🔴 Belum di-scan ({(compComparisonStats.pureUnmatchLogistik || 0).toLocaleString('id-ID')})
-                                             </button>
-                                          </div>
-                                         </div>
-                                      </div>
+                                        {/* Filter Status Match & Copy Button */}
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                           {canCopyComparison && (
+                                              <button
+                                                 onClick={async () => {
+                                                    const textToCopy = filteredLogistikComparisonList.map(item => item.barcode).join('\n');
+                                                    const ok = await copyToClipboard(textToCopy);
+                                                    if (ok) setSuccessToast(`${filteredLogistikComparisonList.length} barcode Logistik disalin.`);
+                                                 }}
+                                                 className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center gap-1 transition-colors duration-150 cursor-pointer tabular-nums"
+                                                 title="Salin barcode Logistik"
+                                              >
+                                                 <Copy size={13} />
+                                                 <span>Salin ({filteredLogistikComparisonList.length})</span>
+                                              </button>
+                                           )}
+                                           <div className="flex items-center bg-gray-100 dark:bg-gray-900 p-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs flex-wrap gap-1">
+                                              <button
+                                                 onClick={() => { setCompLogistikMatchFilter('ALL'); setCompLogistikPage(1); }}
+                                                 className={`px-2 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
+                                                    compLogistikMatchFilter === 'ALL'
+                                                       ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
+                                                       : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                                                 }`}
+                                              >
+                                                 Semua ({(compComparisonStats.totalLogistik || 0).toLocaleString('id-ID')})
+                                              </button>
+                                              <button
+                                                 onClick={() => { setCompLogistikMatchFilter('MATCH_SAME_DAY'); setCompLogistikPage(1); }}
+                                                 className={`px-2 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
+                                                    compLogistikMatchFilter === 'MATCH_SAME_DAY'
+                                                       ? 'bg-emerald-600 text-white'
+                                                       : 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                                                 }`}
+                                                 title="Cocok dengan scan Picker/Ojol hari yang sama"
+                                              >
+                                                 Hari ini ({(compComparisonStats.matchTodayCount || 0).toLocaleString('id-ID')})
+                                              </button>
+                                              <button
+                                                 onClick={() => { setCompLogistikMatchFilter('MATCH_PREV_DAY'); setCompLogistikPage(1); }}
+                                                 className={`px-2 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
+                                                    compLogistikMatchFilter === 'MATCH_PREV_DAY'
+                                                       ? 'bg-amber-600 text-white'
+                                                       : 'text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                                                 }`}
+                                                 title="Cocok dengan scan Picker/Ojol tanggal sebelumnya"
+                                              >
+                                                 Beda hari ({(compComparisonStats.matchPrevCount || 0).toLocaleString('id-ID')})
+                                              </button>
+                                              <button
+                                                 onClick={() => { setCompLogistikMatchFilter('CANCEL'); setCompLogistikPage(1); }}
+                                                 className={`px-2 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
+                                                    compLogistikMatchFilter === 'CANCEL'
+                                                       ? 'bg-red-600 text-white'
+                                                       : 'text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40'
+                                                 }`}
+                                                 title="Data Logistik yang terdaftar di menu Batal"
+                                              >
+                                                 Batal ({(compComparisonStats.cancelLogistikCount || 0).toLocaleString('id-ID')})
+                                              </button>
+                                              <button
+                                                 onClick={() => { setCompLogistikMatchFilter('UNMATCH'); setCompLogistikPage(1); }}
+                                                 className={`px-2 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
+                                                    compLogistikMatchFilter === 'UNMATCH'
+                                                       ? 'bg-gray-700 text-white'
+                                                       : 'text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800'
+                                                 }`}
+                                                 title="Resi yang belum pernah di-scan"
+                                              >
+                                                 Belum scan ({(compComparisonStats.pureUnmatchLogistik || 0).toLocaleString('id-ID')})
+                                              </button>
+                                           </div>
+                                        </div>
+                                     </div>
 
                                      {/* Toolbar Filter Kolom Logistik */}
-                                     <div className="p-2.5 bg-gray-50/70 dark:bg-gray-850/50 border-b border-gray-200 dark:border-gray-700 flex items-center gap-2">
-                                        <div className="flex-1 relative h-8">
-                                           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" size={13} />
+                                     <div className="p-3 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 flex items-center gap-2">
+                                        <div className="flex-1 relative h-9">
+                                           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
                                            <input
                                               type="text"
-                                              placeholder="Cari resi / staff / pending / susulan..."
+                                              placeholder="Cari resi / staf / pending / susulan..."
                                               value={compLogistikSearch}
                                               onChange={(e) => {
-                                                  const val = e.target.value;
-                                                  setCompLogistikSearch(val);
-                                                  setCompLogistikPage(1);
-                                                  if (val.toLowerCase().includes('devmodenew')) {
-                                                     setCompLogistikSearch(val.replace(/devmodenew/gi, '').trim());
-                                                     if (!isOnlyAdmin) return;
-                                                     setShowSecretMenu(true);
-                                                     setShowFsSyncDevMode(true);
-                                                     setShowFakeReportMenu(true);
-                                                     localStorage.setItem('showSecretMenu', 'true');
-                                                     localStorage.setItem('isDevModeNew', 'true');
-                                                     setSuccessToast("⚡ Dev Mode Rahasia Activated!");
-                                                  }
-                                               }}
-                                              className="w-full pl-7 pr-6 h-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-semibold text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:border-indigo-500"
+                                                 const val = e.target.value;
+                                                 setCompLogistikSearch(val);
+                                                 setCompLogistikPage(1);
+                                                 if (val.toLowerCase().includes('devmodenew')) {
+                                                    setCompLogistikSearch(val.replace(/devmodenew/gi, '').trim());
+                                                    if (!isOnlyAdmin) return;
+                                                    setShowSecretMenu(true);
+                                                    setShowFsSyncDevMode(true);
+                                                    setShowFakeReportMenu(true);
+                                                    localStorage.setItem('showSecretMenu', 'true');
+                                                    localStorage.setItem('isDevModeNew', 'true');
+                                                    setSuccessToast("Dev Mode aktif!");
+                                                 }
+                                              }}
+                                              className="w-full pl-8 pr-7 h-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:border-blue-500"
                                            />
                                            {compLogistikSearch && (
-                                              <button onClick={() => setCompLogistikSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                                                 <X size={11} />
+                                              <button onClick={() => setCompLogistikSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer">
+                                                 <X size={13} />
                                               </button>
                                            )}
                                         </div>
@@ -19615,21 +19582,21 @@ if (filterPackingShift !== 'ALL') {
                                               loadDualComparisonData();
                                            }}
                                            disabled={isLoadingDualComparison}
-                                           className="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                                           title="Refresh & Reset Filter"
+                                           className="h-9 px-2.5 rounded-lg bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 text-xs font-medium flex items-center gap-1 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                                           title="Muat ulang & reset filter"
                                         >
-                                           <RefreshCw size={12} className={isLoadingDualComparison ? 'animate-spin' : ''} />
+                                           <RefreshCw size={14} className={isLoadingDualComparison ? 'animate-spin' : ''} />
                                         </button>
                                      </div>
 
                                      {/* Tabel Data Kolom Kanan (Logistik) */}
                                      <div className="flex-1 overflow-x-auto overflow-y-auto min-h-[300px] max-h-[500px]">
                                         <table className="w-full text-left whitespace-nowrap text-xs">
-                                           <thead className="bg-gray-50/90 dark:bg-gray-850/90 backdrop-blur sticky top-0 z-10 border-b border-gray-200 dark:border-gray-700">
+                                           <thead className="bg-gray-50 dark:bg-gray-900 sticky top-0 z-10 border-b border-gray-200 dark:border-gray-700">
                                               <tr>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400 w-10 text-center">#</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">Waktu</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400 w-10 text-center">No.</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">Waktu</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">
                                                     <div className="flex items-center gap-2">
                                                        <span>Barcode / Resi Logistik</span>
                                                        {canCopyComparison && filteredLogistikComparisonList.length > 0 && (
@@ -19637,154 +19604,154 @@ if (filterPackingShift !== 'ALL') {
                                                              onClick={async () => {
                                                                 const textToCopy = filteredLogistikComparisonList.map(item => item.barcode).join('\n');
                                                                 const ok = await copyToClipboard(textToCopy);
-                                                                if (ok) setSuccessToast(`⚡ DevMode: ${filteredLogistikComparisonList.length} Barcode Logistik disalin!`);
+                                                                if (ok) setSuccessToast(`${filteredLogistikComparisonList.length} barcode Logistik disalin.`);
                                                              }}
-                                                             className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
-                                                             title="Salin Seluruh Barcode Logistik (Sesuai Filter)"
+                                                             className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition-colors duration-150 cursor-pointer tabular-nums"
+                                                             title="Salin barcode Logistik sesuai filter"
                                                           >
-                                                             <Copy size={10} />
+                                                             <Copy size={11} />
                                                              <span>Salin ({filteredLogistikComparisonList.length})</span>
                                                           </button>
                                                        )}
                                                     </div>
                                                  </th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">Role / Context</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400 text-center">Status Picker / LT3</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">Role / Konteks</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400 text-center">Status Picker / LT3</th>
                                               </tr>
                                            </thead>
-                                           <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                                           <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                                               {isLoadingDualComparison ? (
                                                  <tr>
-                                                    <td colSpan={5} className="py-12 text-center text-gray-400">
-                                                       <Loader2 size={24} className="animate-spin mx-auto text-indigo-600 mb-2" />
-                                                       <span>Memuat seluruh data Logistik...</span>
+                                                    <td colSpan={5} className="py-12 text-center text-gray-500 dark:text-gray-400">
+                                                       <Loader2 size={24} className="animate-spin mx-auto text-blue-600 mb-2" />
+                                                       <span>Memuat data Logistik...</span>
                                                     </td>
                                                  </tr>
                                               ) : paginatedLogistikComparisonList.length === 0 ? (
                                                  <tr>
-                                                    <td colSpan={5} className="py-12 text-center text-gray-400 text-xs">
-                                                       Tidak ada data Logistik yang sesuai dengan filter.
+                                                    <td colSpan={5} className="py-12 text-center text-gray-500 dark:text-gray-400 text-xs">
+                                                       Tidak ada data Logistik yang cocok dengan filter.
                                                     </td>
                                                  </tr>
                                               ) : (
                                                  paginatedLogistikComparisonList.map((item, idx) => (
                                                     <tr
                                                        key={item.id || idx}
-                                                       className={`transition-colors ${
+                                                       className={`transition-colors duration-150 ${
                                                           item.is_cancelled
-                                                             ? 'bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100/70 border-l-4 border-l-rose-500'
+                                                             ? 'bg-red-50/60 dark:bg-red-950/30 hover:bg-red-50 border-l-2 border-l-red-500'
                                                              : item.match_type === 'SAME_DAY'
-                                                             ? 'hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20'
+                                                             ? 'hover:bg-gray-50 dark:hover:bg-gray-800/60'
                                                              : item.match_type === 'PREV_DAY'
                                                              ? 'bg-amber-50/30 dark:bg-amber-950/20 hover:bg-amber-50/60'
                                                              : item.match_type === 'PENDING_LT3'
-                                                             ? 'bg-orange-50/40 dark:bg-orange-950/20 hover:bg-orange-50/70 border-l-4 border-l-orange-500'
+                                                             ? 'bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-50/70 border-l-2 border-l-amber-500'
                                                              : item.match_type === 'SUSULAN'
-                                                             ? 'bg-purple-50/30 dark:bg-purple-950/20 hover:bg-purple-50/60'
-                                                             : 'bg-rose-50/20 dark:bg-rose-950/10 hover:bg-rose-50/40'
+                                                             ? 'bg-blue-50/30 dark:bg-blue-950/20 hover:bg-blue-50/60'
+                                                             : 'hover:bg-gray-50 dark:hover:bg-gray-800/60'
                                                        }`}
                                                     >
-                                                       <td className="px-3 py-2 text-center font-mono text-gray-400 font-bold">
+                                                       <td className="px-3 py-2.5 text-center font-mono tabular-nums text-gray-500 dark:text-gray-400">
                                                           {(compLogistikPage - 1) * compLogistikRowsPerPage + idx + 1}
                                                        </td>
-                                                       <td className="px-3 py-2 text-gray-500 dark:text-gray-400 font-mono text-[11px]">
+                                                       <td className="px-3 py-2.5 text-gray-500 dark:text-gray-400 font-mono tabular-nums text-xs">
                                                           {new Date(item.timestamp).toLocaleTimeString('id-ID')}
                                                        </td>
-                                                       <td 
-                                                           className={`px-3 py-2 font-mono font-bold text-gray-900 dark:text-gray-100 ${canCopyComparison ? 'select-text cursor-text' : 'select-none cursor-default'}`}
+                                                       <td
+                                                           className={`px-3 py-2.5 font-mono font-medium text-gray-900 dark:text-gray-100 ${canCopyComparison ? 'select-text cursor-text' : 'select-none cursor-default'}`}
                                                            onContextMenu={(e) => { if (!canCopyComparison) e.preventDefault(); }}
                                                            onCopy={(e) => { if (!canCopyComparison) e.preventDefault(); }}
                                                            onMouseDown={(e) => { if (!canCopyComparison && e.detail > 1) e.preventDefault(); }}
                                                         >
                                                            <div className="flex items-center gap-1.5 flex-wrap">
-                                                              <span 
-                                                                 className={canCopyComparison ? "inline-block select-text" : "select-none pointer-events-none inline-block"} 
+                                                              <span
+                                                                 className={canCopyComparison ? "inline-block select-text" : "select-none pointer-events-none inline-block"}
                                                                  style={canCopyComparison ? {} : { userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}
                                                               >
                                                                  {item.barcode}
                                                               </span>
                                                               {item.is_cancelled && (
-                                                                 <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-rose-600 text-white shadow-xs">
-                                                                    CANCEL
+                                                                 <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-red-600 text-white">
+                                                                    Batal
                                                                  </span>
                                                               )}
                                                               {canCopyComparison && (
                                                                  <button
                                                                     onClick={async () => {
                                                                        const ok = await copyToClipboard(item.barcode);
-                                                                       if (ok) setSuccessToast(`Barcode Logistik ${item.barcode} disalin!`);
+                                                                       if (ok) setSuccessToast(`Barcode Logistik ${item.barcode} disalin.`);
                                                                     }}
-                                                                    className="p-1 rounded hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 transition-colors cursor-pointer"
-                                                                    title="Salin Barcode Logistik Ini"
+                                                                    className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 hover:text-blue-600 transition-colors duration-150 cursor-pointer"
+                                                                    title="Salin barcode Logistik ini"
                                                                  >
-                                                                    <Copy size={11} />
+                                                                    <Copy size={13} />
                                                                  </button>
                                                               )}
                                                            </div>
                                                         </td>
-                                                       <td className="px-3 py-2 font-semibold text-gray-700 dark:text-gray-300">
+                                                       <td className="px-3 py-2.5 font-medium text-gray-700 dark:text-gray-300">
                                                           <div className="flex items-center gap-1.5 flex-wrap">
-                                                             <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                                             <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
                                                                 {item.role || 'LOGISTIK'}
                                                              </span>
                                                              {item.is_cancelled && (
-                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
-                                                                   <AlertTriangle size={10} /> DATA CANCEL
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800">
+                                                                   Batal
                                                                 </span>
                                                              )}
                                                           </div>
                                                        </td>
-                                                       <td className="px-3 py-2 text-center">
+                                                       <td className="px-3 py-2.5 text-center">
                                                           {item.match_type === 'CANCEL' ? (
-                                                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
-                                                                <Ban size={11} className="text-rose-600 dark:text-rose-400" />
-                                                                DATA CANCEL
+                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800">
+                                                                <Ban size={12} />
+                                                                Data batal
                                                              </span>
                                                           ) : item.match_type === 'SAME_DAY' ? (
-                                                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800">
-                                                                <CheckCircle2 size={11} className="text-emerald-600 dark:text-emerald-400" />
-                                                                MATCH HARI INI
+                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                                                <CheckCircle2 size={12} />
+                                                                Cocok hari ini
                                                              </span>
                                                           ) : item.match_type === 'PREV_DAY' ? (
                                                              <div className="flex flex-col items-center">
-                                                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
-                                                                   <Clock size={11} className="text-amber-600 dark:text-amber-400" />
-                                                                   MATCH (TGL {item.picker_history_date || '-'})
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                                                   <Clock size={12} />
+                                                                   Cocok ({item.picker_history_date || '-'})
                                                                 </span>
                                                                 {item.picker_history_staff && (
-                                                                   <span className="text-[10px] text-amber-700 dark:text-amber-400 mt-0.5 font-bold">
-                                                                      Staff: {item.picker_history_staff}
+                                                                   <span className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                                                                      Staf: {item.picker_history_staff}
                                                                    </span>
                                                                 )}
                                                              </div>
                                                           ) : item.match_type === 'SUSULAN' ? (
                                                              <div className="flex flex-col items-center">
-                                                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-50 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-300 dark:border-purple-700">
-                                                                   <RefreshCw size={11} className="text-purple-600 dark:text-purple-400" />
-                                                                   SUSULAN (TGL {item.picker_history_date || '-'})
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                                                   <RefreshCw size={12} />
+                                                                   Susulan ({item.picker_history_date || '-'})
                                                                 </span>
                                                                 {item.picker_history_staff && (
-                                                                   <span className="text-[10px] text-purple-700 dark:text-purple-400 mt-0.5 font-bold">
-                                                                      Staff: {item.picker_history_staff}
+                                                                   <span className="text-xs text-blue-700 dark:text-blue-400 mt-0.5">
+                                                                      Staf: {item.picker_history_staff}
                                                                    </span>
                                                                 )}
                                                              </div>
                                                           ) : item.match_type === 'PENDING_LT3' ? (
                                                              <div className="flex flex-col items-center">
-                                                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300 border border-orange-300 dark:border-orange-800 shadow-2xs">
-                                                                   <Clock size={11} className="text-orange-600 dark:text-orange-400" />
-                                                                   ⏳ PENDING LT3
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                                                   <Clock size={12} />
+                                                                   Pending LT3
                                                                 </span>
                                                                 {item.pending_staff && (
-                                                                   <span className="text-[10px] text-orange-700 dark:text-orange-400 mt-0.5 font-bold">
+                                                                   <span className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
                                                                       Oleh: {item.pending_staff}
                                                                    </span>
                                                                 )}
                                                              </div>
                                                           ) : (
-                                                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
-                                                                <XCircle size={11} className="text-gray-500" />
-                                                                BELUM DI-SCAN
+                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
+                                                                <XCircle size={12} className="text-gray-500" />
+                                                                Belum di-scan
                                                              </span>
                                                           )}
                                                        </td>
@@ -19796,13 +19763,13 @@ if (filterPackingShift !== 'ALL') {
                                      </div>
 
                                      {/* Pagination Footer Kolom Logistik */}
-                                     <div className="p-2.5 bg-gray-50 dark:bg-gray-850 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs">
-                                        <div className="flex items-center gap-1 text-gray-500">
+                                     <div className="px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs tabular-nums">
+                                        <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
                                            <span>Baris:</span>
                                            <select
                                               value={compLogistikRowsPerPage}
                                               onChange={(e) => { setCompLogistikRowsPerPage(Number(e.target.value)); setCompLogistikPage(1); }}
-                                              className="px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 font-bold text-[11px]"
+                                              className="px-2 py-0.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 font-medium text-xs text-gray-700 dark:text-gray-200 cursor-pointer"
                                            >
                                               <option value={25}>25</option>
                                               <option value={50}>50</option>
@@ -19810,26 +19777,26 @@ if (filterPackingShift !== 'ALL') {
                                               <option value={200}>200</option>
                                               <option value={10000}>Semua</option>
                                            </select>
-                                           <span className="ml-1 text-[11px]">({filteredLogistikComparisonList.length} dari {allLogistikMasterList.length})</span>
+                                           <span className="ml-1">({filteredLogistikComparisonList.length} dari {allLogistikMasterList.length})</span>
                                         </div>
 
                                         <div className="flex items-center gap-1">
                                            <button
                                               onClick={() => setCompLogistikPage(p => Math.max(1, p - 1))}
                                               disabled={compLogistikPage === 1}
-                                              className="px-2 py-1 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-xs font-bold cursor-pointer"
+                                              className="p-1.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-gray-600 dark:text-gray-300 cursor-pointer"
                                            >
-                                              <ChevronLeft size={12} />
+                                              <ChevronLeft size={14} />
                                            </button>
-                                           <span className="px-2 py-0.5 font-bold text-[11px] text-indigo-600 dark:text-indigo-400">
+                                           <span className="px-2 py-0.5 font-medium text-xs text-gray-700 dark:text-gray-200">
                                               {compLogistikPage} / {Math.max(1, Math.ceil(filteredLogistikComparisonList.length / compLogistikRowsPerPage))}
                                            </span>
                                            <button
                                               onClick={() => setCompLogistikPage(p => p + 1)}
                                               disabled={compLogistikPage * compLogistikRowsPerPage >= filteredLogistikComparisonList.length}
-                                              className="px-2 py-1 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-xs font-bold cursor-pointer"
+                                              className="p-1.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-gray-600 dark:text-gray-300 cursor-pointer"
                                            >
-                                              <ChevronRight size={12} />
+                                              <ChevronRight size={14} />
                                            </button>
                                         </div>
                                      </div>
@@ -19840,88 +19807,80 @@ if (filterPackingShift !== 'ALL') {
 
                         {/* 18.3 DATA LOGISTIK - TAB 3: DEDICATED DAFTAR & KOMPARASI RESI CANCEL */}
                         {activeView === 'LOGISTIK_DATA' && logistikActiveTab === 'CANCEL' && (
-                            <div className="w-full flex-1 flex flex-col min-h-0 overflow-y-auto bg-gray-50/50 dark:bg-gray-900/50 p-3.5 sm:p-5 gap-4">
+                            <div className="w-full flex-1 flex flex-col min-h-0 overflow-y-auto bg-gray-50/60 dark:bg-gray-900/50 p-4 sm:p-6 gap-4">
                                {/* 1. TOP CANCEL KPI ANALYTICS HEADER */}
-                               <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-                                  {/* Card 1: Total Cancel Picker */}
-                                  <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-gray-800 border border-rose-200/80 dark:border-rose-800/80 shadow-xs flex items-center gap-3 transition-all hover:shadow-md">
-                                     <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-rose-500 to-red-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-rose-500/20">
-                                        <Ban size={22} />
+                               <div className="grid grid-cols-2 lg:grid-cols-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-gray-200 dark:divide-gray-700 overflow-hidden shrink-0">
+                                  {/* Card 1: Total Batal Picker */}
+                                  <div className="p-4">
+                                     <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+                                        <span>Batal di Picker &amp; Ojol</span>
+                                        <Ban size={16} className="text-red-500 shrink-0" />
                                      </div>
-                                     <div className="min-w-0 flex-1">
-                                        <div className="text-[10px] sm:text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Cancel di Picker & Ojol</div>
-                                        <div className="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 font-mono mt-0.5">
-                                           {(compComparisonStats.cancelPickerCount || 0).toLocaleString('id-ID')}
-                                        </div>
-                                        <div className="text-[10px] text-gray-500 dark:text-gray-400 truncate font-semibold mt-0.5">
-                                           Sempat di-scan oleh tim Picker
-                                        </div>
+                                     <div className="text-2xl font-medium text-red-600 dark:text-red-400 font-mono tabular-nums mt-1.5">
+                                        {(compComparisonStats.cancelPickerCount || 0).toLocaleString('id-ID')}
+                                     </div>
+                                     <div className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                                        Sempat di-scan tim Picker
                                      </div>
                                   </div>
 
-                                  {/* Card 2: Total Cancel Logistik */}
-                                  <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-gray-800 border border-amber-200/80 dark:border-amber-800/80 shadow-xs flex items-center gap-3 transition-all hover:shadow-md">
-                                     <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20">
-                                        <Truck size={22} />
+                                  {/* Card 2: Total Batal Logistik */}
+                                  <div className="p-4">
+                                     <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+                                        <span>Batal di Logistik</span>
+                                        <Truck size={16} className="text-amber-500 shrink-0" />
                                      </div>
-                                     <div className="min-w-0 flex-1">
-                                        <div className="text-[10px] sm:text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Cancel di Logistik</div>
-                                        <div className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 font-mono mt-0.5">
-                                           {(compComparisonStats.cancelLogistikCount || 0).toLocaleString('id-ID')}
-                                        </div>
-                                        <div className="text-[10px] text-gray-500 dark:text-gray-400 truncate font-semibold mt-0.5">
-                                           Sempat ter-scan di meja Logistik
-                                        </div>
+                                     <div className="text-2xl font-medium text-amber-600 dark:text-amber-400 font-mono tabular-nums mt-1.5">
+                                        {(compComparisonStats.cancelLogistikCount || 0).toLocaleString('id-ID')}
+                                     </div>
+                                     <div className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                                        Ter-scan di meja Logistik
                                      </div>
                                   </div>
 
                                   {/* Card 3: Dicegat di Picker (Aman) */}
-                                  <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-gray-800 border border-emerald-200/80 dark:border-emerald-800/80 shadow-xs flex items-center gap-3 transition-all hover:shadow-md">
-                                     <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
-                                        <CheckCircle2 size={22} />
+                                  <div className="p-4">
+                                     <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+                                        <span>Dicegat di Picker</span>
+                                        <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
                                      </div>
-                                     <div className="min-w-0 flex-1">
-                                        <div className="text-[10px] sm:text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">🛡️ Dicegat di Picker (Aman)</div>
-                                        <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono mt-0.5">
-                                           {Math.max(0, (compComparisonStats.cancelPickerCount || 0) - (compComparisonStats.cancelLogistikCount || 0)).toLocaleString('id-ID')}
-                                        </div>
-                                        <div className="text-[10px] text-emerald-600 dark:text-emerald-400 truncate font-semibold mt-0.5">
-                                           Tidak diteruskan ke Logistik/Kurir
-                                        </div>
+                                     <div className="text-2xl font-medium text-emerald-600 dark:text-emerald-400 font-mono tabular-nums mt-1.5">
+                                        {Math.max(0, (compComparisonStats.cancelPickerCount || 0) - (compComparisonStats.cancelLogistikCount || 0)).toLocaleString('id-ID')}
+                                     </div>
+                                     <div className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                                        Tidak diteruskan ke kurir
                                      </div>
                                   </div>
 
                                   {/* Card 4: Lolos ke Logistik (Perlu Tarik) */}
-                                  <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-gray-800 border border-purple-200/80 dark:border-purple-800/80 shadow-xs flex items-center gap-3 transition-all hover:shadow-md">
-                                     <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-purple-500/20">
-                                        <AlertTriangle size={22} />
+                                  <div className="p-4">
+                                     <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+                                        <span>Ter-scan Logistik</span>
+                                        <AlertTriangle size={16} className="text-amber-500 shrink-0" />
                                      </div>
-                                     <div className="min-w-0 flex-1">
-                                        <div className="text-[10px] sm:text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">⚠️ Ter-Scan Logistik</div>
-                                        <div className="text-xl sm:text-2xl font-black text-purple-600 dark:text-purple-400 font-mono mt-0.5">
-                                           {(compComparisonStats.cancelLogistikCount || 0).toLocaleString('id-ID')}
-                                        </div>
-                                        <div className="text-[10px] text-purple-600 dark:text-purple-400 truncate font-semibold mt-0.5">
-                                           Perlu ditarik dari paket kurir
-                                        </div>
+                                     <div className="text-2xl font-medium text-gray-900 dark:text-white font-mono tabular-nums mt-1.5">
+                                        {(compComparisonStats.cancelLogistikCount || 0).toLocaleString('id-ID')}
+                                     </div>
+                                     <div className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                                        Perlu ditarik dari kurir
                                      </div>
                                   </div>
                                </div>
 
                                {/* 2. ACTION BAR & BULK COPY BUTTONS */}
-                               <div className="p-3 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+                               <div className="p-3 sm:px-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-750 text-xs font-bold text-gray-700 dark:text-gray-300">
-                                        <CalendarIcon size={14} className="text-gray-500" />
+                                     <div className="flex items-center gap-1.5 h-9 px-3 rounded-lg bg-gray-100 dark:bg-gray-700/70 text-xs font-medium text-gray-700 dark:text-gray-300 tabular-nums">
+                                        <CalendarIcon size={14} className="text-gray-400" />
                                         <span>Tanggal: {filterDate}</span>
                                      </div>
                                      <button
                                         onClick={loadDualComparisonData}
                                         disabled={isLoadingDualComparison}
-                                        className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                                        className="h-9 px-3 rounded-lg bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 cursor-pointer disabled:opacity-50"
                                      >
-                                        <RefreshCw size={13} className={isLoadingDualComparison ? 'animate-spin' : ''} />
-                                        <span>Refresh Data Cancel</span>
+                                        <RefreshCw size={14} className={isLoadingDualComparison ? 'animate-spin' : ''} />
+                                        <span>Muat ulang data batal</span>
                                      </button>
                                   </div>
 
@@ -19930,25 +19889,25 @@ if (filterPackingShift !== 'ALL') {
                                         onClick={async () => {
                                            const textToCopy = pickerCancelFullList.map(item => item.barcode).join('\n');
                                            const ok = await copyToClipboard(textToCopy);
-                                           if (ok) setSuccessToast(`${pickerCancelFullList.length} Barcode Cancel Picker disalin!`);
+                                           if (ok) setSuccessToast(`${pickerCancelFullList.length} barcode batal Picker disalin.`);
                                         }}
-                                        className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
-                                        title="Salin Semua Resi Cancel Picker"
+                                        className="h-9 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 cursor-pointer tabular-nums"
+                                        title="Salin semua resi batal Picker"
                                      >
-                                        <Copy size={13} />
-                                        <span>Salin Resi Cancel Picker ({pickerCancelFullList.length})</span>
+                                        <Copy size={14} />
+                                        <span>Salin batal Picker ({pickerCancelFullList.length})</span>
                                      </button>
                                      <button
                                         onClick={async () => {
                                            const textToCopy = logistikCancelFullList.map(item => item.barcode).join('\n');
                                            const ok = await copyToClipboard(textToCopy);
-                                           if (ok) setSuccessToast(`${logistikCancelFullList.length} Barcode Cancel Logistik disalin!`);
+                                           if (ok) setSuccessToast(`${logistikCancelFullList.length} barcode batal Logistik disalin.`);
                                         }}
-                                        className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
-                                        title="Salin Semua Resi Cancel Logistik"
+                                        className="h-9 px-3 rounded-lg bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 cursor-pointer tabular-nums"
+                                        title="Salin semua resi batal Logistik"
                                      >
-                                        <Copy size={13} />
-                                        <span>Salin Resi Cancel Logistik ({logistikCancelFullList.length})</span>
+                                        <Copy size={14} className="text-gray-400" />
+                                        <span>Salin batal Logistik ({logistikCancelFullList.length})</span>
                                      </button>
                                   </div>
                                </div>
@@ -19956,35 +19915,30 @@ if (filterPackingShift !== 'ALL') {
                                {/* 3. DUAL-COLUMN SIDE-BY-SIDE TABLE FOR CANCELLED ITEMS */}
                                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 flex-1 min-h-0">
                                   {/* KOLOM KIRI: RESI CANCEL DI PICKER */}
-                                  <div className="bg-white dark:bg-gray-800 rounded-2xl border border-rose-200/80 dark:border-rose-900/60 shadow-xs flex flex-col overflow-hidden">
+                                  <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden">
                                      {/* Header Kolom Kiri */}
-                                     <div className="p-3.5 bg-gradient-to-r from-rose-50 to-red-50/40 dark:from-rose-950/40 dark:to-red-950/20 border-b border-rose-100 dark:border-rose-900/60 flex flex-wrap items-center justify-between gap-2.5">
-                                        <div className="flex items-center gap-2.5">
-                                           <div className="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center font-bold shadow-sm shadow-rose-600/30">
-                                              <Ban size={16} />
+                                     <div className="p-4 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                           <div className="flex items-center gap-2">
+                                              <h3 className="text-sm font-medium text-gray-900 dark:text-white">Resi batal di Picker &amp; Ojol</h3>
+                                              <span className="px-2 py-0.5 rounded-md text-xs font-mono tabular-nums bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
+                                                 {pickerCancelFullList.length} resi
+                                              </span>
                                            </div>
-                                           <div>
-                                              <div className="flex items-center gap-2">
-                                                 <h3 className="text-sm font-bold text-gray-900 dark:text-white">Resi Cancel di Picker & Ojol</h3>
-                                                 <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-rose-100 dark:bg-rose-900 text-rose-800 dark:text-rose-200 font-mono">
-                                                    {pickerCancelFullList.length} Resi
-                                                 </span>
-                                              </div>
-                                              <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1.5 flex-wrap font-medium">
-                                                 <span className="text-emerald-600 dark:text-emerald-400 font-semibold">🛡️ Dicegat: {pickerCancelFullList.filter(p => !p.reachedLogistik).length}</span>
-                                                 <span>•</span>
-                                                 <span className="text-purple-600 dark:text-purple-400 font-semibold">⚠️ Ke Logistik: {pickerCancelFullList.filter(p => p.reachedLogistik).length}</span>
-                                              </div>
+                                           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1.5 flex-wrap tabular-nums">
+                                              <span className="text-emerald-600 dark:text-emerald-400 font-medium">Dicegat: {pickerCancelFullList.filter(p => !p.reachedLogistik).length}</span>
+                                              <span>•</span>
+                                              <span className="text-amber-600 dark:text-amber-400 font-medium">Ke Logistik: {pickerCancelFullList.filter(p => p.reachedLogistik).length}</span>
                                            </div>
                                         </div>
 
                                         {/* Filter Status Intercepted / Reached Logistik */}
-                                        <div className="flex items-center bg-white dark:bg-gray-850 p-1 rounded-xl border border-gray-200 dark:border-gray-700 text-xs flex-wrap gap-1">
+                                        <div className="flex items-center bg-gray-100 dark:bg-gray-900 p-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs flex-wrap gap-1">
                                            <button
                                               onClick={() => { setCancelViewPickerStatus('ALL'); setCancelViewPickerPage(1); }}
-                                              className={`px-2.5 py-1 rounded-lg font-bold text-[10px] sm:text-[11px] transition-colors cursor-pointer ${
+                                              className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
                                                  cancelViewPickerStatus === 'ALL'
-                                                    ? 'bg-rose-600 text-white shadow-xs'
+                                                    ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
                                                     : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
                                               }`}
                                            >
@@ -19992,41 +19946,41 @@ if (filterPackingShift !== 'ALL') {
                                            </button>
                                            <button
                                               onClick={() => { setCancelViewPickerStatus('INTERCEPTED'); setCancelViewPickerPage(1); }}
-                                              className={`px-2.5 py-1 rounded-lg font-bold text-[10px] sm:text-[11px] transition-colors cursor-pointer ${
+                                              className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
                                                  cancelViewPickerStatus === 'INTERCEPTED'
-                                                    ? 'bg-emerald-600 text-white shadow-xs'
-                                                    : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                                                    ? 'bg-emerald-600 text-white'
+                                                    : 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                                               }`}
                                            >
-                                              🛡️ Dicegat ({pickerCancelFullList.filter(p => !p.reachedLogistik).length})
+                                              Dicegat ({pickerCancelFullList.filter(p => !p.reachedLogistik).length})
                                            </button>
                                            <button
                                               onClick={() => { setCancelViewPickerStatus('LOGISTIK'); setCancelViewPickerPage(1); }}
-                                              className={`px-2.5 py-1 rounded-lg font-bold text-[10px] sm:text-[11px] transition-colors cursor-pointer ${
+                                              className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors duration-150 cursor-pointer tabular-nums ${
                                                  cancelViewPickerStatus === 'LOGISTIK'
-                                                    ? 'bg-purple-600 text-white shadow-xs'
-                                                    : 'text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40'
+                                                    ? 'bg-amber-600 text-white'
+                                                    : 'text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40'
                                               }`}
                                            >
-                                              ⚠️ Ke Logistik ({pickerCancelFullList.filter(p => p.reachedLogistik).length})
+                                              Ke Logistik ({pickerCancelFullList.filter(p => p.reachedLogistik).length})
                                            </button>
                                         </div>
                                      </div>
 
                                      {/* Toolbar Search & Staff Filter */}
-                                     <div className="p-2.5 bg-gray-50/70 dark:bg-gray-850/50 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center gap-2">
-                                        <div className="flex-1 min-w-[140px] relative h-8">
-                                           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" size={13} />
+                                     <div className="p-3 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center gap-2">
+                                        <div className="flex-1 min-w-[140px] relative h-9">
+                                           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
                                            <input
                                               type="text"
-                                              placeholder="Cari resi / nama staf picker cancel..."
+                                              placeholder="Cari resi / nama staf picker batal..."
                                               value={cancelViewPickerSearch}
                                               onChange={(e) => { setCancelViewPickerSearch(e.target.value); setCancelViewPickerPage(1); }}
-                                              className="w-full pl-7 pr-6 h-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-semibold text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:border-rose-500"
+                                              className="w-full pl-8 pr-7 h-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:border-blue-500"
                                            />
                                            {cancelViewPickerSearch && (
-                                              <button onClick={() => setCancelViewPickerSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                                                 <X size={11} />
+                                              <button onClick={() => setCancelViewPickerSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer">
+                                                 <X size={13} />
                                               </button>
                                            )}
                                         </div>
@@ -20034,9 +19988,9 @@ if (filterPackingShift !== 'ALL') {
                                         <select
                                            value={cancelViewPickerStaff}
                                            onChange={(e) => { setCancelViewPickerStaff(e.target.value); setCancelViewPickerPage(1); }}
-                                           className="h-8 px-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-200 focus:outline-none focus:border-rose-500"
+                                           className="h-9 px-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500 cursor-pointer"
                                         >
-                                           <option value="ALL">Semua Staf ({logistikPickerStaffList.length})</option>
+                                           <option value="ALL">Semua staf ({logistikPickerStaffList.length})</option>
                                            {logistikPickerStaffList.map(st => (
                                               <option key={st} value={st}>{st}</option>
                                            ))}
@@ -20046,79 +20000,75 @@ if (filterPackingShift !== 'ALL') {
                                      {/* Tabel Data Cancel Kolom Kiri */}
                                      <div className="flex-1 overflow-x-auto overflow-y-auto min-h-[300px] max-h-[500px]">
                                         <table className="w-full text-left whitespace-nowrap text-xs">
-                                           <thead className="bg-gray-50/90 dark:bg-gray-850/90 backdrop-blur sticky top-0 z-10 border-b border-gray-200 dark:border-gray-700">
+                                           <thead className="bg-gray-50 dark:bg-gray-900 sticky top-0 z-10 border-b border-gray-200 dark:border-gray-700">
                                               <tr>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400 w-10 text-center">#</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">Waktu Scan</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">Barcode / Resi</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">Staf Picker</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400 text-center">Status Alur</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400 w-10 text-center">No.</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">Waktu scan</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">Barcode / Resi</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">Staf Picker</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400 text-center">Status alur</th>
                                               </tr>
                                            </thead>
-                                           <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                                           <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                                               {isLoadingDualComparison ? (
                                                  <tr>
-                                                    <td colSpan={5} className="py-12 text-center text-gray-400">
-                                                       <Loader2 size={24} className="animate-spin mx-auto text-rose-600 mb-2" />
-                                                       <span>Memuat data resi cancel...</span>
+                                                    <td colSpan={5} className="py-12 text-center text-gray-500 dark:text-gray-400">
+                                                       <Loader2 size={24} className="animate-spin mx-auto text-blue-600 mb-2" />
+                                                       <span>Memuat data resi batal...</span>
                                                     </td>
                                                  </tr>
                                               ) : paginatedCancelPickerList.length === 0 ? (
                                                  <tr>
-                                                    <td colSpan={5} className="py-12 text-center text-gray-400 text-xs">
-                                                       Tidak ada resi cancel yang sesuai dengan filter.
+                                                    <td colSpan={5} className="py-12 text-center text-gray-500 dark:text-gray-400 text-xs">
+                                                       Tidak ada resi batal yang cocok dengan filter.
                                                     </td>
                                                  </tr>
                                               ) : (
                                                  paginatedCancelPickerList.map((item, idx) => (
                                                     <tr
                                                        key={item.id || idx}
-                                                       className="bg-rose-50/40 dark:bg-rose-950/20 hover:bg-rose-100/60 border-l-4 border-l-rose-500 transition-colors"
+                                                       className="bg-red-50/40 dark:bg-red-950/20 hover:bg-red-50/80 border-l-2 border-l-red-500 transition-colors duration-150"
                                                     >
-                                                       <td className="px-3 py-2 text-center font-mono text-gray-400 font-bold">
+                                                       <td className="px-3 py-2.5 text-center font-mono tabular-nums text-gray-500 dark:text-gray-400">
                                                           {(cancelViewPickerPage - 1) * cancelViewPickerRowsPerPage + idx + 1}
                                                        </td>
-                                                       <td className="px-3 py-2 text-gray-500 dark:text-gray-400 font-mono text-[11px]">
+                                                       <td className="px-3 py-2.5 text-gray-500 dark:text-gray-400 font-mono tabular-nums text-xs">
                                                           {new Date(item.timestamp).toLocaleTimeString('id-ID')}
                                                        </td>
-                                                       <td className="px-3 py-2 font-mono font-bold text-gray-900 dark:text-gray-100">
+                                                       <td className="px-3 py-2.5 font-mono font-medium text-gray-900 dark:text-gray-100">
                                                           <div className="flex items-center gap-1.5 flex-wrap">
                                                              <span>{item.barcode}</span>
-                                                             <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-rose-600 text-white shadow-xs">
-                                                                CANCEL
+                                                             <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-red-600 text-white">
+                                                                Batal
                                                              </span>
                                                              <button
                                                                 onClick={async () => {
                                                                    const ok = await copyToClipboard(item.barcode);
-                                                                   if (ok) setSuccessToast(`Barcode ${item.barcode} disalin!`);
+                                                                   if (ok) setSuccessToast(`Barcode ${item.barcode} disalin.`);
                                                                 }}
-                                                                className="p-1 rounded hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
-                                                                title="Salin Barcode Ini"
+                                                                className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 hover:text-blue-600 transition-colors duration-150 cursor-pointer"
+                                                                title="Salin barcode ini"
                                                              >
-                                                                <Copy size={11} />
+                                                                <Copy size={13} />
                                                              </button>
                                                           </div>
                                                        </td>
-                                                       <td className="px-3 py-2 font-medium text-gray-800 dark:text-gray-200">
+                                                       <td className="px-3 py-2.5 font-medium text-gray-800 dark:text-gray-200">
                                                           <div className="flex items-center gap-1.5 flex-wrap">
-                                                             <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
-                                                                item.role_category === 'OJOL'
-                                                                   ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800'
-                                                                   : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800'
-                                                             }`}>
-                                                                {item.role_category === 'OJOL' ? '🛵 OJOL' : '📦 PICKER'}
+                                                             <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
+                                                                {item.role_category === 'OJOL' ? 'OJOL' : 'PICKER'}
                                                              </span>
-                                                             <span className="font-semibold text-xs">{item.employee_name || '-'}</span>
+                                                             <span className="text-xs font-medium">{item.employee_name || '-'}</span>
                                                           </div>
                                                        </td>
-                                                       <td className="px-3 py-2 text-center">
+                                                       <td className="px-3 py-2.5 text-center">
                                                           {item.reachedLogistik ? (
-                                                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-300 dark:border-purple-800">
-                                                                <AlertTriangle size={11} /> TER-SCAN LOGISTIK
+                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                                                <AlertTriangle size={12} /> Ter-scan Logistik
                                                              </span>
                                                           ) : (
-                                                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                                                                <CheckCircle2 size={11} /> 🛡️ AMAN DICEGAT
+                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                                                <CheckCircle2 size={12} /> Aman dicegat
                                                              </span>
                                                           )}
                                                        </td>
@@ -20130,80 +20080,75 @@ if (filterPackingShift !== 'ALL') {
                                      </div>
 
                                      {/* Pagination Footer Kolom Picker */}
-                                     <div className="p-2.5 bg-gray-50 dark:bg-gray-850 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs">
-                                        <div className="flex items-center gap-1 text-gray-500">
+                                     <div className="px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs tabular-nums">
+                                        <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
                                            <span>Baris:</span>
                                            <select
                                               value={cancelViewPickerRowsPerPage}
                                               onChange={(e) => { setCancelViewPickerRowsPerPage(Number(e.target.value)); setCancelViewPickerPage(1); }}
-                                              className="px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 font-bold text-[11px]"
+                                              className="px-2 py-0.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 font-medium text-xs text-gray-700 dark:text-gray-200 cursor-pointer"
                                            >
                                               <option value={25}>25</option>
                                               <option value={50}>50</option>
                                               <option value={100}>100</option>
                                               <option value={10000}>Semua</option>
                                            </select>
-                                           <span className="ml-1 text-[11px]">({filteredCancelPickerList.length} dari {pickerCancelFullList.length})</span>
+                                           <span className="ml-1">({filteredCancelPickerList.length} dari {pickerCancelFullList.length})</span>
                                         </div>
 
                                         <div className="flex items-center gap-1">
                                            <button
                                               onClick={() => setCancelViewPickerPage(p => Math.max(1, p - 1))}
                                               disabled={cancelViewPickerPage === 1}
-                                              className="px-2 py-1 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-xs font-bold cursor-pointer"
+                                              className="p-1.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-gray-600 dark:text-gray-300 cursor-pointer"
                                            >
-                                              <ChevronLeft size={12} />
+                                              <ChevronLeft size={14} />
                                            </button>
-                                           <span className="px-2 py-0.5 font-bold text-[11px] text-rose-600 dark:text-rose-400">
+                                           <span className="px-2 py-0.5 font-medium text-xs text-gray-700 dark:text-gray-200">
                                               {cancelViewPickerPage} / {Math.max(1, Math.ceil(filteredCancelPickerList.length / cancelViewPickerRowsPerPage))}
                                            </span>
                                            <button
                                               onClick={() => setCancelViewPickerPage(p => p + 1)}
                                               disabled={cancelViewPickerPage * cancelViewPickerRowsPerPage >= filteredCancelPickerList.length}
-                                              className="px-2 py-1 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-xs font-bold cursor-pointer"
+                                              className="p-1.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-gray-600 dark:text-gray-300 cursor-pointer"
                                            >
-                                              <ChevronRight size={12} />
+                                              <ChevronRight size={14} />
                                            </button>
                                         </div>
                                      </div>
                                   </div>
 
                                   {/* KOLOM KANAN: RESI CANCEL DI LOGISTIK */}
-                                  <div className="bg-white dark:bg-gray-800 rounded-2xl border border-amber-200/80 dark:border-amber-900/60 shadow-xs flex flex-col overflow-hidden">
+                                  <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden">
                                      {/* Header Kolom Kanan */}
-                                     <div className="p-3.5 bg-gradient-to-r from-amber-50 to-orange-50/40 dark:from-amber-950/40 dark:to-orange-950/20 border-b border-amber-100 dark:border-amber-900/60 flex flex-wrap items-center justify-between gap-2.5">
-                                        <div className="flex items-center gap-2.5">
-                                           <div className="w-8 h-8 rounded-xl bg-amber-600 text-white flex items-center justify-center font-bold shadow-sm shadow-amber-600/30">
-                                              <Truck size={16} />
+                                     <div className="p-4 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                           <div className="flex items-center gap-2">
+                                              <h3 className="text-sm font-medium text-gray-900 dark:text-white">Resi batal di Logistik</h3>
+                                              <span className="px-2 py-0.5 rounded-md text-xs font-mono tabular-nums bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                                 {logistikCancelFullList.length} resi
+                                              </span>
                                            </div>
-                                           <div>
-                                              <div className="flex items-center gap-2">
-                                                 <h3 className="text-sm font-bold text-gray-900 dark:text-white">Resi Cancel di Logistik</h3>
-                                                 <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 font-mono">
-                                                    {logistikCancelFullList.length} Resi
-                                                 </span>
-                                              </div>
-                                              <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 font-medium">
-                                                 Resi yang sempat ter-scan di meja Logistik
-                                              </div>
+                                           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                              Resi yang sempat ter-scan di meja Logistik
                                            </div>
                                         </div>
                                      </div>
 
                                      {/* Toolbar Search Kolom Kanan */}
-                                     <div className="p-2.5 bg-gray-50/70 dark:bg-gray-850/50 border-b border-gray-200 dark:border-gray-700 flex items-center gap-2">
-                                        <div className="flex-1 relative h-8">
-                                           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" size={13} />
+                                     <div className="p-3 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 flex items-center gap-2">
+                                        <div className="flex-1 relative h-9">
+                                           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
                                            <input
                                               type="text"
-                                              placeholder="Cari barcode / resi logistik cancel..."
+                                              placeholder="Cari barcode / resi logistik batal..."
                                               value={cancelViewLogistikSearch}
                                               onChange={(e) => { setCancelViewLogistikSearch(e.target.value); setCancelViewLogistikPage(1); }}
-                                              className="w-full pl-7 pr-6 h-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-semibold text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:border-amber-500"
+                                              className="w-full pl-8 pr-7 h-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:border-blue-500"
                                            />
                                            {cancelViewLogistikSearch && (
-                                              <button onClick={() => setCancelViewLogistikSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                                                 <X size={11} />
+                                              <button onClick={() => setCancelViewLogistikSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer">
+                                                 <X size={13} />
                                               </button>
                                            )}
                                         </div>
@@ -20212,68 +20157,68 @@ if (filterPackingShift !== 'ALL') {
                                      {/* Tabel Data Cancel Kolom Kanan */}
                                      <div className="flex-1 overflow-x-auto overflow-y-auto min-h-[300px] max-h-[500px]">
                                         <table className="w-full text-left whitespace-nowrap text-xs">
-                                           <thead className="bg-gray-50/90 dark:bg-gray-850/90 backdrop-blur sticky top-0 z-10 border-b border-gray-200 dark:border-gray-700">
+                                           <thead className="bg-gray-50 dark:bg-gray-900 sticky top-0 z-10 border-b border-gray-200 dark:border-gray-700">
                                               <tr>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400 w-10 text-center">#</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">Waktu Scan Logistik</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">Barcode / Resi Logistik</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400">Role</th>
-                                                 <th className="px-3 py-2.5 font-bold text-gray-500 dark:text-gray-400 text-center">Status</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400 w-10 text-center">No.</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">Waktu scan Logistik</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">Barcode / Resi Logistik</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400">Role</th>
+                                                 <th className="px-3 py-2.5 font-medium text-gray-500 dark:text-gray-400 text-center">Status</th>
                                               </tr>
                                            </thead>
-                                           <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                                           <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                                               {isLoadingDualComparison ? (
                                                  <tr>
-                                                    <td colSpan={5} className="py-12 text-center text-gray-400">
-                                                       <Loader2 size={24} className="animate-spin mx-auto text-amber-600 mb-2" />
-                                                       <span>Memuat data resi cancel logistik...</span>
+                                                    <td colSpan={5} className="py-12 text-center text-gray-500 dark:text-gray-400">
+                                                       <Loader2 size={24} className="animate-spin mx-auto text-blue-600 mb-2" />
+                                                       <span>Memuat data resi batal Logistik...</span>
                                                     </td>
                                                  </tr>
                                               ) : paginatedCancelLogistikList.length === 0 ? (
                                                  <tr>
-                                                    <td colSpan={5} className="py-12 text-center text-gray-400 text-xs">
-                                                       Tidak ada resi cancel logistik yang sesuai dengan filter.
+                                                    <td colSpan={5} className="py-12 text-center text-gray-500 dark:text-gray-400 text-xs">
+                                                       Tidak ada resi batal Logistik yang cocok dengan filter.
                                                     </td>
                                                  </tr>
                                               ) : (
                                                  paginatedCancelLogistikList.map((item, idx) => (
                                                     <tr
                                                        key={item.id || idx}
-                                                       className="bg-rose-50/40 dark:bg-rose-950/20 hover:bg-rose-100/60 border-l-4 border-l-rose-500 transition-colors"
+                                                       className="bg-red-50/40 dark:bg-red-950/20 hover:bg-red-50/80 border-l-2 border-l-red-500 transition-colors duration-150"
                                                     >
-                                                       <td className="px-3 py-2 text-center font-mono text-gray-400 font-bold">
+                                                       <td className="px-3 py-2.5 text-center font-mono tabular-nums text-gray-500 dark:text-gray-400">
                                                           {(cancelViewLogistikPage - 1) * cancelViewLogistikRowsPerPage + idx + 1}
                                                        </td>
-                                                       <td className="px-3 py-2 text-gray-500 dark:text-gray-400 font-mono text-[11px]">
+                                                       <td className="px-3 py-2.5 text-gray-500 dark:text-gray-400 font-mono tabular-nums text-xs">
                                                           {new Date(item.timestamp).toLocaleTimeString('id-ID')}
                                                        </td>
-                                                       <td className="px-3 py-2 font-mono font-bold text-gray-900 dark:text-gray-100">
+                                                       <td className="px-3 py-2.5 font-mono font-medium text-gray-900 dark:text-gray-100">
                                                           <div className="flex items-center gap-1.5 flex-wrap">
                                                              <span>{item.barcode}</span>
-                                                             <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-rose-600 text-white shadow-xs">
-                                                                CANCEL
+                                                             <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-red-600 text-white">
+                                                                Batal
                                                              </span>
                                                              <button
                                                                 onClick={async () => {
                                                                    const ok = await copyToClipboard(item.barcode);
-                                                                   if (ok) setSuccessToast(`Barcode Logistik ${item.barcode} disalin!`);
+                                                                   if (ok) setSuccessToast(`Barcode Logistik ${item.barcode} disalin.`);
                                                                 }}
-                                                                className="p-1 rounded hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-600 dark:text-amber-400 transition-colors cursor-pointer"
-                                                                title="Salin Barcode Ini"
+                                                                className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 hover:text-blue-600 transition-colors duration-150 cursor-pointer"
+                                                                title="Salin barcode ini"
                                                              >
-                                                                <Copy size={11} />
+                                                                <Copy size={13} />
                                                              </button>
                                                           </div>
                                                        </td>
-                                                       <td className="px-3 py-2 font-medium text-gray-800 dark:text-gray-200">
-                                                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                                       <td className="px-3 py-2.5 font-medium text-gray-800 dark:text-gray-200">
+                                                          <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
                                                              {item.role || 'LOGISTIK'}
                                                           </span>
                                                        </td>
-                                                       <td className="px-3 py-2 text-center">
-                                                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
-                                                             <Ban size={11} className="text-rose-600 dark:text-rose-400" />
-                                                             DATA CANCEL
+                                                       <td className="px-3 py-2.5 text-center">
+                                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800">
+                                                             <Ban size={12} />
+                                                             Data batal
                                                           </span>
                                                        </td>
                                                     </tr>
@@ -20284,39 +20229,39 @@ if (filterPackingShift !== 'ALL') {
                                      </div>
 
                                      {/* Pagination Footer Kolom Logistik */}
-                                     <div className="p-2.5 bg-gray-50 dark:bg-gray-850 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs">
-                                        <div className="flex items-center gap-1 text-gray-500">
+                                     <div className="px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs tabular-nums">
+                                        <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
                                            <span>Baris:</span>
                                            <select
                                               value={cancelViewLogistikRowsPerPage}
                                               onChange={(e) => { setCancelViewLogistikRowsPerPage(Number(e.target.value)); setCancelViewLogistikPage(1); }}
-                                              className="px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 font-bold text-[11px]"
+                                              className="px-2 py-0.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 font-medium text-xs text-gray-700 dark:text-gray-200 cursor-pointer"
                                            >
                                               <option value={25}>25</option>
                                               <option value={50}>50</option>
                                               <option value={100}>100</option>
                                               <option value={10000}>Semua</option>
                                            </select>
-                                           <span className="ml-1 text-[11px]">({filteredCancelLogistikList.length} dari {logistikCancelFullList.length})</span>
+                                           <span className="ml-1">({filteredCancelLogistikList.length} dari {logistikCancelFullList.length})</span>
                                         </div>
 
                                         <div className="flex items-center gap-1">
                                            <button
                                               onClick={() => setCancelViewLogistikPage(p => Math.max(1, p - 1))}
                                               disabled={cancelViewLogistikPage === 1}
-                                              className="px-2 py-1 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-xs font-bold cursor-pointer"
+                                              className="p-1.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-gray-600 dark:text-gray-300 cursor-pointer"
                                            >
-                                              <ChevronLeft size={12} />
+                                              <ChevronLeft size={14} />
                                            </button>
-                                           <span className="px-2 py-0.5 font-bold text-[11px] text-amber-600 dark:text-amber-400">
+                                           <span className="px-2 py-0.5 font-medium text-xs text-gray-700 dark:text-gray-200">
                                               {cancelViewLogistikPage} / {Math.max(1, Math.ceil(filteredCancelLogistikList.length / cancelViewLogistikRowsPerPage))}
                                            </span>
                                            <button
                                               onClick={() => setCancelViewLogistikPage(p => p + 1)}
                                               disabled={cancelViewLogistikPage * cancelViewLogistikRowsPerPage >= filteredCancelLogistikList.length}
-                                              className="px-2 py-1 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-xs font-bold cursor-pointer"
+                                              className="p-1.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 disabled:opacity-40 text-gray-600 dark:text-gray-300 cursor-pointer"
                                            >
-                                              <ChevronRight size={12} />
+                                              <ChevronRight size={14} />
                                            </button>
                                         </div>
                                      </div>
