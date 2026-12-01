@@ -1478,7 +1478,7 @@ const SidebarItem = React.memo(({ view, icon: Icon, label, requiredPerm, activeV
    const ref = useRef<HTMLAnchorElement>(null);
    useEffect(() => {
       if (activeView === view && ref.current) {
-         ref.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+         ref.current.scrollIntoView({ behavior: 'auto', block: 'nearest' });
       }
    }, [activeView, view]);
 
@@ -2523,6 +2523,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
    });
 
    const handleSwitchDatabase = async (newSource: 'SUPABASE' | 'FIRESTORE') => {
+      perViewStateRef.current = {};
+      staffCacheRef.current.clear();
+      ojolStaffCacheRef.current.clear();
+      ojolStatsCacheRef.current.clear();
+      lastPackingQueryKeyRef.current = '';
+      lastOjolQueryKeyRef.current = '';
       setForcedDataSource(newSource);
       localStorage.setItem('admin_active_db_source', newSource);
       setPage(1);
@@ -2560,22 +2566,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       }
    };
    const [firestoreLoadingText, setFirestoreLoadingText] = useState<string>('');
+   const getDefaultRoleForView = useCallback((view: AdminView): string => {
+      if (view === 'PACKING_DATA' || view === 'PACKING_2_DATA') return 'PACKING';
+      if (view === 'GUDANG_PENDING' || view === 'GUDANG_READY' || view === 'GUDANG_CANCEL' || view === 'GUDANG_REPORT' || view === 'GUDANG_BUNDLING') return 'GUDANG';
+      if (view === 'SORTIR_DATA') return 'SORTIR';
+      if (view === 'PICKER_DATA') return 'PICKER';
+      if (view === 'CHECKER_DATA') return 'CHECKER';
+      if (view === 'LOGISTIK_DATA') return 'LOGISTIK';
+      if (view === 'SCAN_ALL') return 'ALL';
+      return 'PACKING';
+   }, []);
+
+   const getDefaultRangeStart = () => new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
    const [packingStaffList, setPackingStaffList] = useState<string[]>([]);
    const [packing2OverallTotal, setPacking2OverallTotal] = useState<number>(0);
    const [isHalfCountMode, setIsHalfCountMode] = useState(false);
 
    const [filterPackingShift, setFilterPackingShift] = useState<string>('ALL');
    const [filterPackingStaff, setFilterPackingStaff] = useState<string>('ALL');
-   const [filterPackingRole, setFilterPackingRole] = useState<string>('PACKING');
+   const [filterPackingRole, setFilterPackingRole] = useState<string>(() => getDefaultRoleForView(activeView));
    const [filterDate, setFilterDate] = useState<string>(getTodayString());
    const [filterCancelOnly, setFilterCancelOnly] = useState(false); // Filter for Cancelled Items Only
    const [filterPickerType, setFilterPickerType] = useState<'ALL' | 'MANUAL' | 'PACKING_LIST'>('ALL'); // NEW: Manual vs Packing List
    // Date Range Filter (Khusus admin & admin3 via Firestore Only)
    const [dateFilterMode, setDateFilterMode] = useState<'SINGLE' | 'RANGE'>('SINGLE');
-   const [rangeStartDate, setRangeStartDate] = useState<string>(() => {
-      const d = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
-      return d.toISOString().split('T')[0];
-   });
+   const [rangeStartDate, setRangeStartDate] = useState<string>(getDefaultRangeStart);
    const [rangeEndDate, setRangeEndDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
    const [appliedRangeStartDate, setAppliedRangeStartDate] = useState<string>('');
    const [appliedRangeEndDate, setAppliedRangeEndDate] = useState<string>('');
@@ -2601,6 +2617,131 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
    const [isExportingOjol, setIsExportingOjol] = useState(false);
    const [exportOjolProgress, setExportOjolProgress] = useState(0);
    const [ojolSearch, setOjolSearch] = useState('');
+
+   // 7a. Per-Menu Isolated Filter State & In-Memory Cache
+   interface PerViewToolbarState {
+      packingSearch: string;
+      filterPackingShift: string;
+      filterPackingStaff: string;
+      filterPackingRole: string;
+      filterDate: string;
+      filterCancelOnly: boolean;
+      filterPickerType: 'ALL' | 'MANUAL' | 'PACKING_LIST';
+      dateFilterMode: 'SINGLE' | 'RANGE';
+      rangeStartDate: string;
+      rangeEndDate: string;
+      appliedRangeStartDate: string;
+      appliedRangeEndDate: string;
+      hasExecutedRangeSearch: boolean;
+      isHalfCountMode: boolean;
+      page: number;
+      rowsPerPage: number;
+      ojolSearch: string;
+      filterOjolShift: string;
+      filterOjolStaff: string;
+      cachedPackingData?: any[];
+      cachedTotalRows?: number;
+      cachedStaffList?: string[];
+      cachedPackingQueryKey?: string;
+      cachedPackingAt?: number;
+      cachedOjolData?: any[];
+      cachedOjolStaffList?: string[];
+      cachedOjolStats?: { total: number; distinctBarcodes: number; activeStaff: number; latest: string };
+      cachedOjolQueryKey?: string;
+      cachedOjolAt?: number;
+   }
+
+   const createDefaultPerViewState = useCallback((view: AdminView): PerViewToolbarState => ({
+      packingSearch: '',
+      filterPackingShift: 'ALL',
+      filterPackingStaff: 'ALL',
+      filterPackingRole: getDefaultRoleForView(view),
+      filterDate: getTodayString(),
+      filterCancelOnly: false,
+      filterPickerType: 'ALL',
+      dateFilterMode: 'SINGLE',
+      rangeStartDate: getDefaultRangeStart(),
+      rangeEndDate: new Date().toISOString().split('T')[0],
+      appliedRangeStartDate: '',
+      appliedRangeEndDate: '',
+      hasExecutedRangeSearch: false,
+      isHalfCountMode: false,
+      page: 1,
+      rowsPerPage: 100,
+      ojolSearch: '',
+      filterOjolShift: 'ALL',
+      filterOjolStaff: 'ALL',
+   }), [getDefaultRoleForView]);
+
+   const perViewStateRef = useRef<Partial<Record<AdminView, PerViewToolbarState>>>({});
+   const packingFetchReqIdRef = useRef(0);
+   const ojolFetchReqIdRef = useRef(0);
+   const staffCacheRef = useRef<Map<string, { list: string[]; fetchedAt: number }>>(new Map());
+   const ojolStaffCacheRef = useRef<Map<string, { list: string[]; fetchedAt: number }>>(new Map());
+   const ojolStatsCacheRef = useRef<Map<string, { stats: { total: number; distinctBarcodes: number; activeStaff: number; latest: string }; fetchedAt: number }>>(new Map());
+   const employeesFetchedAtRef = useRef<number>(0);
+   const gudangReconcileAtRef = useRef<number>(0);
+   const lastPackingQueryKeyRef = useRef<string>('');
+   const lastOjolQueryKeyRef = useRef<string>('');
+   const isRestoringViewStateRef = useRef<boolean>(false);
+   const prevPackingSearchRef = useRef<string>('');
+   const prevOjolSearchRef = useRef<string>('');
+   const activeViewRef = useRef<AdminView>(activeView);
+   activeViewRef.current = activeView;
+   const latestToolbarSnapshotRef = useRef<{
+      packingSearch: string;
+      filterPackingShift: string;
+      filterPackingStaff: string;
+      filterPackingRole: string;
+      filterDate: string;
+      filterCancelOnly: boolean;
+      filterPickerType: 'ALL' | 'MANUAL' | 'PACKING_LIST';
+      dateFilterMode: 'SINGLE' | 'RANGE';
+      rangeStartDate: string;
+      rangeEndDate: string;
+      appliedRangeStartDate: string;
+      appliedRangeEndDate: string;
+      hasExecutedRangeSearch: boolean;
+      isHalfCountMode: boolean;
+      page: number;
+      rowsPerPage: number;
+      ojolSearch: string;
+      filterOjolShift: string;
+      filterOjolStaff: string;
+      packingData: any[];
+      packingStaffList: string[];
+      ojolData: any[];
+      ojolStaffList: string[];
+      ojolStats: { total: number; distinctBarcodes: number; activeStaff: number; latest: string };
+      totalRows: number;
+   } | null>(null);
+   latestToolbarSnapshotRef.current = {
+      packingSearch,
+      filterPackingShift,
+      filterPackingStaff,
+      filterPackingRole,
+      filterDate,
+      filterCancelOnly,
+      filterPickerType,
+      dateFilterMode,
+      rangeStartDate,
+      rangeEndDate,
+      appliedRangeStartDate,
+      appliedRangeEndDate,
+      hasExecutedRangeSearch,
+      isHalfCountMode,
+      page,
+      rowsPerPage,
+      ojolSearch,
+      filterOjolShift,
+      filterOjolStaff,
+      packingData,
+      packingStaffList,
+      ojolData,
+      ojolStaffList,
+      ojolStats,
+      totalRows,
+   };
 
    // 7b. Failed Scans State
    const [failedScansData, setFailedScansData] = useState<any[]>([]);
@@ -4380,6 +4521,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return username === 'admin' || username === 'admin3' || username === 'superdev' || username.includes('dev');
    }, [currentAdmin]);
 
+   const buildPackingCacheKey = useCallback((
+      view: AdminView,
+      targetPage: number,
+      overrideRange?: { startDate?: string; endDate?: string },
+      overrideSource?: 'SUPABASE' | 'FIRESTORE'
+   ) => {
+      const effectiveDate = canManageDate ? filterDate : getTodayString();
+      const isRange = canUse7DaysRangeFilter && dateFilterMode === 'RANGE';
+      const startStr = overrideRange?.startDate || (isRange ? (appliedRangeStartDate || rangeStartDate) : effectiveDate);
+      const endStr = overrideRange?.endDate || (isRange ? (appliedRangeEndDate || rangeEndDate) : effectiveDate);
+      return JSON.stringify([
+         view,
+         targetPage,
+         rowsPerPage,
+         isRange ? 'RANGE' : 'SINGLE',
+         startStr,
+         endStr,
+         hasExecutedRangeSearch,
+         filterPackingStaff,
+         filterPackingShift,
+         filterPackingRole,
+         packingSearch,
+         filterCancelOnly,
+         filterPickerType,
+         overrideSource || forcedDataSource || 'SUPABASE'
+      ]);
+   }, [canManageDate, filterDate, canUse7DaysRangeFilter, dateFilterMode, appliedRangeStartDate, rangeStartDate, appliedRangeEndDate, rangeEndDate, hasExecutedRangeSearch, rowsPerPage, filterPackingStaff, filterPackingShift, filterPackingRole, packingSearch, filterCancelOnly, filterPickerType, forcedDataSource]);
+
+   const buildOjolCacheKey = useCallback((overrideSource?: 'SUPABASE' | 'FIRESTORE') => {
+      const effectiveDate = canManageDate ? filterDate : getTodayString();
+      return JSON.stringify([
+         'OJOL_DATA',
+         page,
+         rowsPerPage,
+         effectiveDate,
+         filterOjolShift,
+         filterOjolStaff,
+         ojolSearch,
+         overrideSource || forcedDataSource || 'SUPABASE'
+      ]);
+   }, [canManageDate, filterDate, page, rowsPerPage, filterOjolShift, filterOjolStaff, ojolSearch, forcedDataSource]);
+
    // Toast Timer
    useEffect(() => {
       if (successToast) {
@@ -4674,46 +4857,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
    // 2. View Switch Handlers
    useEffect(() => {
-      // Close dropdowns when switching menus
-
-      if (activeView === 'PACKING_DATA') {
-         setFilterPackingRole('PACKING');
-         setPage(1);
-      } else if (activeView === 'PACKING_2_DATA') {
-         setFilterPackingRole('PACKING');
-         setPage(1);
-      } else if (activeView === 'GUDANG_PENDING' || activeView === 'GUDANG_READY' || activeView === 'GUDANG_CANCEL' || activeView === 'GUDANG_REPORT') {
-         setFilterPackingRole('GUDANG');
-         setFilterPackingShift('ALL'); // Reset shift since UI is hidden
-         setPage(1);
-      } else if (activeView === 'SORTIR_DATA') {
-         setFilterPackingRole('SORTIR');
-         setPage(1);
-      } else if (activeView === 'PICKER_DATA') {
-         setFilterPackingRole('PICKER');
-         setPage(1);
-      } else if (activeView === 'CHECKER_DATA') {
-         setFilterPackingRole('CHECKER');
-         setPage(1);
-      } else if (activeView === 'SCAN_ALL') {
-         setFilterPackingRole('ALL');
-         setFilterPackingShift('ALL');
-         setFilterPackingStaff('ALL'); // Reset Staff
-         setPackingSearch('');        // Reset Search
-         setPage(1);
-         // Open Wizard
+      if (activeView === 'SCAN_ALL') {
          setIsScanAllWizardOpen(true);
          setScanAllWizardStep(1);
          setScanAllWizardSearch('');
-      } else if (activeView === 'OJOL_DATA') {
-         setFilterOjolShift('ALL');
-         setPage(1);
-      } else if (activeView === 'FAILED_SCANS') {
-         setPage(1);
       }
 
       // Data Refresh on View Switch
-      if (['EMPLOYEES', 'PACKING_DATA', 'PACKING_2_DATA', 'SORTIR_DATA', 'PICKER_DATA', 'CHECKER_DATA', 'LOGISTIK_DATA', 'LEADER_2_DATA', 'LEADER_PENDING_ADMIN', 'GUDANG_PENDING', 'GUDANG_READY', 'GUDANG_CANCEL', 'GUDANG_REPORT', 'GUDANG_BUNDLING', 'OJOL_DATA', 'SCAN_ALL'].includes(activeView)) fetchEmployees();
+      if (activeView === 'EMPLOYEES') {
+         fetchEmployees(true);
+      } else if (['PACKING_DATA', 'PACKING_2_DATA', 'SORTIR_DATA', 'PICKER_DATA', 'CHECKER_DATA', 'LOGISTIK_DATA', 'LEADER_2_DATA', 'LEADER_PENDING_ADMIN', 'GUDANG_PENDING', 'GUDANG_READY', 'GUDANG_CANCEL', 'GUDANG_REPORT', 'GUDANG_BUNDLING', 'OJOL_DATA', 'SCAN_ALL'].includes(activeView)) {
+         fetchEmployees(false);
+      }
       if (activeView === 'ADMIN_MANAGEMENT') fetchAdmins();
       if (activeView === 'ACCESS') fetchBlockedStatus();
       if (activeView === 'ACCESS') fetchBlockedStatus();
@@ -4776,12 +4931,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       };
    }, [activeView]);
 
-   // 3. Reset Staff Filter when Shift Filter Changes
+   // 3. Reset Staff Filter when Shift Filter Changes (skip when restoring per-view state)
    useEffect(() => {
+      if (isRestoringViewStateRef.current) return;
       setFilterPackingStaff('ALL');
    }, [filterPackingShift]);
 
    useEffect(() => {
+      if (isRestoringViewStateRef.current) return;
       setFilterOjolStaff('ALL');
    }, [filterOjolShift]);
 
@@ -5921,16 +6078,49 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       }
    }, [activeView, filterDate, logistikActiveTab]);
    useEffect(() => {
-      if (activeView === 'PACKING_DATA' || activeView === 'PACKING_2_DATA' || activeView === 'SORTIR_DATA' || activeView === 'LOGISTIK_DATA' || (activeView === 'PICKER_DATA' || activeView === 'CHECKER_DATA') || activeView === 'LEADER_2_DATA' || activeView === 'LEADER_PENDING_ADMIN' || activeView === 'GUDANG_PENDING' || activeView === 'GUDANG_READY' || activeView === 'GUDANG_CANCEL' || activeView === 'GUDANG_REPORT' || activeView === 'SCAN_ALL') {
-         if (dateFilterMode === 'RANGE' && !hasExecutedRangeSearch) {
-            return;
-         }
-         const timer = setTimeout(() => {
-            fetchPackingData(page);
-         }, 100);
-         return () => clearTimeout(timer);
+      const isSupportedView =
+         activeView === 'PACKING_DATA' ||
+         activeView === 'PACKING_2_DATA' ||
+         activeView === 'SORTIR_DATA' ||
+         (activeView === 'LOGISTIK_DATA' && logistikActiveTab === 'LOGISTIK') ||
+         activeView === 'PICKER_DATA' ||
+         activeView === 'CHECKER_DATA' ||
+         activeView === 'LEADER_2_DATA' ||
+         activeView === 'LEADER_PENDING_ADMIN' ||
+         activeView === 'GUDANG_PENDING' ||
+         activeView === 'GUDANG_READY' ||
+         activeView === 'GUDANG_CANCEL' ||
+         activeView === 'GUDANG_REPORT' ||
+         activeView === 'GUDANG_BUNDLING' ||
+         activeView === 'SCAN_ALL';
+
+      if (!isSupportedView) return;
+
+      if (dateFilterMode === 'RANGE' && !hasExecutedRangeSearch) {
+         prevPackingSearchRef.current = packingSearch;
+         return;
       }
-   }, [page, rowsPerPage, filterPackingStaff, filterPackingShift, packingSearch, filterDate, dateFilterMode, appliedRangeStartDate, appliedRangeEndDate, hasExecutedRangeSearch, filterPackingRole, activeView, filterCancelOnly, filterPickerType, forcedDataSource]);
+
+      const queryKey = buildPackingCacheKey(activeView, page);
+      const cachedViewState = perViewStateRef.current[activeView];
+      if (
+         cachedViewState?.cachedPackingData &&
+         cachedViewState.cachedPackingQueryKey === queryKey &&
+         Date.now() - (cachedViewState.cachedPackingAt || 0) < 60000
+      ) {
+         prevPackingSearchRef.current = packingSearch;
+         return;
+      }
+
+      const isTypingSearch = packingSearch !== prevPackingSearchRef.current;
+      prevPackingSearchRef.current = packingSearch;
+      const delayMs = isTypingSearch ? 220 : 0;
+
+      const timer = setTimeout(() => {
+         fetchPackingData(page);
+      }, delayMs);
+      return () => clearTimeout(timer);
+   }, [page, rowsPerPage, filterPackingStaff, filterPackingShift, packingSearch, filterDate, dateFilterMode, appliedRangeStartDate, appliedRangeEndDate, hasExecutedRangeSearch, filterPackingRole, activeView, logistikActiveTab, filterCancelOnly, filterPickerType, forcedDataSource, buildPackingCacheKey]);
 
    // 4b. Fetching for Tracking Status Resi
    useEffect(() => {
@@ -6017,8 +6207,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
          }
       };
 
-      // 2. Tampilkan instan nama dari data halaman saat ini agar tidak delay/kosong di UI
-      if (packingData && packingData.length > 0) {
+      // 3. Tentukan rentang tanggal
+      const isRange = canUse7DaysRangeFilter && dateFilterMode === 'RANGE' && hasExecutedRangeSearch;
+      const startDateStr = isRange ? (appliedRangeStartDate || rangeStartDate) : (canManageDate ? filterDate : getTodayString());
+      const endDateStr = isRange ? (appliedRangeEndDate || rangeEndDate) : startDateStr;
+      const startMs = new Date(`${startDateStr}T00:00:00`).getTime();
+      const endMs = new Date(`${endDateStr}T23:59:59.999`).getTime();
+
+      let effectiveRolePreview = filterPackingRole;
+      if (activeView === 'PACKING_DATA' || activeView === 'PACKING_2_DATA') effectiveRolePreview = 'PACKING';
+      else if (activeView.startsWith('GUDANG')) effectiveRolePreview = 'GUDANG';
+      else if (activeView === 'SORTIR_DATA') effectiveRolePreview = 'SORTIR';
+      else if (activeView === 'PICKER_DATA') effectiveRolePreview = 'PICKER';
+      else if (activeView === 'LOGISTIK_DATA') effectiveRolePreview = 'LOGISTIK';
+      else if (activeView === 'CHECKER_DATA') effectiveRolePreview = 'CHECKER';
+
+      const staffCacheKey = `${activeView}|${startDateStr}|${endDateStr}|${effectiveRolePreview}|${filterPackingShift}|${filterPackingShift === 'ALL' ? 0 : empShiftMap.size}`;
+      const cachedStaff = staffCacheRef.current.get(staffCacheKey);
+      if (cachedStaff && Date.now() - cachedStaff.fetchedAt < 60000) {
+         setPackingStaffList(cachedStaff.list);
+         if (filterPackingStaff !== 'ALL' && cachedStaff.list.length > 0 && !cachedStaff.list.includes(filterPackingStaff)) {
+            setFilterPackingStaff('ALL');
+         }
+         return;
+      }
+
+      // 2. Tampilkan instan nama dari data halaman saat ini hanya jika cache & list kosong
+      if (packingStaffList.length === 0 && packingData && packingData.length > 0) {
          packingData.forEach((item: any) => {
             addStaffIfMatches(item.employee_name);
             addStaffIfMatches(item.leader_name);
@@ -6034,13 +6249,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             setPackingStaffList(Array.from(staffSet).sort((a, b) => a.localeCompare(b)));
          }
       }
-
-      // 3. Tentukan rentang tanggal
-      const isRange = canUse7DaysRangeFilter && dateFilterMode === 'RANGE' && hasExecutedRangeSearch;
-      const startDateStr = isRange ? (appliedRangeStartDate || rangeStartDate) : (canManageDate ? filterDate : getTodayString());
-      const endDateStr = isRange ? (appliedRangeEndDate || rangeEndDate) : startDateStr;
-      const startMs = new Date(`${startDateStr}T00:00:00`).getTime();
-      const endMs = new Date(`${endDateStr}T23:59:59.999`).getTime();
 
       // 4. Jika ada data di Firestore cache untuk tanggal tersebut, langsung ekstrak stafnya
       if (firestoreDayDataCache.has(startDateStr)) {
@@ -6183,6 +6391,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             if (!isCancelled) {
                const sortedList = Array.from(staffSet).sort((a, b) => a.localeCompare(b));
+               staffCacheRef.current.set(staffCacheKey, { list: sortedList, fetchedAt: Date.now() });
+               if (perViewStateRef.current[activeView]) {
+                  perViewStateRef.current[activeView]!.cachedStaffList = sortedList;
+               }
                setPackingStaffList(sortedList);
                if (filterPackingStaff !== 'ALL' && sortedList.length > 0 && !sortedList.includes(filterPackingStaff)) {
                   setFilterPackingStaff('ALL');
@@ -6429,9 +6641,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
    // New: Reset Filters Logic
    const handleResetPackingFilters = () => {
+      if (perViewStateRef.current[activeView]) {
+         perViewStateRef.current[activeView] = {
+            ...perViewStateRef.current[activeView]!,
+            cachedPackingData: undefined,
+            cachedPackingQueryKey: '',
+            cachedPackingAt: 0
+         };
+      }
       setFilterPackingShift('ALL');
       setFilterPackingStaff('ALL');
       setPackingSearch('');
+      setFilterCancelOnly(false);
       setFilterPickerType('ALL'); // Reset picker type filter
       if (canManageDate) {
          setFilterDate(getTodayString());
@@ -6795,10 +7016,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (activeView === 'LEADER_PENDING_ADMIN' && !hasPermission('view_leader_2')) return;
       if (activeView === 'SCAN_ALL' && !hasPermission('view_scan_all')) return;
 
+      const reqId = ++packingFetchReqIdRef.current;
+      const reqView = activeView;
+      const reqQueryKey = buildPackingCacheKey(reqView, targetPage, explicitRangeOptions, forceSource);
       setIsLoadingPacking(true);
       try {
-         if (activeView === 'GUDANG_PENDING' || activeView === 'GUDANG_READY') {
-            await reconcileGudangPendingScans();
+         if ((reqView === 'GUDANG_PENDING' || reqView === 'GUDANG_READY') && (Date.now() - gudangReconcileAtRef.current > 120000)) {
+            gudangReconcileAtRef.current = Date.now();
+            void reconcileGudangPendingScans();
          }
          const effectiveDate = canManageDate ? filterDate : getTodayString();
          const activeClient = supabase;
@@ -6965,13 +7190,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             }
          }
 
+         if (packingFetchReqIdRef.current !== reqId) return;
+
          setPackingData(enrichedData);
          setTotalRows(sbCount || 0);
          setActiveDataSource('SUPABASE');
+         lastPackingQueryKeyRef.current = reqQueryKey;
+
+         const prevCached = perViewStateRef.current[reqView];
+         if (prevCached) {
+            prevCached.cachedPackingData = enrichedData;
+            prevCached.cachedTotalRows = sbCount || 0;
+            prevCached.cachedPackingQueryKey = reqQueryKey;
+            prevCached.cachedPackingAt = Date.now();
+         } else {
+            perViewStateRef.current[reqView] = {
+               ...createDefaultPerViewState(reqView),
+               cachedPackingData: enrichedData,
+               cachedTotalRows: sbCount || 0,
+               cachedPackingQueryKey: reqQueryKey,
+               cachedPackingAt: Date.now()
+            };
+         }
       } catch (err: any) {
          if (!err.message?.includes("Failed to fetch")) console.error("Fetch packing data error:", err.message);
       } finally {
-         setIsLoadingPacking(false);
+         if (packingFetchReqIdRef.current === reqId) {
+            setIsLoadingPacking(false);
+         }
       }
    };
 
@@ -10423,24 +10669,34 @@ Data yang dihapus tidak dapat dipulihkan.`)) {
       }
    };
 
-   const fetchEmployees = async () => {
+   const fetchEmployees = async (force = true) => {
       // Permission guards
       if (!hasPermission('manage_employees') && !hasPermission('view_packing') && !hasPermission('view_sortir') && !hasPermission('view_picker') && !hasPermission('view_checker') && !hasPermission('view_scan_all') && !hasPermission('view_ojol') && !hasPermission('view_leader') && !hasPermission('view_gudang') && !hasPermission('view_logistik')) return;
 
-      // CACHE: Try loading from LocalStorage first
-      try {
-         const cached = localStorage.getItem('app_employees_cache');
-         if (cached) {
-            const parsed = JSON.parse(cached);
-            setEmployees(parsed);
-         }
-      } catch (e) { }
+      // Skip redundant employee query on menu switches when freshly loaded
+      if (!force && employees.length > 0 && (Date.now() - employeesFetchedAtRef.current < 60000)) {
+         return;
+      }
+
+      // CACHE: Only hydrate from LocalStorage when state is still empty (prevents redundant re-renders)
+      if (employees.length === 0) {
+         try {
+            const cached = localStorage.getItem('app_employees_cache');
+            if (cached) {
+               const parsed = JSON.parse(cached);
+               if (Array.isArray(parsed) && parsed.length > 0) {
+                  setEmployees(parsed);
+               }
+            }
+         } catch (e) { }
+      }
 
       setIsLoadingEmployees(true);
       try {
          const { data, error } = await supabase.from('employees').select('*').order('name');
          if (error) throw error;
          const employeeData = data as Employee[] || [];
+         employeesFetchedAtRef.current = Date.now();
 
          // Update Cache
          try {
@@ -12215,13 +12471,20 @@ if (filterPackingShift !== 'ALL') {
 
    const fetchOjolData = useCallback(async () => {
       if (activeView !== 'OJOL_DATA') return;
+      const reqId = ++ojolFetchReqIdRef.current;
+      const reqQueryKey = buildOjolCacheKey();
       setIsLoadingOjol(true);
       try {
          const effectiveDate = canManageDate ? filterDate : getTodayString();
          const activeClient = supabase;
 
-         // 1. Get Shift/Map Info
-         const { data: empData } = await activeClient.from('employees').select('name, shift');
+         // 1. Reuse in-memory / cached employees list instead of fetching on every keystroke
+         let empData: any[] = employees;
+         if (!empData || empData.length === 0) {
+            const { data } = await activeClient.from('employees').select('name, shift');
+            if (ojolFetchReqIdRef.current !== reqId) return;
+            empData = data || [];
+         }
          const shiftToNamesMap: Record<string, string[]> = {};
          const shiftMap = new Map<string, string>();
 
@@ -12235,91 +12498,81 @@ if (filterPackingShift !== 'ALL') {
             });
          }
 
-         // APPLY ACTIVE OJOL STAFF LIST FOR SELECTED DATE (HANYA STAF YANG SCAN PADA HARI TERSEBUT)
-         const ojolStaffSet = new Set<string>();
+         // 2. Cached Active Ojol Staff List via instant RPC (instead of 20 chunk scans per keystroke)
+         const ojolStaffCacheKey = `${effectiveDate}|${filterOjolShift}|${filterOjolShift === 'ALL' ? 0 : shiftMap.size}`;
+         const cachedOjolStaff = ojolStaffCacheRef.current.get(ojolStaffCacheKey);
+         let sortedOjolStaff: string[] = [];
 
-         // 1. Cek cache Firestore jika ada
-         if (firestoreDayDataCache.has(effectiveDate)) {
-            const cachedDocs = firestoreDayDataCache.get(effectiveDate) || [];
-            cachedDocs.forEach((d: any) => {
-               const r = (d.role || '').toUpperCase();
-               if (r === 'OJOL' || r === 'OJOL_DATA') {
-                  const sName = (d.employee_name || d.admin_name || '').trim();
-                  if (sName && sName !== '-' && sName !== 'Unknown') {
-                     ojolStaffSet.add(sName);
-                  }
-               }
-            });
-         }
-
-         // 2. Query Supabase untuk staf yang scan OJOL pada tanggal tersebut (semua pagination)
-         try {
+         if (cachedOjolStaff && Date.now() - cachedOjolStaff.fetchedAt < 60000) {
+            sortedOjolStaff = cachedOjolStaff.list;
+         } else {
+            const ojolStaffSet = new Set<string>();
             const startOfDayMs = new Date(`${effectiveDate}T00:00:00`).getTime();
             const endOfDayMs = new Date(`${effectiveDate}T23:59:59.999`).getTime();
 
-            const { count: ojolCount } = await activeClient
-               .from('scanned_items')
-               .select('id', { count: 'exact', head: true })
-               .gte('timestamp', startOfDayMs)
-               .lte('timestamp', endOfDayMs)
-               .in('role', ['OJOL', 'Ojol']);
-
-            if (ojolCount && ojolCount > 0) {
-               const chunkSize = 1000;
-               const numChunks = Math.min(20, Math.ceil(ojolCount / chunkSize));
-               const chunkPromises = [];
-               for (let i = 0; i < numChunks; i++) {
-                  const from = i * chunkSize;
-                  const to = from + chunkSize - 1;
-                  chunkPromises.push(
-                     activeClient
-                        .from('scanned_items')
-                        .select('employee_name, team_members')
-                        .gte('timestamp', startOfDayMs)
-                        .lte('timestamp', endOfDayMs)
-                        .in('role', ['OJOL', 'Ojol'])
-                        .range(from, to)
-                  );
+            let rpcOk = false;
+            try {
+               const { data: rpcData, error: rpcErr } = await activeClient.rpc('get_active_staff', {
+                  p_start: startOfDayMs,
+                  p_end: endOfDayMs,
+                  p_role: 'OJOL',
+                  p_menu_context: null
+               });
+               if (ojolFetchReqIdRef.current !== reqId) return;
+               if (!rpcErr && Array.isArray(rpcData)) {
+                  rpcData.forEach((row: any) => {
+                     const sName = (row.employee_name || '').trim();
+                     if (sName && sName !== '-' && sName !== 'Unknown' && sName !== 'null') {
+                        ojolStaffSet.add(sName);
+                     }
+                  });
+                  rpcOk = true;
                }
-               const results = await Promise.all(chunkPromises);
-               results.forEach(res => {
-                  if (res.data) {
-                     res.data.forEach((row: any) => {
-                        const sName = (row.employee_name || '').trim();
-                        if (sName && sName !== '-' && sName !== 'Unknown' && sName !== 'null') {
-                           ojolStaffSet.add(sName);
-                        }
-                     });
+            } catch (e) {}
+
+            if (!rpcOk) {
+               const { data: sampleRows } = await activeClient
+                  .from('scanned_items')
+                  .select('employee_name')
+                  .gte('timestamp', startOfDayMs)
+                  .lte('timestamp', endOfDayMs)
+                  .in('role', ['OJOL', 'Ojol'])
+                  .limit(2000);
+               if (ojolFetchReqIdRef.current !== reqId) return;
+               (sampleRows || []).forEach((row: any) => {
+                  const sName = (row.employee_name || '').trim();
+                  if (sName && sName !== '-' && sName !== 'Unknown' && sName !== 'null') {
+                     ojolStaffSet.add(sName);
                   }
                });
             }
-         } catch (e) {
-            console.error("Error fetching active ojol staff:", e);
+
+            const visibleStaff: string[] = [];
+            ojolStaffSet.forEach(name => {
+               const empShift = shiftMap.get(name.toLowerCase());
+               if (filterOjolShift === 'ALL') {
+                  visibleStaff.push(name);
+               } else if (empShift && (empShift === filterOjolShift || empShift.toLowerCase().includes(filterOjolShift.toLowerCase()))) {
+                  visibleStaff.push(name);
+               }
+            });
+            sortedOjolStaff = Array.from(new Set(visibleStaff)).sort((a, b) => a.localeCompare(b));
+            ojolStaffCacheRef.current.set(ojolStaffCacheKey, { list: sortedOjolStaff, fetchedAt: Date.now() });
          }
 
-         // Filter staf OJOL aktif berdasarkan shift terpilih
-         let visibleStaff: string[] = [];
-         ojolStaffSet.forEach(name => {
-            const empShift = shiftMap.get(name.toLowerCase());
-            if (filterOjolShift === 'ALL') {
-               visibleStaff.push(name);
-            } else if (empShift && (empShift === filterOjolShift || empShift.toLowerCase().includes(filterOjolShift.toLowerCase()))) {
-               visibleStaff.push(name);
-            }
-         });
-
-         const sortedOjolStaff = Array.from(new Set(visibleStaff)).sort((a, b) => a.localeCompare(b));
+         if (ojolFetchReqIdRef.current !== reqId) return;
          setOjolStaffList(sortedOjolStaff);
-         if (filterOjolShift !== 'ALL' && sortedOjolStaff.length > 0 && !sortedOjolStaff.includes(filterOjolShift)) {
+         if (filterOjolShift !== 'ALL' && sortedOjolStaff.length > 0 && !sortedOjolStaff.includes(filterOjolStaff) && filterOjolStaff !== 'ALL') {
             setFilterOjolStaff('ALL');
          }
 
-         // SUPABASE BRANCH FOR OJOL
+         // 3. Paginated Ojol rows
          const query = buildOjolQuery(shiftToNamesMap);
          const from = (page - 1) * rowsPerPage;
          const to = from + rowsPerPage - 1;
 
          const { data, count, error } = await query.range(from, to);
+         if (ojolFetchReqIdRef.current !== reqId) return;
          if (error) throw error;
          const finalData = data || [];
          setTotalRows(count || 0);
@@ -12342,39 +12595,88 @@ if (filterPackingShift !== 'ALL') {
             return {
                ...item,
                barcode: rawBarcode,
-               shift: shiftMap.get(item.employee_name) || '-'
+               shift: shiftMap.get((item.employee_name || '').trim().toLowerCase()) || '-'
             };
          });
          setOjolData(enriched);
 
-         // Stats Query (Separate to ignore pagination)
-         const statsQuery = buildOjolQuery(shiftToNamesMap);
-         const { data: allStatsData } = await statsQuery.select('barcode, employee_name, timestamp');
+         // 4. Stats Query (Cached across pagination changes)
+         const statsKey = `${effectiveDate}|${filterOjolShift}|${filterOjolStaff}|${ojolSearch}|${forcedDataSource || 'SUPABASE'}`;
+         const cachedStats = ojolStatsCacheRef.current.get(statsKey);
+         let resolvedStats = { total: count || 0, distinctBarcodes: 0, activeStaff: 0, latest: '-' };
 
-         if (allStatsData) {
-            const uniqueBarcodes = new Set(allStatsData.map((i: any) => i.barcode)).size;
-            const uniqueStaff = new Set(allStatsData.map((i: any) => i.employee_name)).size;
-            const latest = allStatsData.length > 0 ? new Date(allStatsData[0].timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
-            setOjolStats({
-               total: count || 0,
-               distinctBarcodes: uniqueBarcodes,
-               activeStaff: uniqueStaff,
-               latest
-            });
+         if (cachedStats && Date.now() - cachedStats.fetchedAt < 60000) {
+            resolvedStats = { ...cachedStats.stats, total: count || 0 };
+            setOjolStats(resolvedStats);
+         } else {
+            const statsQuery = buildOjolQuery(shiftToNamesMap);
+            const { data: allStatsData } = await statsQuery.select('barcode, employee_name, timestamp');
+            if (ojolFetchReqIdRef.current !== reqId) return;
+
+            if (allStatsData) {
+               const uniqueBarcodes = new Set(allStatsData.map((i: any) => i.barcode)).size;
+               const uniqueStaff = new Set(allStatsData.map((i: any) => i.employee_name)).size;
+               const latest = allStatsData.length > 0 ? new Date(allStatsData[0].timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
+               resolvedStats = {
+                  total: count || 0,
+                  distinctBarcodes: uniqueBarcodes,
+                  activeStaff: uniqueStaff,
+                  latest
+               };
+               ojolStatsCacheRef.current.set(statsKey, { stats: resolvedStats, fetchedAt: Date.now() });
+               setOjolStats(resolvedStats);
+            }
          }
+
+         lastOjolQueryKeyRef.current = reqQueryKey;
+         perViewStateRef.current['OJOL_DATA'] = {
+            ...(perViewStateRef.current['OJOL_DATA'] || createDefaultPerViewState('OJOL_DATA')),
+            ojolSearch,
+            filterOjolShift,
+            filterOjolStaff,
+            filterDate,
+            page,
+            rowsPerPage,
+            cachedOjolData: enriched,
+            cachedOjolStaffList: sortedOjolStaff,
+            cachedOjolStats: resolvedStats,
+            cachedTotalRows: count || 0,
+            cachedOjolQueryKey: reqQueryKey,
+            cachedOjolAt: Date.now()
+         };
       } catch (err: any) {
          console.error("Fetch Ojol Error", err);
       } finally {
-         setIsLoadingOjol(false);
+         if (ojolFetchReqIdRef.current === reqId) {
+            setIsLoadingOjol(false);
+         }
       }
-   }, [activeView, filterOjolShift, filterOjolStaff, filterDate, page, rowsPerPage, ojolSearch, forcedDataSource]);
+   }, [activeView, canManageDate, employees, filterOjolShift, filterOjolStaff, filterDate, page, rowsPerPage, ojolSearch, forcedDataSource, buildOjolCacheKey, createDefaultPerViewState]);
 
-   // Trigger Fetch
+   // Trigger Fetch (debounced for typing, skips on fresh menu cache hit)
    useEffect(() => {
-      if (activeView === 'OJOL_DATA') {
-         fetchOjolData();
+      if (activeView !== 'OJOL_DATA') return;
+
+      const queryKey = buildOjolCacheKey();
+      const cachedOjol = perViewStateRef.current['OJOL_DATA'];
+      if (
+         cachedOjol?.cachedOjolData &&
+         cachedOjol.cachedOjolQueryKey === queryKey &&
+         Date.now() - (cachedOjol.cachedOjolAt || 0) < 60000
+      ) {
+         prevOjolSearchRef.current = ojolSearch;
+         return;
       }
-   }, [fetchOjolData]);
+
+      const isTyping = ojolSearch !== prevOjolSearchRef.current;
+      prevOjolSearchRef.current = ojolSearch;
+      const delayMs = isTyping ? 220 : 0;
+
+      const timer = setTimeout(() => {
+         fetchOjolData();
+      }, delayMs);
+      return () => clearTimeout(timer);
+   }, [activeView, fetchOjolData, buildOjolCacheKey, ojolSearch]);
 
    const handleExportOjolData = async () => {
       setIsExportingOjol(true);
@@ -13543,14 +13845,111 @@ if (filterPackingShift !== 'ALL') {
       );
    };
 
-   // Sidebar Helper
+   // Sidebar Helper: Isolate filter/search state per menu & cancel stale in-flight fetches
    const handleSidebarSelect = useCallback((view: AdminView) => {
-      setActiveView(view);
+      const currentView = activeViewRef.current;
+      if (view === currentView) {
+         setIsMobileMenuOpen(false);
+         return;
+      }
+
+      // 1. Snapshot leaving menu's filters and cached rows so each menu stays independent
+      const snap = latestToolbarSnapshotRef.current;
+      if (snap) {
+         const existingPrev = perViewStateRef.current[currentView];
+         perViewStateRef.current[currentView] = {
+            packingSearch: snap.packingSearch,
+            filterPackingShift: snap.filterPackingShift,
+            filterPackingStaff: snap.filterPackingStaff,
+            filterPackingRole: snap.filterPackingRole,
+            filterDate: snap.filterDate,
+            filterCancelOnly: snap.filterCancelOnly,
+            filterPickerType: snap.filterPickerType,
+            dateFilterMode: snap.dateFilterMode,
+            rangeStartDate: snap.rangeStartDate,
+            rangeEndDate: snap.rangeEndDate,
+            appliedRangeStartDate: snap.appliedRangeStartDate,
+            appliedRangeEndDate: snap.appliedRangeEndDate,
+            hasExecutedRangeSearch: snap.hasExecutedRangeSearch,
+            isHalfCountMode: snap.isHalfCountMode,
+            page: snap.page,
+            rowsPerPage: snap.rowsPerPage,
+            ojolSearch: snap.ojolSearch,
+            filterOjolShift: snap.filterOjolShift,
+            filterOjolStaff: snap.filterOjolStaff,
+            cachedPackingData: currentView === 'OJOL_DATA' ? existingPrev?.cachedPackingData : snap.packingData,
+            cachedTotalRows: snap.totalRows,
+            cachedStaffList: currentView === 'OJOL_DATA' ? existingPrev?.cachedStaffList : snap.packingStaffList,
+            cachedPackingQueryKey: currentView === 'OJOL_DATA' ? existingPrev?.cachedPackingQueryKey : lastPackingQueryKeyRef.current,
+            cachedPackingAt: currentView === 'OJOL_DATA' ? existingPrev?.cachedPackingAt : existingPrev?.cachedPackingAt,
+            cachedOjolData: currentView === 'OJOL_DATA' ? snap.ojolData : existingPrev?.cachedOjolData,
+            cachedOjolStaffList: currentView === 'OJOL_DATA' ? snap.ojolStaffList : existingPrev?.cachedOjolStaffList,
+            cachedOjolStats: currentView === 'OJOL_DATA' ? snap.ojolStats : existingPrev?.cachedOjolStats,
+            cachedOjolQueryKey: currentView === 'OJOL_DATA' ? lastOjolQueryKeyRef.current : existingPrev?.cachedOjolQueryKey,
+            cachedOjolAt: currentView === 'OJOL_DATA' ? existingPrev?.cachedOjolAt : existingPrev?.cachedOjolAt,
+         };
+      }
+
+      // 2. Cancel any in-flight fetches from the previous menu
+      packingFetchReqIdRef.current += 1;
+      ojolFetchReqIdRef.current += 1;
+      setIsLoadingPacking(false);
+      setIsLoadingOjol(false);
+
+      // 3. Restore destination menu's own saved filters (or fresh defaults)
+      const nextState = perViewStateRef.current[view] || createDefaultPerViewState(view);
+      isRestoringViewStateRef.current = true;
+      prevPackingSearchRef.current = nextState.packingSearch;
+      prevOjolSearchRef.current = nextState.ojolSearch;
+
+      setPackingSearch(nextState.packingSearch);
+      setFilterPackingShift(nextState.filterPackingShift);
+      setFilterPackingStaff(nextState.filterPackingStaff);
+      setFilterPackingRole(nextState.filterPackingRole);
+      setFilterDate(nextState.filterDate);
+      setFilterCancelOnly(nextState.filterCancelOnly);
+      setFilterPickerType(nextState.filterPickerType);
+      setDateFilterMode(nextState.dateFilterMode);
+      setRangeStartDate(nextState.rangeStartDate);
+      setRangeEndDate(nextState.rangeEndDate);
+      setAppliedRangeStartDate(nextState.appliedRangeStartDate);
+      setAppliedRangeEndDate(nextState.appliedRangeEndDate);
+      setHasExecutedRangeSearch(nextState.hasExecutedRangeSearch);
+      setIsHalfCountMode(nextState.isHalfCountMode);
+      setPage(nextState.page);
+      setRowsPerPage(nextState.rowsPerPage);
+      setOjolSearch(nextState.ojolSearch);
+      setFilterOjolShift(nextState.filterOjolShift);
+      setFilterOjolStaff(nextState.filterOjolStaff);
+      setSelectedScanIds([]);
+      setSelectedGudangIds([]);
+
+      // 4. Immediately hydrate destination menu's cached rows (or clear previous menu's rows to avoid lag/flash)
+      if (view === 'OJOL_DATA') {
+         setOjolData(nextState.cachedOjolData || []);
+         setOjolStaffList(nextState.cachedOjolStaffList || []);
+         setOjolStats(nextState.cachedOjolStats || { total: 0, distinctBarcodes: 0, activeStaff: 0, latest: '-' });
+         setTotalRows(nextState.cachedTotalRows || 0);
+         lastOjolQueryKeyRef.current = nextState.cachedOjolQueryKey || '';
+      } else {
+         setPackingData(nextState.cachedPackingData || []);
+         setPackingStaffList(nextState.cachedStaffList || []);
+         setTotalRows(nextState.cachedTotalRows || 0);
+         lastPackingQueryKeyRef.current = nextState.cachedPackingQueryKey || '';
+      }
+
+      queueMicrotask(() => {
+         isRestoringViewStateRef.current = false;
+      });
+
+      React.startTransition(() => {
+         setActiveView(view);
+      });
       if (view === 'BATCH_DATA_3' && currentAdmin?.username !== 'Tamu') {
          setActiveBatchTab('REKAP_ADMIN');
       }
       setIsMobileMenuOpen(false);
-   }, [currentAdmin?.username]);
+   }, [currentAdmin?.username, createDefaultPerViewState]);
 
    return (
       <div className="h-full w-full bg-gray-50 dark:bg-gray-900 flex overflow-hidden text-gray-900 dark:text-gray-100 relative transition-colors duration-500 ease-in-out">
@@ -14345,12 +14744,12 @@ if (filterPackingShift !== 'ALL') {
                                        <div className={`col-span-5 ${canUse7DaysRangeFilter && dateFilterMode === 'RANGE' ? 'sm:col-span-4 md:col-span-2 lg:col-span-2' : 'sm:col-span-3 md:col-span-3 lg:col-span-2'} h-10`}>
                                           <div
                                              className={`flex items-center gap-2 h-full px-3 rounded-lg border cursor-pointer select-none transition-colors duration-150 w-full ${filterCancelOnly ? 'bg-red-50 border-red-300 text-red-700 dark:bg-red-950/40 dark:border-red-700 dark:text-red-300' : 'bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-750 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200'}`}
-                                             onClick={() => setFilterCancelOnly(!filterCancelOnly)}
+                                             onClick={() => { setFilterCancelOnly(!filterCancelOnly); setPage(1); }}
                                           >
                                              <input
                                                 type="checkbox"
                                                 checked={filterCancelOnly}
-                                                onChange={(e) => setFilterCancelOnly(e.target.checked)}
+                                                onChange={(e) => { setFilterCancelOnly(e.target.checked); setPage(1); }}
                                                 className="w-4 h-4 text-red-600 rounded focus:ring-red-500/30 cursor-pointer shrink-0 accent-red-600"
                                              />
                                              <span className={`text-xs font-medium whitespace-nowrap overflow-hidden text-ellipsis ${filterCancelOnly ? "text-red-700 dark:text-red-300" : "text-gray-700 dark:text-gray-300"}`}>Hanya batal</span>
@@ -14364,7 +14763,7 @@ if (filterPackingShift !== 'ALL') {
                                           <Briefcase size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                           <select
                                              value={filterPackingRole}
-                                             onChange={(e) => setFilterPackingRole(e.target.value)}
+                                             onChange={(e) => { setFilterPackingRole(e.target.value); setPage(1); }}
                                              className="w-full pl-9 pr-8 h-full bg-white hover:bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs sm:text-sm font-medium appearance-none focus:outline-none focus:border-blue-500 cursor-pointer transition-colors duration-150"
                                           >
                                              <option value="ALL">Semua role</option>
@@ -14400,6 +14799,7 @@ if (filterPackingShift !== 'ALL') {
                                              } else {
                                                 setPackingSearch(val);
                                              }
+                                             setPage(1);
                                           }}
                                           placeholder={`Cari data ${
                                              activeView === 'OJOL_DATA' ? 'Ojol' :
@@ -14428,7 +14828,16 @@ if (filterPackingShift !== 'ALL') {
                                           <Filter size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                           <select
                                              value={activeView === 'PICKER_DATA' ? 'Leader' : (activeView === 'OJOL_DATA' ? filterOjolShift : filterPackingShift)}
-                                             onChange={(e) => activeView === 'OJOL_DATA' ? setFilterOjolShift(e.target.value) : setFilterPackingShift(e.target.value)}
+                                             onChange={(e) => {
+                                                if (activeView === 'OJOL_DATA') {
+                                                   setFilterOjolShift(e.target.value);
+                                                   setFilterOjolStaff('ALL');
+                                                } else {
+                                                   setFilterPackingShift(e.target.value);
+                                                   setFilterPackingStaff('ALL');
+                                                }
+                                                setPage(1);
+                                             }}
                                              className={`w-full pl-9 pr-8 h-full bg-white hover:bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs sm:text-sm font-medium appearance-none focus:outline-none focus:border-blue-500 cursor-pointer transition-colors duration-150 ${activeView === 'PICKER_DATA' ? 'opacity-70 cursor-not-allowed' : ''}`}
                                              disabled={activeView === 'PICKER_DATA'}
                                           >
@@ -14451,7 +14860,11 @@ if (filterPackingShift !== 'ALL') {
                                           <Users size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                           <select
                                              value={activeView === 'OJOL_DATA' ? filterOjolStaff : filterPackingStaff}
-                                             onChange={(e) => activeView === 'OJOL_DATA' ? setFilterOjolStaff(e.target.value) : setFilterPackingStaff(e.target.value)}
+                                             onChange={(e) => {
+                                                if (activeView === 'OJOL_DATA') setFilterOjolStaff(e.target.value);
+                                                else setFilterPackingStaff(e.target.value);
+                                                setPage(1);
+                                             }}
                                              className="w-full pl-9 pr-8 h-full bg-white hover:bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs sm:text-sm font-medium appearance-none focus:outline-none focus:border-blue-500 cursor-pointer transition-colors duration-150"
                                           >
                                              <option value="ALL">Semua staf</option>
@@ -14506,7 +14919,12 @@ if (filterPackingShift !== 'ALL') {
                                     <div className="col-span-3 sm:col-span-2 md:col-span-1 lg:col-span-1 h-10 flex justify-center ml-auto w-full">
                                        <button
                                           onClick={() => {
-                                             if (activeView === 'OJOL_DATA') { setFilterOjolShift('ALL'); setFilterOjolStaff('ALL'); setOjolSearch(''); }
+                                             if (activeView === 'OJOL_DATA') {
+                                                if (perViewStateRef.current['OJOL_DATA']) {
+                                                   perViewStateRef.current['OJOL_DATA'] = { ...perViewStateRef.current['OJOL_DATA']!, cachedOjolData: undefined, cachedOjolQueryKey: '', cachedOjolAt: 0 };
+                                                }
+                                                setFilterOjolShift('ALL'); setFilterOjolStaff('ALL'); setOjolSearch(''); setFilterCancelOnly(false); setPage(1);
+                                             }
                                              else { handleResetPackingFilters(); }
                                           }}
                                           className="h-full w-full aspect-square flex items-center justify-center bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300 transition-colors duration-150 border border-gray-200 dark:border-gray-700 mx-auto cursor-pointer"
@@ -16173,9 +16591,14 @@ if (filterPackingShift !== 'ALL') {
                                        </div>
                                        <button
                                           onClick={() => {
+                                             if (perViewStateRef.current['OJOL_DATA']) {
+                                                perViewStateRef.current['OJOL_DATA'] = { ...perViewStateRef.current['OJOL_DATA']!, cachedOjolData: undefined, cachedOjolQueryKey: '', cachedOjolAt: 0 };
+                                             }
                                              setFilterOjolShift('ALL');
                                              setFilterOjolStaff('ALL');
                                              setOjolSearch('');
+                                             setFilterCancelOnly(false);
+                                             setPage(1);
                                           }}
                                           className="text-blue-600 dark:text-blue-400 hover:underline font-medium cursor-pointer"
                                        >
@@ -20399,20 +20822,20 @@ if (filterPackingShift !== 'ALL') {
                               </div>
                               {/* MASS SEARCH UI */}
                                {activeBatchTab === 'MASS_SEARCH' && (
-                                  <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-hidden bg-gray-50 dark:bg-gray-900/30">
-                                     <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 mb-4 shrink-0">
+                                  <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-hidden bg-gray-50 dark:bg-gray-950/40">
+                                     <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5 mb-4 shrink-0">
                                         <div className="flex flex-col gap-4">
                                            <div>
-                                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
                                                  <div>
-                                                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300">Pencarian Massal Barcode</label>
-                                                    <p className="text-xs text-gray-500 mt-0.5">Paste kumpulan barcode (misal dari Cek Selisih Resi) untuk melihat riwayat scan per role terpilih.</p>
+                                                    <label className="block text-sm font-medium text-gray-900 dark:text-gray-100">Pencarian Massal Barcode</label>
+                                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Tempel kumpulan barcode untuk melihat riwayat scan per role terpilih</p>
                                                  </div>
                                                  
-                                                 {/* Role Selector Pills (Satuan, Dua-an, atau Semua) */}
-                                                 <div className="flex flex-wrap items-center gap-1.5 bg-gray-100 dark:bg-gray-900 p-1.5 rounded-xl border border-gray-200 dark:border-gray-700 shrink-0">
-                                                    <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 px-2 flex items-center gap-1">
-                                                       <Filter size={12} /> Role:
+                                                 {/* Role Selector */}
+                                                 <div className="flex flex-wrap items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg border border-gray-200 dark:border-gray-700 shrink-0">
+                                                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400 px-2 flex items-center gap-1.5">
+                                                       <Filter size={13} /> Role
                                                     </span>
                                                     {[
                                                        { key: 'ALL', label: 'Semua Role' },
@@ -20428,17 +20851,17 @@ if (filterPackingShift !== 'ALL') {
                                                              key={r.key}
                                                              type="button"
                                                              onClick={() => toggleMassSearchRole(r.key)}
-                                                             className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                                                             className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                                                                 isSelected
-                                                                   ? 'bg-amber-500 text-white shadow-sm'
-                                                                   : 'text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800'
+                                                                   ? 'bg-blue-600 text-white'
+                                                                   : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                                              }`}
                                                           >
                                                              <input
                                                                 type="checkbox"
                                                                 checked={isSelected}
                                                                 onChange={() => {}}
-                                                                className="w-3 h-3 rounded text-amber-600 pointer-events-none accent-amber-600"
+                                                                className="w-3.5 h-3.5 rounded pointer-events-none accent-blue-600"
                                                              />
                                                              {r.label}
                                                           </button>
@@ -20449,11 +20872,8 @@ if (filterPackingShift !== 'ALL') {
                                               <textarea
                                                  value={massSearchInputText}
                                                  onChange={(e) => setMassSearchInputText(e.target.value)}
-                                                 placeholder={`Paste barcode di sini...
-Contoh:
-INV-123456
-INV-789012`}
-                                                 className="w-full h-32 p-4 bg-gray-50 dark:bg-gray-900/50 border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none transition-all font-mono text-sm resize-none"
+                                                 placeholder={`Paste barcode per baris\nINV-123456\nINV-789012`}
+                                                 className="w-full h-32 p-3.5 bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none transition-colors font-mono text-xs sm:text-sm text-gray-900 dark:text-gray-100 resize-none"
                                               />
                                            </div>
                                            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
@@ -20461,19 +20881,19 @@ INV-789012`}
                                                  <button
                                                     onClick={handleMassSearch}
                                                     disabled={isMassSearching || !massSearchInputText.trim()}
-                                                    className="flex items-center gap-2 px-6 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl font-bold shadow-lg transition-all cursor-pointer"
+                                                    className="flex items-center gap-2 px-4 h-9 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg font-medium text-sm transition-colors cursor-pointer"
                                                  >
-                                                    {isMassSearching ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}
+                                                    {isMassSearching ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
                                                     Cari Data
                                                  </button>
                                                  {parsedInputBarcodesCount > 0 && (
                                                     <button
                                                        type="button"
                                                        onClick={handleOpenMassSearchInputBatchModal}
-                                                       className="flex items-center gap-1.5 px-3.5 py-2.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer"
+                                                       className="flex items-center gap-1.5 px-3.5 h-9 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium text-xs sm:text-sm transition-colors cursor-pointer tabular-nums"
                                                        title="Bagi dan salin daftar barcode yang di-paste di textarea per 500 data"
                                                     >
-                                                       <Boxes size={15} />
+                                                       <Boxes size={15} className="text-gray-500" />
                                                        Salin Input per Batch ({parsedInputBarcodesCount})
                                                     </button>
                                                  )}
@@ -20484,20 +20904,20 @@ INV-789012`}
                                                     type="button"
                                                     onClick={handleOpenMassSearchResultsBatchModal}
                                                     disabled={selectedMassSearchIds.length === 0}
-                                                    className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-xl font-bold shadow-lg transition-all cursor-pointer"
+                                                    className="flex items-center gap-2 px-3.5 h-9 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium text-xs sm:text-sm transition-colors cursor-pointer"
                                                     title="Bagi dan salin barcode hasil pencarian terpilih per 500 data"
                                                  >
-                                                    <Boxes size={18} />
+                                                    <Boxes size={16} className="text-gray-500" />
                                                     Salin per Batch (500)
                                                  </button>
 
                                                  <button
                                                     onClick={handleCopyMassSearchResults}
                                                     disabled={selectedMassSearchIds.length === 0}
-                                                    className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-xl font-bold shadow-lg transition-all cursor-pointer"
+                                                    className="flex items-center gap-2 px-3.5 h-9 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium text-xs sm:text-sm transition-colors cursor-pointer tabular-nums"
                                                     title="Salin seluruh barcode hasil pencarian terpilih sekaligus"
                                                  >
-                                                    <Copy size={18} />
+                                                    <Copy size={16} className="text-gray-500" />
                                                     Salin Semua {selectedMassSearchIds.length > 0 && `(${selectedMassSearchIds.length})`}
                                                  </button>
                                               </div>
@@ -20506,12 +20926,12 @@ INV-789012`}
                                      </div>
 
                                      {/* RESULTS TABLE */}
-                                     <div className="flex-1 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col">
+                                     <div className="flex-1 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden flex flex-col">
                                         <div className="overflow-x-auto flex-1 custom-scrollbar">
                                            <table className="w-full text-left border-collapse">
-                                              <thead className="bg-gray-50 dark:bg-gray-900/50 sticky top-0 z-10 shadow-sm">
+                                              <thead className="bg-gray-50 dark:bg-gray-800/60 sticky top-0 z-10 border-b border-gray-200 dark:border-gray-800">
                                                  <tr>
-                                                    <th className="p-3 border-b border-gray-200 dark:border-gray-700 text-center w-12">
+                                                    <th className="px-4 py-3 text-center w-12">
                                                        <input 
                                                           type="checkbox" 
                                                           checked={massSearchResults.length > 0 && selectedMassSearchIds.length === massSearchResults.length}
@@ -20522,27 +20942,27 @@ INV-789012`}
                                                                 setSelectedMassSearchIds([]);
                                                              }
                                                           }}
-                                                          className="w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                                                          className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                                        />
                                                     </th>
-                                                    <th className="p-3 border-b border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-500 uppercase tracking-wider">Barcode</th>
-                                                    <th className="p-3 border-b border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-500 uppercase tracking-wider">Role</th>
-                                                    <th className="p-3 border-b border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-500 uppercase tracking-wider">Staff</th>
-                                                    <th className="p-3 border-b border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-500 uppercase tracking-wider">Waktu</th>
-                                                    <th className="p-3 border-b border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Status</th>
+                                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Barcode</th>
+                                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Role</th>
+                                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Staff</th>
+                                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Waktu</th>
+                                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">Status</th>
                                                  </tr>
                                               </thead>
-                                              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                                              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                                                  {massSearchResults.length === 0 ? (
                                                     <tr>
-                                                       <td colSpan={6} className="p-8 text-center text-gray-500 italic">
-                                                          {massSearchInputText ? "Belum ada hasil pencarian." : "Ketik atau paste barcode dan klik Cari Data."}
+                                                       <td colSpan={6} className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                                                          {massSearchInputText ? "Belum ada hasil pencarian" : "Tempel barcode di atas lalu klik Cari Data"}
                                                        </td>
                                                     </tr>
                                                  ) : (
                                                     massSearchResults.map((item) => (
-                                                       <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
-                                                          <td className="p-3 text-center">
+                                                       <tr key={item.id} className="hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors">
+                                                          <td className="px-4 py-3 text-center">
                                                              <input 
                                                                 type="checkbox" 
                                                                 checked={selectedMassSearchIds.includes(item.id)}
@@ -20553,29 +20973,29 @@ INV-789012`}
                                                                       setSelectedMassSearchIds(prev => prev.filter(id => id !== item.id));
                                                                    }
                                                                 }}
-                                                                className="w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                                                                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                                              />
                                                           </td>
-                                                          <td className="p-3 font-mono text-sm font-bold text-gray-900 dark:text-gray-100">{item.barcode}</td>
-                                                          <td className="p-3">
-                                                             <span className={`px-2 py-1 text-[10px] font-bold rounded-md uppercase tracking-wider ${
-                                                                item.role === 'PICKER' || item.role === 'PICKER_2' ? 'bg-indigo-100 text-indigo-700' :
-                                                                item.role === 'CHECKER' ? 'bg-blue-100 text-blue-700' :
-                                                                item.role === 'PACKING' ? 'bg-emerald-100 text-emerald-700' :
-                                                                item.role === 'PACKING_2' ? 'bg-teal-100 text-teal-700' :
-                                                                item.role === 'LOGISTIK' || item.role === 'OJOL' ? 'bg-amber-100 text-amber-700' :
-                                                                'bg-gray-100 text-gray-700'
+                                                          <td className="px-4 py-3 font-mono text-sm font-medium text-gray-900 dark:text-gray-100 tabular-nums">{item.barcode}</td>
+                                                          <td className="px-4 py-3">
+                                                             <span className={`px-2 py-0.5 text-xs font-medium rounded-md ${
+                                                                item.role === 'PICKER' || item.role === 'PICKER_2' ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300' :
+                                                                item.role === 'CHECKER' ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' :
+                                                                item.role === 'PACKING' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' :
+                                                                item.role === 'PACKING_2' ? 'bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300' :
+                                                                item.role === 'LOGISTIK' || item.role === 'OJOL' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' :
+                                                                'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
                                                              }`}>
                                                                 {item.role}
                                                              </span>
                                                           </td>
-                                                          <td className="p-3 text-sm text-gray-700 dark:text-gray-300">{item.employee_name}</td>
-                                                          <td className="p-3 text-xs text-gray-500">{item.timestamp ? new Date(Number(item.timestamp)).toLocaleString('id-ID') : '-'}</td>
-                                                          <td className="p-3 text-center">
+                                                          <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{item.employee_name}</td>
+                                                          <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 tabular-nums">{item.timestamp ? new Date(Number(item.timestamp)).toLocaleString('id-ID') : '-'}</td>
+                                                          <td className="px-4 py-3 text-center">
                                                              {item.status === 'COMPLETED' ? (
-                                                                <span className="text-green-500 font-bold text-xs">OK</span>
+                                                                <span className="text-emerald-600 dark:text-emerald-400 font-medium text-xs">OK</span>
                                                              ) : (
-                                                                <span className="text-red-500 font-bold text-xs">{item.status}</span>
+                                                                <span className="text-red-600 dark:text-red-400 font-medium text-xs">{item.status}</span>
                                                              )}
                                                           </td>
                                                        </tr>
@@ -20592,25 +21012,25 @@ INV-789012`}
 {activeBatchTab !== 'MASS_SEARCH' && (
 <div className="flex flex-col w-full h-full overflow-hidden">
 {/* COMMON BATCH DATA SEARCH BAR (SINGLE / MASS PASTE VERTIKAL) */}
-                              <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex flex-col gap-3 bg-white dark:bg-gray-800 shrink-0">
+                              <div className="px-4 sm:px-6 py-3 border-b border-gray-200 dark:border-gray-800 flex flex-col gap-3 bg-white dark:bg-gray-900 shrink-0">
                                  <div className="flex flex-col lg:flex-row gap-3 items-start lg:items-center justify-between w-full">
                                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
                                        {/* Mode Switcher: Single vs Mass */}
-                                       <div className="flex items-center p-1 bg-gray-100 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 shrink-0">
+                                       <div className="flex items-center p-1 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shrink-0">
                                           <button
                                              type="button"
                                              onClick={() => {
                                                 setBatchSearchMode('SINGLE');
                                                 setBatchPage(1);
                                              }}
-                                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                             className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                                                 batchSearchMode === 'SINGLE'
-                                                   ? 'bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                                                   : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                                                   ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100'
+                                                   : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                              }`}
                                           >
                                              <Search size={14} />
-                                             <span>Single Search</span>
+                                             <span>Pencarian Tunggal</span>
                                           </button>
                                           <button
                                              type="button"
@@ -20618,17 +21038,17 @@ INV-789012`}
                                                 setBatchSearchMode('MASS');
                                                 setBatchPage(1);
                                              }}
-                                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                             className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                                                 batchSearchMode === 'MASS'
-                                                   ? 'bg-amber-500 text-white shadow-sm'
-                                                   : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                                                   ? 'bg-blue-600 text-white'
+                                                   : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                              }`}
                                           >
                                              <Layers size={14} />
-                                             <span>Mass Search (Paste Vertikal)</span>
+                                             <span>Cari Massal</span>
                                              {batchMassSearchApplied.length > 0 && (
-                                                <span className="ml-1 px-1.5 py-0.2 bg-white text-amber-700 rounded-full text-[10px] font-extrabold">
-                                                   {batchMassSearchApplied.length}
+                                                <span className="ml-1 font-mono text-xs tabular-nums opacity-90">
+                                                   ({batchMassSearchApplied.length})
                                                 </span>
                                              )}
                                           </button>
@@ -20637,10 +21057,10 @@ INV-789012`}
                                        {/* Single Input Mode */}
                                        {batchSearchMode === 'SINGLE' && (
                                           <div className="relative w-full sm:w-80">
-                                             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                              <input
                                                 type="text"
-                                                placeholder="Cari Batch ID atau Barcode..."
+                                                placeholder="Cari batch ID atau barcode"
                                                 value={batchSearch}
                                                 onChange={(e) => {
                                                    const val = e.target.value;
@@ -20661,10 +21081,10 @@ INV-789012`}
                                                        if (!isOnlyAdmin) return;
                                                        const isCurrentlyOn = showFsSyncDevMode;
                                                        setShowFsSyncDevMode(!isCurrentlyOn);
-                                                       setSuccessToast(!isCurrentlyOn ? "⚡ Dev Mode Secret Panel Activated!" : "⚡ Dev Mode Secret Panel Deactivated!");
+                                                       setSuccessToast(!isCurrentlyOn ? "Dev Mode aktif" : "Dev Mode nonaktif");
                                                     }
                                                 }}
-                                                className="w-full pl-10 pr-10 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm"
+                                                className="w-full h-9 pl-9 pr-9 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none text-xs sm:text-sm text-gray-900 dark:text-gray-100 transition-colors"
                                              />
                                              {batchSearch && (
                                                 <button
@@ -20672,9 +21092,9 @@ INV-789012`}
                                                       setBatchSearch('');
                                                       setBatchPage(1);
                                                    }}
-                                                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+                                                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors cursor-pointer"
                                                 >
-                                                   <X size={16} />
+                                                   <X size={15} />
                                                 </button>
                                              )}
                                           </div>
@@ -20683,10 +21103,10 @@ INV-789012`}
 
                                     {/* Date & Time Filters */}
                                     <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
-                                       <div className={`relative flex items-center gap-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 outline-none focus-within:ring-2 focus-within:ring-indigo-500 h-10 transition-all select-none overflow-hidden text-xs sm:text-sm ${
-                                          isAuditBusy ? 'opacity-50 cursor-not-allowed pointer-events-none bg-gray-100 dark:bg-gray-800/60' : 'hover:bg-gray-100 dark:hover:bg-gray-800'
+                                       <div className={`relative flex items-center gap-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-3 outline-none focus-within:ring-2 focus-within:ring-blue-500/30 focus-within:border-blue-500 h-9 transition-colors select-none overflow-hidden text-xs sm:text-sm ${
+                                          isAuditBusy ? 'opacity-50 cursor-not-allowed pointer-events-none bg-gray-100 dark:bg-gray-800/60' : 'hover:bg-gray-100 dark:hover:bg-gray-700/70'
                                        }`}>
-                                          <CalendarIcon size={18} className="text-gray-400 shrink-0 pointer-events-none" />
+                                          <CalendarIcon size={16} className="text-gray-400 shrink-0 pointer-events-none" />
                                           <input
                                              type="date"
                                              disabled={isAuditBusy}
@@ -20696,7 +21116,7 @@ INV-789012`}
                                                 setBatchDateFilter(e.target.value);
                                                 setBatchPage(1);
                                              }}
-                                             className={`bg-transparent text-gray-700 dark:text-gray-200 outline-none w-full h-full text-sm select-none [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 ${
+                                             className={`bg-transparent text-gray-700 dark:text-gray-200 outline-none w-full h-full text-sm select-none tabular-nums [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 ${
                                                 isAuditBusy ? 'cursor-not-allowed pointer-events-none' : 'cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer'
                                              }`}
                                           />
@@ -20714,17 +21134,17 @@ INV-789012`}
                                                 className={`text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 shrink-0 ml-1 h-full flex items-center justify-center relative z-20 ${
                                                    isAuditBusy ? 'cursor-not-allowed pointer-events-none opacity-40' : 'cursor-pointer'
                                                 }`}
-                                                title="Reset Filter Tanggal"
+                                                title="Reset filter tanggal"
                                              >
-                                                <X size={16} />
+                                                <X size={15} />
                                              </button>
                                           )}
                                        </div>
 
-                                       <div className={`relative flex items-center gap-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 outline-none focus-within:ring-2 focus-within:ring-indigo-500 h-10 transition-all select-none overflow-hidden text-xs sm:text-sm ${
-                                          isAuditBusy ? 'opacity-50 cursor-not-allowed pointer-events-none bg-gray-100 dark:bg-gray-800/60' : 'hover:bg-gray-100 dark:hover:bg-gray-800'
+                                       <div className={`relative flex items-center gap-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-3 outline-none focus-within:ring-2 focus-within:ring-blue-500/30 focus-within:border-blue-500 h-9 transition-colors select-none overflow-hidden text-xs sm:text-sm ${
+                                          isAuditBusy ? 'opacity-50 cursor-not-allowed pointer-events-none bg-gray-100 dark:bg-gray-800/60' : 'hover:bg-gray-100 dark:hover:bg-gray-700/70'
                                        }`}>
-                                          <Clock size={18} className="text-gray-400 shrink-0 pointer-events-none" />
+                                          <Clock size={16} className="text-gray-400 shrink-0 pointer-events-none" />
                                           <input
                                              type="time"
                                              step="1"
@@ -20735,7 +21155,7 @@ INV-789012`}
                                                 setBatchTimeFilter(e.target.value);
                                                 setBatchPage(1);
                                              }}
-                                             className={`bg-transparent text-gray-700 dark:text-gray-200 outline-none w-full h-full text-sm select-none [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 ${
+                                             className={`bg-transparent text-gray-700 dark:text-gray-200 outline-none w-full h-full text-sm select-none tabular-nums [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 ${
                                                 isAuditBusy ? 'cursor-not-allowed pointer-events-none' : 'cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer'
                                              }`}
                                           />
@@ -20753,59 +21173,59 @@ INV-789012`}
                                                 className={`text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 shrink-0 ml-1 h-full flex items-center justify-center relative z-20 ${
                                                    isAuditBusy ? 'cursor-not-allowed pointer-events-none opacity-40' : 'cursor-pointer'
                                                 }`}
-                                                title="Reset Filter Jam"
+                                                title="Reset filter jam"
                                              >
-                                                <X size={16} />
+                                                <X size={15} />
                                              </button>
                                           )}
                                        </div>
 
-                                       <div className="flex items-center gap-3 mt-2 sm:mt-0">
+                                       <div className="flex items-center gap-2 mt-2 sm:mt-0 flex-wrap">
                                           {activeBatchTab === 'ITEMS' && (selectedBatchItemIds.length > 0 || isSelectAllBatchFiltered) && (
                                              <>
                                                 <button
                                                    onClick={() => setIsMoveDateBatchItemsModalOpen(true)}
-                                                   className="flex items-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-xl font-bold text-xs hover:bg-blue-100 transition-all"
+                                                   className="flex items-center gap-1.5 px-3 h-9 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-lg font-medium text-xs hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
                                                 >
-                                                   <CalendarIcon size={16} /> Pindah Tanggal
+                                                   <CalendarIcon size={15} /> Pindah Tanggal
                                                 </button>
                                                 <button
                                                    onClick={handleBulkDeleteBatchItems}
-                                                   className="flex items-center gap-2 px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-xl font-bold text-xs hover:bg-red-100 transition-all"
+                                                   className="flex items-center gap-1.5 px-3 h-9 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 rounded-lg font-medium text-xs hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors cursor-pointer tabular-nums"
                                                 >
-                                                   <Trash2 size={16} /> Hapus Terpilih ({isSelectAllBatchFiltered ? batchTotalRows : selectedBatchItemIds.length})
+                                                   <Trash2 size={15} /> Hapus ({isSelectAllBatchFiltered ? batchTotalRows : selectedBatchItemIds.length})
                                                 </button>
                                              </>
                                           )}
                                           {activeBatchTab === 'ITEMS' && (
-                                              <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-900 p-1 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold shrink-0">
+                                              <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium shrink-0 tabular-nums">
                                                  <button
                                                     type="button"
                                                     onClick={() => { setBatchItemScanFilter('ALL'); setBatchPage(1); }}
-                                                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${batchItemScanFilter === 'ALL' ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'}`}
+                                                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${batchItemScanFilter === 'ALL' ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}`}
                                                  >
                                                     Semua ({batchItemCounts.all})
                                                  </button>
                                                  <button
                                                     type="button"
                                                     onClick={() => { setBatchItemScanFilter('UNSCANNED'); setBatchPage(1); }}
-                                                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${batchItemScanFilter === 'UNSCANNED' ? 'bg-amber-500 text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'}`}
+                                                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${batchItemScanFilter === 'UNSCANNED' ? 'bg-white dark:bg-gray-700 text-amber-700 dark:text-amber-300' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}`}
                                                  >
                                                     Belum Scan ({batchItemCounts.unscanned})
                                                  </button>
                                                  <button
                                                     type="button"
                                                     onClick={() => { setBatchItemScanFilter('SCANNED'); setBatchPage(1); }}
-                                                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${batchItemScanFilter === 'SCANNED' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'}`}
+                                                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${batchItemScanFilter === 'SCANNED' ? 'bg-white dark:bg-gray-700 text-emerald-700 dark:text-emerald-300' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}`}
                                                  >
                                                     Sudah Scan ({batchItemCounts.scanned})
                                                  </button>
                                               </div>
                                            )}
                                            {activeBatchTab !== 'REKAP_ADMIN' && activeBatchTab !== 'AUDIT_KOMPARASI' && (
-                                             <div className="text-xs text-gray-500 font-bold bg-white dark:bg-gray-800 px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 shadow-sm">
-                                                Total: {activeBatchTab === 'ITEMS' ? filteredBatchDataItems.length.toLocaleString() : activeBatchTab === 'SUMMARY' ? filteredBatchSummary.length.toLocaleString() : adminImports.filter(item => activeStaffTab === 'SEMUA' ? true : item.staffName === activeStaffTab).length.toLocaleString()} data
-                                             </div>
+                                             <span className="text-xs font-mono text-gray-500 dark:text-gray-400 px-2 tabular-nums">
+                                                Total {activeBatchTab === 'ITEMS' ? filteredBatchDataItems.length.toLocaleString() : activeBatchTab === 'SUMMARY' ? filteredBatchSummary.length.toLocaleString() : adminImports.filter(item => activeStaffTab === 'SEMUA' ? true : item.staffName === activeStaffTab).length.toLocaleString()}
+                                             </span>
                                           )}
                                        </div>
                                     </div>
@@ -20813,42 +21233,32 @@ INV-789012`}
 
                                  {/* Mass Search Dropdown/Textarea Expand Panel */}
                                  {batchSearchMode === 'MASS' && (
-                                    <div className="w-full bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-2xl p-4 space-y-3">
+                                    <div className="w-full bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-3">
                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                          <div className="flex items-center gap-2">
-                                             <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                                             <span className="text-xs font-bold text-amber-900 dark:text-amber-300">
-                                                Paste Daftar Barcode Vertikal (Atas ke Bawah):
+                                          <span className="text-xs font-medium text-gray-800 dark:text-gray-200">
+                                             Daftar barcode per baris
+                                          </span>
+                                          {batchMassSearchInput.trim() && (
+                                             <span className="text-xs font-mono text-blue-600 dark:text-blue-400 tabular-nums">
+                                                {getParsedMassBarcodes(batchMassSearchInput).length} barcode terdeteksi
                                              </span>
-                                          </div>
-                                          <div className="flex items-center gap-2">
-                                             {batchMassSearchInput.trim() && (
-                                                <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200">
-                                                   {getParsedMassBarcodes(batchMassSearchInput).length} Barcode Terdeteksi
-                                                </span>
-                                             )}
-                                          </div>
+                                          )}
                                        </div>
 
                                        <textarea
                                           value={batchMassSearchInput}
                                           onChange={(e) => setBatchMassSearchInput(e.target.value)}
                                           rows={4}
-                                          placeholder={`Paste barcode vertikal di sini...
-Contoh:
-SPXID066536875668
-SPXID069983704608
-11004285496374
-LXAD-1234567890`}
-                                          className="w-full p-3 bg-white dark:bg-gray-900 border border-amber-300 dark:border-amber-800 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none font-mono text-xs text-gray-900 dark:text-white resize-y"
+                                          placeholder={`Tempel barcode per baris\nSPXID066536875668\n11004285496374\nLXAD-1234567890`}
+                                          className="w-full p-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none font-mono text-xs text-gray-900 dark:text-gray-100 resize-y"
                                        />
 
-                                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1">
-                                          <div className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
+                                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+                                          <div className="text-xs text-gray-500 dark:text-gray-400">
                                              {batchMassSearchApplied.length > 0 ? (
-                                                <span>Menampilkan hasil filter untuk <b>{batchMassSearchApplied.length}</b> barcode massal.</span>
+                                                <span>Menampilkan filter untuk <span className="font-medium text-gray-800 dark:text-gray-200 tabular-nums">{batchMassSearchApplied.length}</span> barcode</span>
                                              ) : (
-                                                <span>Paste daftar barcode di atas lalu klik &quot;Cari Massal&quot;.</span>
+                                                <span>Tempel daftar barcode di atas lalu klik Cari Massal</span>
                                              )}
                                           </div>
                                           <div className="flex items-center justify-end gap-2">
@@ -20860,7 +21270,7 @@ LXAD-1234567890`}
                                                       setBatchMassSearchApplied([]);
                                                       setBatchPage(1);
                                                    }}
-                                                   className="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-100 transition-all cursor-pointer"
+                                                   className="px-3 h-8 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                                                 >
                                                    Reset
                                                 </button>
@@ -20872,10 +21282,10 @@ LXAD-1234567890`}
                                                    setBatchMassSearchApplied(parsed);
                                                    setBatchPage(1);
                                                    if (parsed.length === 0) {
-                                                      alert("Silakan paste setidaknya 1 barcode valid.");
+                                                      alert("Silakan tempel setidaknya 1 barcode valid.");
                                                    }
                                                 }}
-                                                className="flex items-center justify-center gap-1.5 px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-md shadow-amber-500/20 active:scale-98 transition-all cursor-pointer"
+                                                className="flex items-center justify-center gap-1.5 px-3.5 h-8 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors cursor-pointer tabular-nums"
                                              >
                                                 <Search size={14} />
                                                 <span>Cari Massal ({getParsedMassBarcodes(batchMassSearchInput).length})</span>
@@ -20888,18 +21298,18 @@ LXAD-1234567890`}
 
                               {activeBatchTab === 'ITEMS' ? (
                                  <>
-                                    <div className="flex-1 overflow-auto bg-gray-50 dark:bg-gray-900/10">
+                                    <div className="flex-1 overflow-auto bg-gray-50 dark:bg-gray-950/40">
                                        {isLoadingBatchData ? (
-                                          <div className="max-w-7xl mx-auto w-full p-4 animate-pulse">
-                                             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-                                                <div className="p-4 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-                                                   <div className="w-32 h-4 bg-gray-200 dark:bg-gray-700 rounded-lg" />
-                                                   <div className="w-24 h-4 bg-gray-200 dark:bg-gray-700 rounded-lg" />
+                                          <div className="max-w-7xl mx-auto w-full p-4 sm:p-6">
+                                             <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+                                                <div className="px-4 py-3 bg-gray-50 dark:bg-gray-800/60 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+                                                   <div className="w-32 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
+                                                   <div className="w-24 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                 </div>
-                                                <div className="divide-y divide-gray-100 dark:divide-gray-700">
+                                                <div className="divide-y divide-gray-100 dark:divide-gray-800">
                                                    {[1, 2, 3, 4, 5, 6].map(n => (
-                                                      <div key={n} className="p-4 flex items-center justify-between gap-4">
-                                                         <div className="w-5 h-5 bg-gray-200 dark:bg-gray-700 rounded" />
+                                                      <div key={n} className="px-4 py-3 flex items-center justify-between gap-4">
+                                                         <div className="w-4 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                          <div className="w-28 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                          <div className="w-36 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                          <div className="w-44 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
@@ -20911,18 +21321,18 @@ LXAD-1234567890`}
                                              </div>
                                           </div>
                                        ) : batchDataList.length === 0 ? (
-                                    <div className="h-full flex flex-col items-center justify-center text-gray-400 gap-4">
-                                       <Database size={64} className="opacity-20" />
-                                       <p className="font-medium">Belum ada data batch.</p>
-                                       <button onClick={() => setIsBatchImportModalOpen(true)} className="text-indigo-600 font-bold text-sm hover:underline">Import data pertama sekarang</button>
+                                    <div className="h-full flex flex-col items-center justify-center text-gray-500 dark:text-gray-400 gap-3 py-16">
+                                       <Database size={40} className="text-gray-300 dark:text-gray-600" />
+                                       <p className="text-sm font-medium">Belum ada data batch</p>
+                                       <button onClick={() => setIsBatchImportModalOpen(true)} className="text-blue-600 dark:text-blue-400 font-medium text-sm hover:underline cursor-pointer">Import data pertama</button>
                                     </div>
                                  ) : (
-                                    <div className="max-w-7xl mx-auto w-full p-4">
-                                       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+                                    <div className="max-w-7xl mx-auto w-full p-4 sm:p-6">
+                                       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
                                           <table className="w-full text-sm text-left">
-                                             <thead className="bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 text-gray-400">
+                                             <thead className="bg-gray-50 dark:bg-gray-800/60 border-b border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400">
                                                 <tr>
-                                                   <th className="p-4 w-10">
+                                                   <th className="px-4 py-3 w-10">
                                                       <button
                                                          onClick={() => {
                                                             const unscanned = filteredBatchDataItems;
@@ -20933,20 +21343,20 @@ LXAD-1234567890`}
                                                                setSelectedBatchItemIds(unscanned.map(i => i.id));
                                                             }
                                                          }}
-                                                         className="hover:text-indigo-600 transition-colors"
+                                                         className="text-gray-400 hover:text-blue-600 transition-colors cursor-pointer"
                                                       >
                                                          {(() => {
                                                             const unscanned = filteredBatchDataItems;
-                                                            return selectedBatchItemIds.length > 0 && selectedBatchItemIds.length === unscanned.length ? <CheckSquare size={20} className="text-indigo-600" /> : <Square size={20} />;
+                                                            return selectedBatchItemIds.length > 0 && selectedBatchItemIds.length === unscanned.length ? <CheckSquare size={18} className="text-blue-600" /> : <Square size={18} />;
                                                          })()}
                                                       </button>
                                                    </th>
-                                                   <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Batch ID</th>
-                                                   <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Excel Filename</th>
-                                                   <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Barcode / AWB</th>
-                                                   <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Staff / Picker</th>
-                                                   <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Created At</th>
-                                                   <th className="p-4 font-bold uppercase tracking-wider text-[10px] text-right">Actions</th>
+                                                   <th className="px-4 py-3 font-medium text-xs">Batch ID</th>
+                                                   <th className="px-4 py-3 font-medium text-xs">File Excel</th>
+                                                   <th className="px-4 py-3 font-medium text-xs">Barcode / AWB</th>
+                                                   <th className="px-4 py-3 font-medium text-xs">Staff / Picker</th>
+                                                   <th className="px-4 py-3 font-medium text-xs">Dibuat</th>
+                                                   <th className="px-4 py-3 font-medium text-xs text-right">Aksi</th>
                                                 </tr>
                                              </thead>
                                              {(() => {
@@ -20954,21 +21364,21 @@ LXAD-1234567890`}
                                                 return selectedBatchItemIds.length > 0 && selectedBatchItemIds.length === unscanned.length && batchTotalRows > batchDataList.length && (
                                                    <tbody>
                                                       <tr>
-                                                         <td colSpan={5} className="bg-indigo-50 dark:bg-indigo-900/20 text-indigo-800 dark:text-indigo-200 p-3 text-center text-sm border-b border-indigo-100 dark:border-indigo-800">
+                                                         <td colSpan={7} className="bg-blue-50/70 dark:bg-blue-950/30 text-blue-900 dark:text-blue-200 px-4 py-2.5 text-center text-xs border-b border-blue-100 dark:border-blue-900/40 tabular-nums">
                                                             {isSelectAllBatchFiltered ? (
-                                                               <span>Semua <b>{batchTotalRows}</b> data dalam pencarian/filter ini telah dipilih. <button onClick={() => { setIsSelectAllBatchFiltered(false); setSelectedBatchItemIds([]); }} className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline ml-2">Batalkan pilihan</button></span>
+                                                               <span>Semua <span className="font-semibold">{batchTotalRows}</span> data dalam filter ini terpilih. <button onClick={() => { setIsSelectAllBatchFiltered(false); setSelectedBatchItemIds([]); }} className="text-blue-600 dark:text-blue-400 font-medium hover:underline ml-2 cursor-pointer">Batalkan</button></span>
                                                             ) : (
-                                                               <span>Semua <b>{unscanned.length}</b> data di halaman ini telah dipilih. <button onClick={() => setIsSelectAllBatchFiltered(true)} className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline ml-2">Pilih semua <b>{batchTotalRows}</b> data</button></span>
+                                                               <span>Semua <span className="font-semibold">{unscanned.length}</span> data di halaman ini terpilih. <button onClick={() => setIsSelectAllBatchFiltered(true)} className="text-blue-600 dark:text-blue-400 font-medium hover:underline ml-2 cursor-pointer">Pilih semua {batchTotalRows} data</button></span>
                                                             )}
                                                          </td>
                                                       </tr>
                                                    </tbody>
                                                 );
                                              })()}
-                                             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                                             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                                                 {filteredBatchDataItems.slice((batchPage - 1) * batchRowsPerPage, batchPage * batchRowsPerPage).map((item) => (
-                                                   <tr key={item.id} className={`hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors ${selectedBatchItemIds.includes(item.id) || isSelectAllBatchFiltered ? 'bg-indigo-50/50 dark:bg-indigo-900/10' : ''}`}>
-                                                      <td className="p-4">
+                                                   <tr key={item.id} className={`hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors ${selectedBatchItemIds.includes(item.id) || isSelectAllBatchFiltered ? 'bg-blue-50/50 dark:bg-blue-950/20' : ''}`}>
+                                                      <td className="px-4 py-3">
                                                          <button
                                                             onClick={() => {
                                                                setIsSelectAllBatchFiltered(false);
@@ -20976,50 +21386,46 @@ LXAD-1234567890`}
                                                                   prev.includes(item.id) ? prev.filter(id => id !== item.id) : [...prev, item.id]
                                                                );
                                                             }}
-                                                            className="hover:text-indigo-600 transition-colors"
+                                                            className="text-gray-400 hover:text-blue-600 transition-colors cursor-pointer"
                                                          >
-                                                            {selectedBatchItemIds.includes(item.id) || isSelectAllBatchFiltered ? <CheckSquare size={20} className="text-indigo-600" /> : <Square size={20} />}
+                                                            {selectedBatchItemIds.includes(item.id) || isSelectAllBatchFiltered ? <CheckSquare size={18} className="text-blue-600" /> : <Square size={18} />}
                                                          </button>
                                                       </td>
-                                                      <td className="p-4 font-mono font-bold text-indigo-600 dark:text-indigo-400">{item.batches?.batch_no || 'N/A'}</td>
-                                                      <td className="p-4 text-sm text-gray-600 dark:text-gray-300">
+                                                      <td className="px-4 py-3 font-mono font-medium text-blue-600 dark:text-blue-400 tabular-nums">{item.batches?.batch_no || 'N/A'}</td>
+                                                      <td className="px-4 py-3 text-xs text-gray-700 dark:text-gray-300">
                                                          {item.batches?.excel_filename ? (
-                                                            <span className="inline-flex items-center gap-1 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 px-2 py-0.5 rounded text-xs border border-green-200 dark:border-green-800">
+                                                            <span className="inline-flex items-center bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 px-2 py-0.5 rounded-md border border-gray-200 dark:border-gray-700">
                                                                {item.batches.excel_filename}
                                                             </span>
                                                          ) : (
-                                                            <span className="text-gray-400 italic text-xs">-</span>
+                                                            <span className="text-gray-400">-</span>
                                                          )}
                                                       </td>
-                                                      <td className="p-4 font-mono select-all text-gray-800 dark:text-gray-200">{item.barcode}</td>
-                                                      <td className="p-4 text-gray-700 dark:text-gray-300 font-medium text-xs">
+                                                      <td className="px-4 py-3 font-mono select-all text-gray-900 dark:text-gray-100 tabular-nums">{item.barcode}</td>
+                                                      <td className="px-4 py-3 text-gray-700 dark:text-gray-300 text-xs">
                                                          {item.is_scanned ? (
-                                                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800">
-                                                               ✓ {item.staff || 'Scanned'}
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60">
+                                                               <CheckCircle2 size={12} />
+                                                               {item.staff || 'Scanned'}
                                                             </span>
                                                          ) : item.staff ? (
-                                                            <div className="flex items-center gap-2">
-                                                               <div className="w-5 h-5 rounded bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-[9px] font-bold text-blue-600 dark:text-blue-400">
-                                                                  {item.staff.charAt(0).toUpperCase()}
-                                                               </div>
-                                                               <span>{item.staff}</span>
-                                                            </div>
+                                                            <span className="font-medium text-gray-800 dark:text-gray-200">{item.staff}</span>
                                                          ) : (
-                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-500 border border-gray-200 dark:border-gray-700">
+                                                            <span className="inline-flex items-center px-2 py-0.5 rounded-md font-medium bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700">
                                                                Belum Scan
                                                             </span>
                                                          )}
                                                       </td>
-                                                      <td className="p-4 text-gray-500 text-xs">
+                                                      <td className="px-4 py-3 text-gray-500 dark:text-gray-400 text-xs tabular-nums">
                                                          {new Date(item.created_at).toLocaleString('id-ID')}
                                                       </td>
-                                                      <td className="p-4 text-right">
+                                                      <td className="px-4 py-3 text-right">
                                                          <button
                                                             onClick={() => handleDeleteSingleBatchItem(item.id, item.barcode)}
-                                                            className="text-red-500 hover:text-red-700 p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                                                            title="Hapus Barcode"
+                                                            className="text-gray-400 hover:text-red-600 p-1.5 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors cursor-pointer"
+                                                            title="Hapus barcode"
                                                          >
-                                                            <Trash2 size={18} />
+                                                            <Trash2 size={16} />
                                                          </button>
                                                       </td>
                                                    </tr>
@@ -21031,156 +21437,149 @@ LXAD-1234567890`}
                                  )}
                               </div>
 
-                              <div className="p-4 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between bg-white dark:bg-gray-800 shrink-0">
+                              <div className="px-4 sm:px-6 py-3 border-t border-gray-200 dark:border-gray-800 flex items-center justify-between bg-white dark:bg-gray-900 shrink-0">
                                  <div className="flex items-center gap-2">
-                                    <span className="text-sm text-gray-500">Rows per page:</span>
-                                    <select value={batchRowsPerPage} onChange={(e) => { setBatchRowsPerPage(Number(e.target.value)); setBatchPage(1); fetchBatchData(); }} className="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg text-xs px-2 py-1 outline-none">
+                                    <span className="text-xs text-gray-500 dark:text-gray-400">Baris per halaman</span>
+                                    <select value={batchRowsPerPage} onChange={(e) => { setBatchRowsPerPage(Number(e.target.value)); setBatchPage(1); fetchBatchData(); }} className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs px-2 h-8 outline-none tabular-nums">
                                        <option value={100}>100</option>
                                        <option value={200}>200</option>
                                        <option value={500}>500</option>
                                     </select>
                                  </div>
-                                 <div className="flex items-center gap-4">
-                                    <span className="text-sm font-medium text-gray-500">Page {batchPage} of {Math.ceil(filteredBatchDataItems.length / batchRowsPerPage) || 1}</span>
+                                 <div className="flex items-center gap-3">
+                                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400 tabular-nums">Halaman {batchPage} dari {Math.ceil(filteredBatchDataItems.length / batchRowsPerPage) || 1}</span>
                                     <div className="flex gap-1">
                                        <button
                                           disabled={batchPage === 1}
                                           onClick={() => setBatchPage(p => p - 1)}
-                                          className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
+                                          className="h-8 w-8 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
                                        >
                                           <ChevronLeft size={16} />
                                        </button>
                                        <button
                                           disabled={batchPage * batchRowsPerPage >= filteredBatchDataItems.length}
                                           onClick={() => setBatchPage(p => p + 1)}
-                                          className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
+                                          className="h-8 w-8 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
                                        >
-                                           <ChevronRight size={16} />
-                                        </button>
-                                     </div>
-                                  </div>
-                               </div>
-                            </>
+                                          <ChevronRight size={16} />
+                                       </button>
+                                    </div>
+                                 </div>
+                              </div>
+                           </>
                          ) : activeBatchTab === 'SUMMARY' ? (
-                                 <div className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-900/10 p-4">
+                                 <div className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-950/40 p-4 sm:p-6">
                                  {/* BULK ACTIONS FOR SUMMARY */}
                                  {activeBatchTab === 'SUMMARY' && selectedBatchSummaryIds.length > 0 && (
-                                    <div className="mb-4 flex items-center gap-2 p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm animate-[fadeIn_0.3s_ease-out]">
-                                       <span className="text-sm font-medium text-gray-600 dark:text-gray-300 mr-2">
+                                    <div className="mb-4 flex flex-wrap items-center gap-2 p-3 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
+                                       <span className="text-xs font-medium text-gray-600 dark:text-gray-300 mr-2 tabular-nums">
                                           {selectedBatchSummaryIds.length} batch terpilih
                                        </span>
                                        <button
                                           onClick={() => setIsMoveDateBatchSummaryModalOpen(true)}
-                                          className="flex items-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-xl font-bold text-xs hover:bg-blue-100 transition-all animate-[slideDown_0.2s_ease-out]"
+                                          className="flex items-center gap-1.5 px-3 h-8 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-lg font-medium text-xs hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
                                        >
-                                          <CalendarIcon size={16} /> Pindah Tanggal
+                                          <CalendarIcon size={14} /> Pindah Tanggal
                                        </button>
                                        {showSecretMenu && (
                                           <button
                                              onClick={handleOpenForceAssignModal}
-                                             className="flex items-center gap-2 px-4 py-2 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-800 rounded-xl font-bold text-xs hover:bg-purple-100 transition-all animate-[slideDown_0.2s_ease-out]"
+                                             className="flex items-center gap-1.5 px-3 h-8 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium text-xs hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                                           >
-                                             <ShieldCheck size={16} /> Force Assign Picker
+                                             <ShieldCheck size={14} /> Force Assign Picker
                                           </button>
                                        )}
                                        {showSecretMenu && (
                                           <button
                                              onClick={handleCleanupAllCompletedBatches}
                                              disabled={isLoadingBatchSummary}
-                                             className="flex items-center gap-2 px-4 py-2 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 rounded-xl font-bold text-xs hover:bg-emerald-100 transition-all animate-[slideDown_0.2s_ease-out]"
+                                             className="flex items-center gap-1.5 px-3 h-8 bg-white dark:bg-gray-800 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 rounded-lg font-medium text-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
                                           >
-                                             <CheckCircle2 size={16} /> Auto Clean-up (≥ 3 Scan)
+                                             <CheckCircle2 size={14} /> Auto Clean-up (&ge; 3 Scan)
                                           </button>
                                        )}
                                           <button
                                              onClick={handleBulkDeleteBatchSummary}
-                                             className="flex items-center gap-2 px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-xl font-bold text-xs hover:bg-red-100 transition-all animate-[slideDown_0.2s_ease-out]"
+                                             className="flex items-center gap-1.5 px-3 h-8 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 rounded-lg font-medium text-xs hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors cursor-pointer tabular-nums"
                                           >
-                                             <Trash2 size={16} /> Hapus Terpilih ({selectedBatchSummaryIds.length})
+                                             <Trash2 size={14} /> Hapus ({selectedBatchSummaryIds.length})
                                           </button>
                                     </div>
                                  )}
 
                                  {/* Filter Tabs when DevMode is active */}
                                  {isDevModeSummary && (
-                                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 p-2.5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm animate-[fadeIn_0.2s_ease-out]">
-                                       <div className="flex items-center gap-2">
-                                          <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
-                                             <Filter size={15} />
-                                          </div>
-                                          <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Filter Status:</span>
-                                          <div className="flex items-center gap-1.5 bg-gray-100 dark:bg-gray-700/50 p-1 rounded-xl">
+                                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 p-3 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
+                                       <div className="flex flex-wrap items-center gap-2.5">
+                                          <span className="text-xs font-medium text-gray-600 dark:text-gray-400 flex items-center gap-1.5">
+                                             <Filter size={14} /> Filter status
+                                          </span>
+                                          <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg border border-gray-200 dark:border-gray-700 tabular-nums">
                                              <button
                                                 type="button"
                                                 onClick={() => { setBatchSummaryProgressFilter('INCOMPLETE'); setBatchSummaryPage(1); }}
-                                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                                                    batchSummaryProgressFilter === 'INCOMPLETE'
-                                                      ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/30'
-                                                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-gray-600/50'
+                                                      ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100'
+                                                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                                 }`}
                                              >
                                                 <Clock size={13} />
                                                 <span>Belum Komplit</span>
-                                                <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${
-                                                   batchSummaryProgressFilter === 'INCOMPLETE' ? 'bg-amber-600 text-white' : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300'
-                                                }`}>
+                                                <span className="font-mono text-gray-500 dark:text-gray-400">
                                                    {batchSummaryCounts.incomplete}
                                                 </span>
                                              </button>
                                              <button
                                                 type="button"
                                                 onClick={() => { setBatchSummaryProgressFilter('COMPLETE'); setBatchSummaryPage(1); }}
-                                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                                                    batchSummaryProgressFilter === 'COMPLETE'
-                                                      ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
-                                                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-gray-600/50'
+                                                      ? 'bg-white dark:bg-gray-700 text-emerald-700 dark:text-emerald-300'
+                                                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                                 }`}
                                              >
                                                 <CheckCircle2 size={13} />
                                                 <span>Sudah Komplit</span>
-                                                <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${
-                                                   batchSummaryProgressFilter === 'COMPLETE' ? 'bg-emerald-700 text-white' : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300'
-                                                }`}>
+                                                <span className="font-mono text-gray-500 dark:text-gray-400">
                                                    {batchSummaryCounts.complete}
                                                 </span>
                                              </button>
                                              <button
                                                 type="button"
                                                 onClick={() => { setBatchSummaryProgressFilter('ALL'); setBatchSummaryPage(1); }}
-                                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                                                    batchSummaryProgressFilter === 'ALL'
-                                                      ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30'
-                                                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-gray-600/50'
+                                                      ? 'bg-blue-600 text-white'
+                                                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                                 }`}
                                              >
                                                 <Layers size={13} />
                                                 <span>Semua</span>
-                                                <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${
-                                                   batchSummaryProgressFilter === 'ALL' ? 'bg-indigo-700 text-white' : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300'
-                                                }`}>
+                                                <span className="font-mono opacity-80">
                                                    {batchSummaryCounts.all}
                                                 </span>
                                              </button>
                                           </div>
                                        </div>
-                                       <div className="text-[11px] font-medium text-gray-400 flex items-center gap-1.5">
-                                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                          DevMode Aktif
+                                       <div className="text-xs font-medium text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+                                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                          DevMode aktif
                                        </div>
                                     </div>
                                  )}
 
                                  {isLoadingBatchSummary ? (
-                                    <div className="flex-1 p-4 animate-pulse">
-                                       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-                                          <div className="p-4 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-                                             <div className="w-36 h-4 bg-gray-200 dark:bg-gray-700 rounded-lg" />
-                                             <div className="w-24 h-4 bg-gray-200 dark:bg-gray-700 rounded-lg" />
+                                    <div className="flex-1">
+                                       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+                                          <div className="px-4 py-3 bg-gray-50 dark:bg-gray-800/60 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+                                             <div className="w-36 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
+                                             <div className="w-24 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                           </div>
-                                          <div className="divide-y divide-gray-100 dark:divide-gray-700">
+                                          <div className="divide-y divide-gray-100 dark:divide-gray-800">
                                              {[1, 2, 3, 4, 5].map(n => (
-                                                <div key={n} className="p-4 flex items-center justify-between gap-4">
-                                                   <div className="w-5 h-5 bg-gray-200 dark:bg-gray-700 rounded" />
+                                                <div key={n} className="px-4 py-3.5 flex items-center justify-between gap-4">
+                                                   <div className="w-4 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                    <div className="w-48 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                    <div className="w-28 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                    <div className="w-32 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
@@ -21192,11 +21591,11 @@ LXAD-1234567890`}
                                     </div>
                                  ) : (
                                     <>
-                                    <div className="flex-1 overflow-y-auto bg-white dark:bg-gray-800 rounded-t-2xl shadow-sm border border-gray-200 dark:border-gray-700">
+                                    <div className="flex-1 overflow-y-auto bg-white dark:bg-gray-900 rounded-t-xl border border-gray-200 dark:border-gray-800">
                                        <table className="w-full text-sm text-left">
-                                          <thead className="bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 text-gray-500">
+                                          <thead className="bg-gray-50 dark:bg-gray-800/60 border-b border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400">
                                              <tr>
-                                                <th className="p-4 w-12">
+                                                <th className="px-4 py-3 w-12">
                                                    <div className="flex items-center justify-center">
                                                       <input
                                                          type="checkbox"
@@ -21213,23 +21612,24 @@ LXAD-1234567890`}
                                                       />
                                                    </div>
                                                 </th>
-                                                <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Batch / Excel Filename</th>
-                                                <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Created At</th>
-                                                <th className="p-4 font-bold uppercase tracking-wider text-[10px] text-center">Progress (Scan)</th>
-                                                <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Staff / Picker</th>
-                                                <th className="p-4 font-bold uppercase tracking-wider text-[10px] text-right">Action</th>
+                                                <th className="px-4 py-3 font-medium text-xs">Batch / File Excel</th>
+                                                <th className="px-4 py-3 font-medium text-xs">Dibuat</th>
+                                                <th className="px-4 py-3 font-medium text-xs text-center">Progres Scan</th>
+                                                <th className="px-4 py-3 font-medium text-xs">Staff / Picker</th>
+                                                <th className="px-4 py-3 font-medium text-xs text-right">Aksi</th>
                                              </tr>
                                           </thead>
-                                          <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                                          <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                                              {filteredBatchSummary
                                                 .slice((batchSummaryPage - 1) * batchSummaryRowsPerPage, batchSummaryPage * batchSummaryRowsPerPage)
                                                 .map((batch) => {
                                                 const progress = batchProgressMap[batch.id];
                                                 const isComplete = progress && progress.total > 0 && progress.scanned >= progress.total;
                                                 const isSelected = selectedBatchSummaryIds.includes(batch.id);
+                                                const pct = progress && progress.total > 0 ? Math.min(100, Math.round((progress.scanned / progress.total) * 100)) : 0;
                                                 return (
-                                                   <tr key={batch.id} className={`${isSelected ? 'bg-blue-50/50 dark:bg-blue-900/10' : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'}`}>
-                                                      <td className="p-4 w-12">
+                                                   <tr key={batch.id} className={`${isSelected ? 'bg-blue-50/50 dark:bg-blue-950/20' : 'hover:bg-gray-50/80 dark:hover:bg-gray-800/40'} transition-colors`}>
+                                                      <td className="px-4 py-3 w-12">
                                                          <div className="flex items-center justify-center">
                                                             <input
                                                                type="checkbox"
@@ -21245,62 +21645,62 @@ LXAD-1234567890`}
                                                             />
                                                          </div>
                                                       </td>
-                                                      <td className="p-4">
-                                                         <div className="font-bold text-indigo-600 dark:text-indigo-400">{batch.batch_no}</div>
-                                                         {batch.excel_filename && <div className="text-xs text-green-600 dark:text-green-400 mt-1">{batch.excel_filename}</div>}
+                                                      <td className="px-4 py-3">
+                                                         <div className="font-mono font-medium text-gray-900 dark:text-gray-100 tabular-nums">{batch.batch_no}</div>
+                                                         {batch.excel_filename && <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{batch.excel_filename}</div>}
                                                       </td>
-                                                      <td className="p-4 text-xs text-gray-500">{new Date(batch.created_at).toLocaleString('id-ID')}</td>
-                                                      <td className="p-4 text-center">
+                                                      <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 tabular-nums">{new Date(batch.created_at).toLocaleString('id-ID')}</td>
+                                                      <td className="px-4 py-3 text-center">
                                                          {progress && progress.total > 0 ? (
-                                                            progress.loading ? <Loader2 size={16} className="animate-spin mx-auto text-indigo-500" /> : (
-                                                               <div className={`font-mono font-bold text-sm ${isComplete ? 'text-green-600' : 'text-amber-600'}`}>
-                                                                  {progress.scanned} / {progress.total}
+                                                            progress.loading ? <Loader2 size={16} className="animate-spin mx-auto text-blue-600" /> : (
+                                                               <div className="inline-flex flex-col items-center gap-1 min-w-[96px]">
+                                                                  <div className={`font-mono font-medium text-xs tabular-nums ${isComplete ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                                                                     {progress.scanned} / {progress.total}
+                                                                  </div>
+                                                                  <div className="w-24 h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+                                                                     <div className={`h-full transition-[width] duration-300 ${isComplete ? 'bg-emerald-600' : 'bg-blue-600'}`} style={{ width: `${pct}%` }} />
+                                                                  </div>
                                                                </div>
                                                             )
                                                          ) : progress?.loading ? (
-                                                            <Loader2 size={16} className="animate-spin mx-auto text-indigo-500" />
+                                                            <Loader2 size={16} className="animate-spin mx-auto text-blue-600" />
                                                          ) : (
-                                                            <span className="text-xs text-gray-400 italic">Belum dicek</span>
+                                                            <span className="text-xs text-gray-400">Belum dicek</span>
                                                          )}
                                                       </td>
-                                                      <td className="p-4 text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                      <td className="px-4 py-3 text-xs font-medium text-gray-700 dark:text-gray-300">
                                                          {progress?.staff && progress.staff !== '-' ? (
-                                                            <div className="flex items-center gap-2">
-                                                               <div className="w-5 h-5 rounded bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-[9px] font-bold text-blue-600 dark:text-blue-400">
-                                                                  {progress.staff.charAt(0).toUpperCase()}
-                                                               </div>
-                                                               <span>{progress.staff}</span>
-                                                            </div>
+                                                            <span>{progress.staff}</span>
                                                          ) : (
-                                                            <span className="text-gray-400 italic">-</span>
+                                                            <span className="text-gray-400">-</span>
                                                          )}
                                                       </td>
-                                                      <td className="p-4 text-right">
+                                                      <td className="px-4 py-3 text-right">
                                                          <button 
                                                             onClick={() => checkBatchProgress(batch.id)} 
                                                             disabled={progress?.loading}
-                                                            className="px-3 py-1.5 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-400 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1"
+                                                            className="px-3 h-8 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                                                          >
-                                                            <RefreshCw size={12} className={progress?.loading ? 'animate-spin' : ''} /> Cek
+                                                            <RefreshCw size={12} className={progress?.loading ? 'animate-spin' : 'text-gray-500'} /> Cek
                                                          </button>
                                                       </td>
                                                    </tr>
                                                 );
                                              })}
                                              {filteredBatchSummary.length === 0 && (
-                                                <tr><td colSpan={6} className="p-8 text-center text-gray-400">Tidak ada batch data</td></tr>
+                                                <tr><td colSpan={6} className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">Tidak ada batch data</td></tr>
                                              )}
                                           </tbody>
                                        </table>
                                     </div>
                                     
-                                    <div className="p-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+                                    <div className="px-4 py-3 border-t border-l border-r border-b border-gray-200 dark:border-gray-800 rounded-b-xl bg-white dark:bg-gray-900 flex flex-col sm:flex-row items-center justify-between gap-4">
                                        <div className="flex items-center gap-2">
-                                          <span className="text-sm text-gray-500">Rows per page:</span>
+                                          <span className="text-xs text-gray-500 dark:text-gray-400">Baris per halaman</span>
                                           <select 
                                              value={batchSummaryRowsPerPage} 
                                              onChange={(e) => { setBatchSummaryRowsPerPage(Number(e.target.value)); setBatchSummaryPage(1); }}
-                                             className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                             className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-2 h-8 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums"
                                           >
                                              <option value={10}>10</option>
                                              <option value={20}>20</option>
@@ -21309,24 +21709,24 @@ LXAD-1234567890`}
                                              <option value={500}>500</option>
                                           </select>
                                        </div>
-                                       <span className="text-sm text-gray-500">
-                                          Showing {filteredBatchSummary.length === 0 ? 0 : (batchSummaryPage - 1) * batchSummaryRowsPerPage + 1} to {Math.min(batchSummaryPage * batchSummaryRowsPerPage, filteredBatchSummary.length)} of {filteredBatchSummary.length} entries
+                                       <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">
+                                          Menampilkan {filteredBatchSummary.length === 0 ? 0 : (batchSummaryPage - 1) * batchSummaryRowsPerPage + 1}–{Math.min(batchSummaryPage * batchSummaryRowsPerPage, filteredBatchSummary.length)} dari {filteredBatchSummary.length}
                                        </span>
                                        <div className="flex items-center gap-1">
                                           <button 
                                              disabled={batchSummaryPage === 1} 
                                              onClick={() => setBatchSummaryPage(p => p - 1)}
-                                             className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                             className="h-8 w-8 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                                           >
                                              <ChevronLeft size={16} />
                                           </button>
-                                          <span className="text-sm font-medium px-3 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+                                          <span className="text-xs font-medium px-3 h-8 flex items-center bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg tabular-nums">
                                              {batchSummaryPage}
                                           </span>
                                           <button 
                                              disabled={batchSummaryPage * batchSummaryRowsPerPage >= filteredBatchSummary.length} 
                                              onClick={() => setBatchSummaryPage(p => p + 1)}
-                                             className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                             className="h-8 w-8 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                                           >
                                              <ChevronRight size={16} />
                                           </button>
@@ -21336,34 +21736,31 @@ LXAD-1234567890`}
                                  )}
                               </div>
                            ) : activeBatchTab === 'REKAP_ADMIN' ? (
-                              <div className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-900/10 p-4">
-                                 <div className="flex flex-col gap-4 mb-4 border-b border-gray-200 dark:border-gray-700 pb-2">
-                                    <div className="flex items-center justify-between">
-                                       <div className="flex items-center gap-3 bg-white dark:bg-gray-800 px-4 py-2 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-                                          <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg text-indigo-600 dark:text-indigo-400">
-                                             <Package size={18} />
-                                          </div>
+                              <div className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-950/40 p-4 sm:p-6">
+                                 <div className="flex flex-col gap-3 mb-4 pb-3 border-b border-gray-200 dark:border-gray-800">
+                                    <div className="flex items-center justify-between flex-wrap gap-3">
+                                       <div className="flex items-center gap-3 bg-white dark:bg-gray-900 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-800">
                                           <div>
-                                             <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Grand Total Resi</div>
-                                             <div className="text-lg font-black text-gray-800 dark:text-gray-100 leading-tight">
+                                             <div className="text-xs font-medium text-gray-500 dark:text-gray-400">Grand Total Resi</div>
+                                             <div className="text-xl font-semibold text-gray-900 dark:text-gray-100 leading-tight tabular-nums mt-0.5">
                                                 {adminImports.reduce((sum, item) => sum + (item.jumlah || 0), 0).toLocaleString()}
                                              </div>
                                           </div>
                                        </div>
                                     </div>
-                                    <div className="flex flex-wrap gap-2">
+                                    <div className="flex flex-wrap gap-1.5">
                                        {['SEMUA', ...STAFF_NAMES, 'LAINNYA'].map(staff => {
                                           const count = staff === 'SEMUA' ? adminImports.length : adminImports.filter(item => item.staffName === staff).length;
                                           return (
                                           <button
                                              key={staff}
                                              onClick={() => setActiveStaffTab(staff)}
-                                             className={`px-4 py-2 font-bold text-xs rounded-t-lg transition-colors ${activeStaffTab === staff ? 'bg-white dark:bg-gray-800 text-indigo-600 border-t border-l border-r border-gray-200 dark:border-gray-700 -mb-[3px] z-10 relative shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]' : 'bg-transparent text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-800 border-t border-l border-r border-transparent'}`}
+                                             className={`px-3 py-1.5 font-medium text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${activeStaffTab === staff ? 'bg-blue-600 text-white' : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
                                           >
                                              <span>{staff}</span>
                                              {count > 0 && (
-                                                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${activeStaffTab === staff ? 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300' : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}`}>
-                                                   {count}
+                                                <span className={`font-mono text-xs tabular-nums ${activeStaffTab === staff ? 'text-blue-100' : 'text-gray-400 dark:text-gray-500'}`}>
+                                                   ({count})
                                                 </span>
                                              )}
                                           </button>
@@ -21413,63 +21810,59 @@ LXAD-1234567890`}
 
                                      return (
                                         <>
-                                  <div className="mb-3 flex flex-wrap gap-2 justify-between items-center bg-white dark:bg-gray-800 p-3 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                                  <div className="mb-3 flex flex-wrap gap-3 justify-between items-center bg-white dark:bg-gray-900 p-3 rounded-xl border border-gray-200 dark:border-gray-800">
                                      <div className="flex flex-wrap items-center gap-3">
-                                        <div className="flex items-center gap-2 text-sm font-bold text-gray-700 dark:text-gray-300">
-                                           Total Resi <span className="text-indigo-600 dark:text-indigo-400">{activeStaffTab}</span>: 
-                                           <span className="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded text-lg font-black">
+                                        <div className="flex items-center gap-2 text-xs font-medium text-gray-600 dark:text-gray-300">
+                                           <span>Total resi {activeStaffTab}</span>
+                                           <span className="font-mono text-base font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
                                               {filteredStaffData.reduce((sum, item) => sum + (item.jumlah || 0), 0).toLocaleString()}
                                            </span>
                                         </div>
 
-                                        <div className="flex items-center gap-1.5 bg-gray-100 dark:bg-gray-800/80 p-1 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold">
+                                        <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium tabular-nums">
                                            <button
                                               type="button"
                                               onClick={() => setRekapStatusFilter('ALL')}
-                                              className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                                              className={`px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer ${
                                                  rekapStatusFilter === 'ALL'
-                                                    ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm font-black'
-                                                    : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                                                    ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100'
+                                                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                               }`}
                                            >
                                               <span>Semua</span>
-                                              <span className="px-1.5 py-0.2 rounded-full bg-gray-200 dark:bg-gray-600 text-[10px]">
+                                              <span className="font-mono text-gray-500 dark:text-gray-400">
                                                  {totalStaffCount}
                                               </span>
                                            </button>
                                            <button
                                               type="button"
                                               onClick={() => setRekapStatusFilter('INCOMPLETE')}
-                                              className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                                              className={`px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer ${
                                                  rekapStatusFilter === 'INCOMPLETE'
-                                                    ? 'bg-rose-500 text-white shadow-sm font-black'
-                                                    : 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                                                    ? 'bg-white dark:bg-gray-700 text-rose-700 dark:text-rose-300'
+                                                    : 'text-gray-500 dark:text-gray-400 hover:text-rose-600 dark:hover:text-rose-400'
                                               }`}
                                               title="Tampilkan hanya batch yang belum di-scan Leader atau Picker"
                                            >
-                                              <span className="w-2 h-2 rounded-full bg-rose-400 dark:bg-rose-300 animate-pulse"></span>
+                                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                                               <span>Perlu Follow-up</span>
-                                              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                                                 rekapStatusFilter === 'INCOMPLETE' ? 'bg-rose-700 text-white' : 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-extrabold'
-                                              }`}>
+                                              <span className="font-mono text-rose-600 dark:text-rose-400">
                                                  {incompleteStaffCount}
                                               </span>
                                            </button>
                                            <button
                                               type="button"
                                               onClick={() => setRekapStatusFilter('SUCCESS')}
-                                              className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                                              className={`px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer ${
                                                  rekapStatusFilter === 'SUCCESS'
-                                                    ? 'bg-emerald-600 text-white shadow-sm font-black'
-                                                    : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                                                    ? 'bg-white dark:bg-gray-700 text-emerald-700 dark:text-emerald-300'
+                                                    : 'text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400'
                                               }`}
                                               title="Tampilkan hanya batch yang sudah lengkap di-scan Leader & Picker"
                                            >
                                               <CheckCircle2 size={13} />
                                               <span>Sudah Sukses</span>
-                                              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                                                 rekapStatusFilter === 'SUCCESS' ? 'bg-emerald-800 text-white' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold'
-                                              }`}>
+                                              <span className="font-mono text-emerald-600 dark:text-emerald-400">
                                                  {successStaffCount}
                                               </span>
                                            </button>
@@ -21481,7 +21874,7 @@ LXAD-1234567890`}
                                            <button 
                                               onClick={handleDeleteSelectedRekap}
                                               disabled={isLoadingAdminImports}
-                                              className="flex items-center gap-2 px-3 py-1.5 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors text-xs font-bold cursor-pointer"
+                                              className="flex items-center gap-1.5 px-3 h-8 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors text-xs font-medium cursor-pointer tabular-nums"
                                            >
                                               <Trash2 size={14} /> Hapus {selectedRekapIds.length} Data
                                            </button>
@@ -21495,27 +21888,27 @@ LXAD-1234567890`}
                                                  if (itemsToCopy.length > 0) {
                                                     const textToCopy = itemsToCopy.map(item => item.excelFilename || item.batchId || '').filter(Boolean).join('\n');
                                                     navigator.clipboard.writeText(textToCopy);
-                                                    setSuccessToast(`Berhasil menyalin ${itemsToCopy.length} nama batch!`);
+                                                    setSuccessToast(`Berhasil menyalin ${itemsToCopy.length} nama batch`);
                                                  }
                                               }}
-                                              className="flex items-center gap-2 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors text-xs font-bold cursor-pointer"
-                                              title="Salin Nama Batch"
+                                              className="flex items-center gap-1.5 px-3 h-8 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-xs font-medium cursor-pointer tabular-nums"
+                                              title="Salin nama batch"
                                            >
-                                              <Copy size={14} /> Salin Nama Batch {selectedRekapIds.length > 0 ? `(${selectedRekapIds.length})` : ''}
+                                              <Copy size={14} className="text-gray-500" /> Salin Nama Batch {selectedRekapIds.length > 0 ? `(${selectedRekapIds.length})` : ''}
                                            </button>
                                         )}
                                      </div>
                                   </div>
 
-                                  <div className="flex-1 overflow-y-auto bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none shadow-sm border border-gray-200 dark:border-gray-700 relative z-0">
+                                  <div className="flex-1 overflow-y-auto bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 relative z-0">
                                      {isLoadingAdminImports ? (
-                                        <div className="flex justify-center items-center h-40"><Loader2 className="animate-spin text-indigo-500" size={32} /></div>
+                                        <div className="flex justify-center items-center h-40"><Loader2 className="animate-spin text-blue-600" size={28} /></div>
                                      ) : (
                                         <table className="w-full text-sm text-left">
-                                           <thead className="bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 text-gray-500 sticky top-0 z-10 shadow-sm">
+                                           <thead className="bg-gray-50 dark:bg-gray-800/80 border-b border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400 sticky top-0 z-10">
                                               <tr>
                                                  {showAdminRekapActions && (
-                                                    <th className="p-3.5 font-bold uppercase tracking-wider text-[10px] w-10 text-center">
+                                                    <th className="px-4 py-3 font-medium text-xs w-10 text-center">
                                                        <input 
                                                           type="checkbox" 
                                                           checked={isAllSelected}
@@ -21526,42 +21919,42 @@ LXAD-1234567890`}
                                                                 setSelectedRekapIds([]);
                                                              }
                                                           }}
-                                                          className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                                                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                                                        />
                                                     </th>
                                                  )}
                                                  <th 
                                                     onClick={() => setRekapTimeSortOrder(prev => prev === 'ASC' ? 'DESC' : 'ASC')}
-                                                    className="p-3.5 font-bold uppercase tracking-wider text-[10px] cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors select-none"
-                                                    title={`Urutkan Timestamp: ${rekapTimeSortOrder === 'ASC' ? 'A-Z (Terlama ke Terbaru)' : 'Z-A (Terbaru ke Terlama)'}`}
+                                                    className="px-4 py-3 font-medium text-xs cursor-pointer hover:text-gray-900 dark:hover:text-gray-200 transition-colors select-none"
+                                                    title={`Urutkan waktu: ${rekapTimeSortOrder === 'ASC' ? 'Terlama ke Terbaru' : 'Terbaru ke Terlama'}`}
                                                  >
                                                     <div className="flex items-center gap-1">
-                                                       <span>TANGGAL</span>
+                                                       <span>Tanggal</span>
                                                        {rekapTimeSortOrder === 'ASC' ? (
-                                                          <ChevronUp size={13} className="text-indigo-600 dark:text-indigo-400" />
+                                                          <ChevronUp size={13} className="text-blue-600 dark:text-blue-400" />
                                                        ) : (
-                                                          <ChevronDown size={13} className="text-indigo-600 dark:text-indigo-400" />
+                                                          <ChevronDown size={13} className="text-blue-600 dark:text-blue-400" />
                                                        )}
                                                     </div>
                                                  </th>
-                                                 <th className="p-3.5 font-bold uppercase tracking-wider text-[10px]">NAMA BATCH</th>
-                                                 <th className="p-3.5 font-bold uppercase tracking-wider text-[10px] text-center">JUMLAH</th>
-                                                 <th className="p-3.5 font-bold uppercase tracking-wider text-[10px]">SCAN LEADER/OJOL/RSB</th>
-                                                 <th className="p-3.5 font-bold uppercase tracking-wider text-[10px]">SCAN PICKER</th>
-                                                 <th className="p-3.5 font-bold uppercase tracking-wider text-[10px] text-center">STATUS</th>
-                                                 <th className="p-3.5 font-bold uppercase tracking-wider text-[10px]">BATCH MANAJEMEN</th>
+                                                 <th className="px-4 py-3 font-medium text-xs">Nama Batch</th>
+                                                 <th className="px-4 py-3 font-medium text-xs text-center">Jumlah</th>
+                                                 <th className="px-4 py-3 font-medium text-xs">Scan Leader / Ojol</th>
+                                                 <th className="px-4 py-3 font-medium text-xs">Scan Picker</th>
+                                                 <th className="px-4 py-3 font-medium text-xs text-center">Status</th>
+                                                 <th className="px-4 py-3 font-medium text-xs">Batch Manajemen</th>
                                               </tr>
                                            </thead>
-                                           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                                           <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                                               {currentStaffData.map(item => (
                                                  <React.Fragment key={item.id}>
                                                     <tr className={`transition-colors ${
                                                        !item.isSuccess
-                                                          ? 'bg-rose-50/60 dark:bg-rose-950/20 border-l-4 border-l-rose-500 hover:bg-rose-100/60 dark:hover:bg-rose-900/30'
-                                                          : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'
-                                                    } ${selectedRekapIds.includes(item.id) ? '!bg-indigo-50/50 dark:!bg-indigo-900/20' : ''}`}>
+                                                          ? 'bg-rose-50/40 dark:bg-rose-950/15 hover:bg-rose-50/70 dark:hover:bg-rose-950/25'
+                                                          : 'hover:bg-gray-50/80 dark:hover:bg-gray-800/40'
+                                                    } ${selectedRekapIds.includes(item.id) ? 'bg-blue-50/50 dark:bg-blue-950/20' : ''}`}>
                                                        {showAdminRekapActions && (
-                                                          <td className="p-3.5 text-center">
+                                                          <td className="px-4 py-3 text-center">
                                                              <input 
                                                                 type="checkbox" 
                                                                 checked={selectedRekapIds.includes(item.id)}
@@ -21572,19 +21965,19 @@ LXAD-1234567890`}
                                                                       setSelectedRekapIds(prev => prev.filter(id => id !== item.id));
                                                                    }
                                                                 }}
-                                                                className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                                                                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                                                              />
                                                           </td>
                                                        )}
-                                                       <td className="p-3.5 text-xs font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                                                       <td className="px-4 py-3 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap tabular-nums">
                                                           {new Date(item.timestamp).toLocaleString('id-ID', {
                                                              day: '2-digit', month: '2-digit', year: 'numeric',
                                                              hour: '2-digit', minute: '2-digit', second: '2-digit'
                                                           })}
                                                        </td>
-                                                       <td className="p-3.5 text-xs font-bold text-gray-700 dark:text-gray-200">
+                                                       <td className="px-4 py-3 text-xs font-medium text-gray-900 dark:text-gray-100">
                                                           <div className="flex items-center gap-1.5">
-                                                             <span className="font-semibold">{item.excelFilename}</span>
+                                                             <span>{item.excelFilename}</span>
                                                              {showAdminRekapActions && (
                                                                 <button
                                                                    type="button"
@@ -21596,94 +21989,94 @@ LXAD-1234567890`}
                                                                          setSuccessToast(`Nama batch disalin: ${nameToCopy}`);
                                                                       }
                                                                    }}
-                                                                   className="p-1 rounded text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors cursor-pointer"
-                                                                   title="Salin Nama Batch"
+                                                                   className="p-1 rounded text-gray-400 hover:text-blue-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+                                                                   title="Salin nama batch"
                                                                 >
                                                                    <Copy size={13} />
                                                                 </button>
                                                              )}
                                                           </div>
                                                        </td>
-                                                       <td className="p-3.5 text-xs font-extrabold text-indigo-600 dark:text-indigo-400 text-center">
+                                                       <td className="px-4 py-3 font-mono text-xs font-semibold text-gray-900 dark:text-gray-100 text-center tabular-nums">
                                                           {item.jumlah}
                                                        </td>
-                                                       <td className="p-3.5 text-xs">
+                                                       <td className="px-4 py-3 text-xs">
                                                           {item.isLeaderScanned ? (
                                                              <div className="flex flex-col gap-0.5">
-                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 w-fit">
-                                                                   <CheckCircle2 size={12} className="text-emerald-600 dark:text-emerald-400" />
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 w-fit">
+                                                                   <CheckCircle2 size={12} />
                                                                    <span>{item.leaderName || 'LEADER'}</span>
                                                                 </span>
                                                                 {item.leaderAssignees && item.leaderAssignees.length > 0 && (
-                                                                   <span className="text-[10px] text-gray-500 dark:text-gray-400 pl-1">
-                                                                      Assign: <strong className="text-gray-700 dark:text-gray-200">{item.leaderAssignees.join(', ')}</strong>
+                                                                   <span className="text-xs text-gray-500 dark:text-gray-400 pl-0.5">
+                                                                      Assign: <span className="font-medium text-gray-700 dark:text-gray-200">{item.leaderAssignees.join(', ')}</span>
                                                                    </span>
                                                                 )}
                                                              </div>
                                                           ) : (
-                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 w-fit">
-                                                                <XCircle size={12} className="text-rose-500" />
+                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 w-fit">
+                                                                <XCircle size={12} />
                                                                 <span>Belum Leader</span>
                                                              </span>
                                                           )}
                                                        </td>
-                                                       <td className="p-3.5 text-xs">
+                                                       <td className="px-4 py-3 text-xs">
                                                           {item.isPickerComplete ? (
                                                              <div className="flex flex-col gap-0.5">
-                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 w-fit">
-                                                                   <CheckCircle2 size={12} className="text-emerald-600 dark:text-emerald-400" />
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 w-fit tabular-nums">
+                                                                   <CheckCircle2 size={12} />
                                                                    <span>{item.pickerScannedCount}/{item.jumlah} Selesai</span>
                                                                 </span>
                                                                 {item.pickerNames && item.pickerNames.length > 0 && (
-                                                                   <span className="text-[10px] text-gray-500 dark:text-gray-400 pl-1 truncate max-w-[150px]" title={item.pickerNames.join(', ')}>
-                                                                      Picker: <strong className="text-gray-700 dark:text-gray-200">{item.pickerNames.join(', ')}</strong>
+                                                                   <span className="text-xs text-gray-500 dark:text-gray-400 pl-0.5 truncate max-w-[160px]" title={item.pickerNames.join(', ')}>
+                                                                      Picker: <span className="font-medium text-gray-700 dark:text-gray-200">{item.pickerNames.join(', ')}</span>
                                                                    </span>
                                                                 )}
                                                              </div>
                                                           ) : item.pickerScannedCount && item.pickerScannedCount > 0 ? (
                                                              <div className="flex flex-col gap-0.5">
-                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 w-fit">
-                                                                   <Clock size={12} className="text-amber-500" />
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-xs bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 w-fit tabular-nums">
+                                                                   <Clock size={12} />
                                                                    <span>{item.pickerScannedCount}/{item.jumlah} Proses</span>
                                                                 </span>
                                                                 {item.pickerNames && item.pickerNames.length > 0 && (
-                                                                   <span className="text-[10px] text-gray-500 dark:text-gray-400 pl-1 truncate max-w-[150px]" title={item.pickerNames.join(', ')}>
-                                                                      Picker: <strong className="text-gray-700 dark:text-gray-200">{item.pickerNames.join(', ')}</strong>
+                                                                   <span className="text-xs text-gray-500 dark:text-gray-400 pl-0.5 truncate max-w-[160px]" title={item.pickerNames.join(', ')}>
+                                                                      Picker: <span className="font-medium text-gray-700 dark:text-gray-200">{item.pickerNames.join(', ')}</span>
                                                                    </span>
                                                                 )}
                                                              </div>
                                                           ) : (
-                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 w-fit">
-                                                                <XCircle size={12} className="text-rose-500" />
+                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 w-fit tabular-nums">
+                                                                <XCircle size={12} />
                                                                 <span>0/{item.jumlah} Belum Scan</span>
                                                              </span>
                                                           )}
                                                        </td>
-                                                       <td className="p-3.5 text-xs text-center">
+                                                       <td className="px-4 py-3 text-xs text-center">
                                                           {item.isSuccess ? (
-                                                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-black text-[11px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-sm whitespace-nowrap">
+                                                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-medium text-xs bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 whitespace-nowrap">
                                                                 <CheckCircle2 size={13} />
-                                                                <span>SUKSES</span>
+                                                                <span>Sukses</span>
                                                              </span>
                                                           ) : (
-                                                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-black text-[11px] bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700 shadow-sm animate-pulse whitespace-nowrap">
+                                                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-medium text-xs bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 whitespace-nowrap">
                                                                 <AlertCircle size={13} />
-                                                                <span>FOLLOW-UP</span>
+                                                                <span>Follow-up</span>
                                                              </span>
                                                           )}
                                                        </td>
-                                                       <td className="p-3.5 text-xs">
+                                                       <td className="px-4 py-3 text-xs">
                                                           <div className="flex items-center gap-2">
-                                                             <span className="font-mono bg-gray-50 dark:bg-gray-900/50 text-gray-500 px-2 py-1 rounded border border-gray-200 dark:border-gray-700 text-[11px]">
+                                                             <span className="font-mono bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 px-2 py-1 rounded-md border border-gray-200 dark:border-gray-700 text-xs tabular-nums">
                                                                 {item.batchId}
                                                              </span>
                                                              {item.barcodes && item.barcodes.length > 0 && (
                                                                 <button
                                                                    onClick={() => setExpandedRekapId(expandedRekapId === item.id ? null : item.id)}
-                                                                   className={`p-1.5 rounded transition-all cursor-pointer ${expandedRekapId === item.id ? 'bg-indigo-600 text-white shadow-md' : 'bg-gray-100 dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/30'}`}
-                                                                   title="Lihat Detail Resi"
+                                                                   className={`p-1.5 rounded-md transition-colors cursor-pointer ${expandedRekapId === item.id ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'}`}
+                                                                   title="Lihat detail resi"
                                                                 >
-                                                                   {expandedRekapId === item.id ? <EyeOff size={16} /> : <Eye size={16} />}
+                                                                   {expandedRekapId === item.id ? <EyeOff size={15} /> : <Eye size={15} />}
                                                                 </button>
                                                              )}
                                                              {showAdminRekapActions && (
@@ -21694,46 +22087,46 @@ LXAD-1234567890`}
                                                                       handleDeleteSingleRekap(item);
                                                                    }}
                                                                    disabled={isLoadingAdminImports}
-                                                                   className="flex items-center gap-1 px-2 py-1 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 border border-red-200 dark:border-red-800 rounded transition-colors text-xs font-bold cursor-pointer"
-                                                                   title="Hapus 1 Data Batch Ini"
+                                                                   className="flex items-center gap-1 px-2 py-1 bg-white dark:bg-gray-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 border border-gray-200 dark:border-gray-700 rounded-md transition-colors text-xs font-medium cursor-pointer"
+                                                                   title="Hapus 1 data batch ini"
                                                                 >
                                                                    <Trash2 size={13} />
-                                                                   <span className="text-[11px] font-bold hidden sm:inline">Hapus</span>
+                                                                   <span className="hidden sm:inline">Hapus</span>
                                                                 </button>
                                                              )}
                                                           </div>
                                                        </td>
                                                     </tr>
                                                     {expandedRekapId === item.id && item.barcodes && (
-                                                       <tr className="bg-indigo-50/50 dark:bg-indigo-900/10">
-                                                          <td colSpan={showAdminRekapActions ? 8 : 7} className="p-4 border-t border-indigo-100 dark:border-indigo-800/30">
+                                                       <tr className="bg-gray-50/70 dark:bg-gray-800/30">
+                                                          <td colSpan={showAdminRekapActions ? 8 : 7} className="p-4 border-t border-gray-200 dark:border-gray-800">
                                                              <div className="flex flex-col gap-2 max-w-xl">
                                                                 <div className="flex items-center justify-between">
-                                                                   <h4 className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
-                                                                      <Package size={14} /> Daftar Resi ({item.barcodes.length})
+                                                                   <h4 className="text-xs font-medium text-gray-700 dark:text-gray-300 flex items-center gap-1.5 tabular-nums">
+                                                                      <Package size={14} className="text-gray-500" /> Daftar resi ({item.barcodes.length})
                                                                    </h4>
                                                                    <button 
                                                                       onClick={() => {
                                                                          navigator.clipboard.writeText(item.barcodes!.join('\n'));
-                                                                         alert('Berhasil menyalin semua resi!');
+                                                                         alert('Berhasil menyalin semua resi.');
                                                                       }}
-                                                                      className="flex items-center gap-1.5 px-2 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                                                      className="flex items-center gap-1.5 px-2.5 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md text-xs text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                                                                    >
-                                                                      <Copy size={12} /> Salin Semua
+                                                                      <Copy size={12} /> Salin semua
                                                                    </button>
                                                                 </div>
-                                                                <div className="flex flex-col gap-1 max-h-48 overflow-y-auto p-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-inner">
+                                                                <div className="flex flex-col gap-1 max-h-48 overflow-y-auto p-2 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800">
                                                                    {item.barcodes.map(bc => (
-                                                                      <div key={bc} className="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors group">
-                                                                         <span className="text-xs font-mono font-bold text-gray-700 dark:text-gray-200">{bc}</span>
+                                                                      <div key={bc} className="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors group">
+                                                                         <span className="text-xs font-mono font-medium text-gray-800 dark:text-gray-200 tabular-nums">{bc}</span>
                                                                          <button 
                                                                             onClick={() => {
                                                                                navigator.clipboard.writeText(bc);
                                                                             }}
-                                                                            className="text-gray-400 hover:text-indigo-600 p-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                                                                            title="Salin Resi"
+                                                                            className="text-gray-400 hover:text-blue-600 p-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                                                                            title="Salin resi"
                                                                          >
-                                                                            <Copy size={14} />
+                                                                            <Copy size={13} />
                                                                          </button>
                                                                       </div>
                                                                    ))}
@@ -21746,11 +22139,8 @@ LXAD-1234567890`}
                                               ))}
                                               {currentStaffData.length === 0 && (
                                                  <tr>
-                                                    <td colSpan={showAdminRekapActions ? 8 : 7} className="p-10 text-center text-gray-400">
-                                                       <div className="flex flex-col items-center gap-2">
-                                                          <Database size={40} className="opacity-20" />
-                                                          <span>Tidak ada rekap print untuk {activeStaffTab} pada filter ini.</span>
-                                                       </div>
+                                                    <td colSpan={showAdminRekapActions ? 8 : 7} className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                                                       Tidak ada rekap print untuk {activeStaffTab} pada filter ini
                                                     </td>
                                                  </tr>
                                               )}
@@ -22534,64 +22924,58 @@ LXAD-1234567890`}
                 )}
 
 {(activeView === 'BATCH_DATA_2' || activeView === 'BATCH_DATA_3') && (
-                           <div className="w-full flex flex-col bg-white dark:bg-gray-800">
-                              <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shrink-0">
-                                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 w-full">
-                                    <div className="flex items-center gap-3">
-                                       <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-200/60 dark:border-indigo-800/60 shadow-sm">
-                                          <Database className="w-5 h-5 sm:w-6 sm:h-6" />
-                                       </div>
-                                       <div>
-                                          <div className="flex items-center gap-2">
-                                             <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
-                                                {activeView === 'BATCH_DATA_3' ? 'Batch management' : 'Progress Order'}
-                                             </h2>
-                                          </div>
-                                          <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm mt-0.5">
-                                             Kelola daftar barcode per batch untuk sinkronisasi otomatis.
-                                          </p>
-                                       </div>
+                           <div className="w-full flex flex-col bg-gray-50 dark:bg-gray-950/40">
+                              <div className="px-4 sm:px-6 pt-5 pb-0 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0">
+                                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 w-full">
+                                    <div>
+                                       <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 tracking-tight">
+                                          {activeView === 'BATCH_DATA_3' ? 'Batch management' : 'Progress Order'}
+                                       </h2>
+                                       <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm mt-1">
+                                          Kelola daftar barcode per batch untuk sinkronisasi otomatis
+                                       </p>
                                     </div>
-                                    <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+                                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                                        {currentAdmin?.username !== 'Tamu' && (<>
-                                       <button
-                                          onClick={() => setIsImportCancelModalOpen(true)}
-                                          disabled={isLoadingBatchData}
-                                          className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs sm:text-sm transition-all shadow-lg shadow-amber-200 dark:shadow-none h-10 sm:h-11 cursor-pointer"
-                                          title="Import data cancel dari file Excel/CSV"
-                                       >
-                                          <Ban size={16} />
-                                          <span>Import Cancel</span>
-                                       </button>
                                        <button
                                           onClick={() => setIsExcelImportModalOpen(true)}
                                           disabled={isLoadingBatchData}
-                                          className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 ${isLoadingBatchData ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700'} text-white rounded-xl font-bold text-xs sm:text-sm transition-all shadow-lg shadow-green-200 dark:shadow-none h-10 sm:h-11`}
+                                          className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 h-9 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-lg font-medium text-xs sm:text-sm transition-colors cursor-pointer"
                                        >
                                           {isLoadingBatchData ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
                                           <span>Import Excel</span>
                                        </button>
                                        <button
                                           onClick={() => setIsBatchImportModalOpen(true)}
-                                          className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs sm:text-sm transition-all shadow-lg shadow-indigo-200 dark:shadow-none h-10 sm:h-11"
+                                          className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 h-9 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium text-xs sm:text-sm transition-colors cursor-pointer"
                                        >
-                                          <Plus size={16} /> Import Text
+                                          <Plus size={16} className="text-gray-500 dark:text-gray-400" />
+                                          <span>Import Text</span>
+                                       </button>
+                                       <button
+                                          onClick={() => setIsImportCancelModalOpen(true)}
+                                          disabled={isLoadingBatchData}
+                                          className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 h-9 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium text-xs sm:text-sm transition-colors cursor-pointer disabled:opacity-50"
+                                          title="Import data cancel dari file Excel/CSV"
+                                       >
+                                          <Ban size={16} className="text-gray-500 dark:text-gray-400" />
+                                          <span>Import Cancel</span>
                                        </button>
                                        <button
                                           onClick={async () => {
                                              setIsLoadingBatchData(true);
                                              const synced = await syncAdminBatchImportsToBatches();
-                                             setSuccessToast(synced > 0 ? `Berhasil menyinkronkan ${synced} batch dari Rekap Admin Print!` : 'Semua data batch Rekap Admin Print sudah tersinkron.');
+                                             setSuccessToast(synced > 0 ? `Berhasil menyinkronkan ${synced} batch dari Rekap Admin Print` : 'Semua data batch Rekap Admin Print sudah tersinkron');
                                              await fetchBatchData();
                                              setRefreshSummaryTrigger(prev => prev + 1);
                                              setIsLoadingBatchData(false);
                                           }}
                                           disabled={isLoadingBatchData}
-                                          className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs sm:text-sm transition-all shadow-lg shadow-blue-200 dark:shadow-none h-10 sm:h-11 cursor-pointer"
+                                          className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 h-9 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium text-xs sm:text-sm transition-colors cursor-pointer disabled:opacity-50"
                                           title="Sinkronkan data dari tab Rekap Admin Print ke Ringkasan Progress & Data Items"
                                        >
-                                          <RefreshCw size={16} className={isLoadingBatchData ? 'animate-spin' : ''} />
-                                          <span>Sinkron Rekap Print</span>
+                                          <RefreshCw size={15} className={`text-gray-500 dark:text-gray-400 ${isLoadingBatchData ? 'animate-spin' : ''}`} />
+                                          <span>Sinkron Rekap</span>
                                        </button>
                                        </>)}
                                        <button
@@ -22613,43 +22997,41 @@ LXAD-1234567890`}
                                                 }
                                              }
                                           }}
-                                          className="p-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl hover:bg-gray-50 transition-colors"
+                                          className="h-9 w-9 flex items-center justify-center bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                          title="Muat ulang data"
                                        >
-                                          <RefreshCw size={20} className={isLoadingBatchData ? 'animate-spin' : ''} />
+                                          <RefreshCw size={16} className={isLoadingBatchData ? 'animate-spin' : ''} />
                                        </button>
                                     </div>
                                  </div>
-                                 <div className="flex items-center gap-4 mt-6 border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
+                                 <div className="flex items-center gap-6 mt-5 overflow-x-auto">
                                     {currentAdmin?.username !== 'Tamu' && (<>
                                     <button 
                                        onClick={() => setActiveBatchTab('ITEMS')} 
                                        disabled={isAuditBusy}
-                                       className={`px-4 py-2 font-bold text-sm border-b-2 transition-colors ${activeBatchTab === 'ITEMS' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'} ${isAuditBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                                       className={`pb-3 pt-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeBatchTab === 'ITEMS' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'} ${isAuditBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                                     >
                                        Data Items
                                     </button>
                                     <button 
                                        onClick={() => setActiveBatchTab('SUMMARY')} 
                                        disabled={isAuditBusy}
-                                       className={`px-4 py-2 font-bold text-sm border-b-2 transition-colors ${activeBatchTab === 'SUMMARY' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'} ${isAuditBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                                       className={`pb-3 pt-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeBatchTab === 'SUMMARY' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'} ${isAuditBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                                     >
                                        Ringkasan Progress
                                     </button>
                                     <button 
                                        onClick={() => setActiveBatchTab('REKAP_ADMIN')} 
                                        disabled={isAuditBusy}
-                                       className={`px-4 py-2 font-bold text-sm border-b-2 transition-colors flex items-center gap-2 ${activeBatchTab === 'REKAP_ADMIN' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'} ${isAuditBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                                       className={`pb-3 pt-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeBatchTab === 'REKAP_ADMIN' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'} ${isAuditBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                                     >
-                                       <span>Rekap Admin Print</span>
-                                       <span className="px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-rose-500 text-white rounded-full shadow-sm animate-pulse flex items-center">
-                                          NEW
-                                       </span>
+                                       Rekap Admin Print
                                     </button>
                                     </>)}
                                     <button 
                                        onClick={() => setActiveBatchTab('AUDIT_KOMPARASI')} 
                                        disabled={isAuditBusy}
-                                       className={`px-4 py-2 font-bold text-sm border-b-2 transition-colors flex items-center gap-2 ${activeBatchTab === 'AUDIT_KOMPARASI' ? 'border-purple-600 text-purple-600 dark:text-purple-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'} ${isAuditBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                                       className={`pb-3 pt-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeBatchTab === 'AUDIT_KOMPARASI' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'} ${isAuditBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                                     >
                                        Cek Selisih Resi
                                     </button>
@@ -22658,7 +23040,7 @@ LXAD-1234567890`}
                                     <button 
                                        onClick={() => setActiveBatchTab('MASS_SEARCH')} 
                                        disabled={isAuditBusy}
-                                       className={`px-4 py-2 font-bold text-sm border-b-2 transition-colors flex items-center gap-2 ${activeBatchTab === 'MASS_SEARCH' ? 'border-amber-600 text-amber-600 dark:text-amber-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'} ${isAuditBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                                       className={`pb-3 pt-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeBatchTab === 'MASS_SEARCH' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'} ${isAuditBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                                     >
                                        Pencarian Massal
                                     </button>
@@ -22667,20 +23049,20 @@ LXAD-1234567890`}
                               </div>
                               {/* MASS SEARCH UI */}
                                {activeBatchTab === 'MASS_SEARCH' && (
-                                  <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-hidden bg-gray-50 dark:bg-gray-900/30">
-                                     <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 mb-4 shrink-0">
+                                  <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-hidden bg-gray-50 dark:bg-gray-950/40">
+                                     <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5 mb-4 shrink-0">
                                         <div className="flex flex-col gap-4">
                                            <div>
-                                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
                                                  <div>
-                                                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300">Pencarian Massal Barcode</label>
-                                                    <p className="text-xs text-gray-500 mt-0.5">Paste kumpulan barcode (misal dari Cek Selisih Resi) untuk melihat riwayat scan per role terpilih.</p>
+                                                    <label className="block text-sm font-medium text-gray-900 dark:text-gray-100">Pencarian Massal Barcode</label>
+                                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Tempel kumpulan barcode untuk melihat riwayat scan per role terpilih</p>
                                                  </div>
                                                  
-                                                 {/* Role Selector Pills (Satuan, Dua-an, atau Semua) */}
-                                                 <div className="flex flex-wrap items-center gap-1.5 bg-gray-100 dark:bg-gray-900 p-1.5 rounded-xl border border-gray-200 dark:border-gray-700 shrink-0">
-                                                    <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 px-2 flex items-center gap-1">
-                                                       <Filter size={12} /> Role:
+                                                 {/* Role Selector */}
+                                                 <div className="flex flex-wrap items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg border border-gray-200 dark:border-gray-700 shrink-0">
+                                                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400 px-2 flex items-center gap-1.5">
+                                                       <Filter size={13} /> Role
                                                     </span>
                                                     {[
                                                        { key: 'ALL', label: 'Semua Role' },
@@ -22696,17 +23078,17 @@ LXAD-1234567890`}
                                                              key={r.key}
                                                              type="button"
                                                              onClick={() => toggleMassSearchRole(r.key)}
-                                                             className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                                                             className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                                                                 isSelected
-                                                                   ? 'bg-amber-500 text-white shadow-sm'
-                                                                   : 'text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800'
+                                                                   ? 'bg-blue-600 text-white'
+                                                                   : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                                              }`}
                                                           >
                                                              <input
                                                                 type="checkbox"
                                                                 checked={isSelected}
                                                                 onChange={() => {}}
-                                                                className="w-3 h-3 rounded text-amber-600 pointer-events-none accent-amber-600"
+                                                                className="w-3.5 h-3.5 rounded pointer-events-none accent-blue-600"
                                                              />
                                                              {r.label}
                                                           </button>
@@ -22717,11 +23099,8 @@ LXAD-1234567890`}
                                               <textarea
                                                  value={massSearchInputText}
                                                  onChange={(e) => setMassSearchInputText(e.target.value)}
-                                                 placeholder={`Paste barcode di sini...
-Contoh:
-INV-123456
-INV-789012`}
-                                                 className="w-full h-32 p-4 bg-gray-50 dark:bg-gray-900/50 border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none transition-all font-mono text-sm resize-none"
+                                                 placeholder={`Paste barcode per baris\nINV-123456\nINV-789012`}
+                                                 className="w-full h-32 p-3.5 bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none transition-colors font-mono text-xs sm:text-sm text-gray-900 dark:text-gray-100 resize-none"
                                               />
                                            </div>
                                            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
@@ -22729,19 +23108,19 @@ INV-789012`}
                                                  <button
                                                     onClick={handleMassSearch}
                                                     disabled={isMassSearching || !massSearchInputText.trim()}
-                                                    className="flex items-center gap-2 px-6 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl font-bold shadow-lg transition-all cursor-pointer"
+                                                    className="flex items-center gap-2 px-4 h-9 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg font-medium text-sm transition-colors cursor-pointer"
                                                  >
-                                                    {isMassSearching ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}
+                                                    {isMassSearching ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
                                                     Cari Data
                                                  </button>
                                                  {parsedInputBarcodesCount > 0 && (
                                                     <button
                                                        type="button"
                                                        onClick={handleOpenMassSearchInputBatchModal}
-                                                       className="flex items-center gap-1.5 px-3.5 py-2.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer"
+                                                       className="flex items-center gap-1.5 px-3.5 h-9 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium text-xs sm:text-sm transition-colors cursor-pointer tabular-nums"
                                                        title="Bagi dan salin daftar barcode yang di-paste di textarea per 500 data"
                                                     >
-                                                       <Boxes size={15} />
+                                                       <Boxes size={15} className="text-gray-500" />
                                                        Salin Input per Batch ({parsedInputBarcodesCount})
                                                     </button>
                                                  )}
@@ -22752,20 +23131,20 @@ INV-789012`}
                                                     type="button"
                                                     onClick={handleOpenMassSearchResultsBatchModal}
                                                     disabled={selectedMassSearchIds.length === 0}
-                                                    className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-xl font-bold shadow-lg transition-all cursor-pointer"
+                                                    className="flex items-center gap-2 px-3.5 h-9 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium text-xs sm:text-sm transition-colors cursor-pointer"
                                                     title="Bagi dan salin barcode hasil pencarian terpilih per 500 data"
                                                  >
-                                                    <Boxes size={18} />
+                                                    <Boxes size={16} className="text-gray-500" />
                                                     Salin per Batch (500)
                                                  </button>
 
                                                  <button
                                                     onClick={handleCopyMassSearchResults}
                                                     disabled={selectedMassSearchIds.length === 0}
-                                                    className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-xl font-bold shadow-lg transition-all cursor-pointer"
+                                                    className="flex items-center gap-2 px-3.5 h-9 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium text-xs sm:text-sm transition-colors cursor-pointer tabular-nums"
                                                     title="Salin seluruh barcode hasil pencarian terpilih sekaligus"
                                                  >
-                                                    <Copy size={18} />
+                                                    <Copy size={16} className="text-gray-500" />
                                                     Salin Semua {selectedMassSearchIds.length > 0 && `(${selectedMassSearchIds.length})`}
                                                  </button>
                                               </div>
@@ -22774,12 +23153,12 @@ INV-789012`}
                                      </div>
 
                                      {/* RESULTS TABLE */}
-                                     <div className="flex-1 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col">
+                                     <div className="flex-1 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden flex flex-col">
                                         <div className="overflow-x-auto flex-1 custom-scrollbar">
                                            <table className="w-full text-left border-collapse">
-                                              <thead className="bg-gray-50 dark:bg-gray-900/50 sticky top-0 z-10 shadow-sm">
+                                              <thead className="bg-gray-50 dark:bg-gray-800/60 sticky top-0 z-10 border-b border-gray-200 dark:border-gray-800">
                                                  <tr>
-                                                    <th className="p-3 border-b border-gray-200 dark:border-gray-700 text-center w-12">
+                                                    <th className="px-4 py-3 text-center w-12">
                                                        <input 
                                                           type="checkbox" 
                                                           checked={massSearchResults.length > 0 && selectedMassSearchIds.length === massSearchResults.length}
@@ -22790,27 +23169,27 @@ INV-789012`}
                                                                 setSelectedMassSearchIds([]);
                                                              }
                                                           }}
-                                                          className="w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                                                          className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                                        />
                                                     </th>
-                                                    <th className="p-3 border-b border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-500 uppercase tracking-wider">Barcode</th>
-                                                    <th className="p-3 border-b border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-500 uppercase tracking-wider">Role</th>
-                                                    <th className="p-3 border-b border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-500 uppercase tracking-wider">Staff</th>
-                                                    <th className="p-3 border-b border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-500 uppercase tracking-wider">Waktu</th>
-                                                    <th className="p-3 border-b border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Status</th>
+                                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Barcode</th>
+                                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Role</th>
+                                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Staff</th>
+                                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400">Waktu</th>
+                                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 text-center">Status</th>
                                                  </tr>
                                               </thead>
-                                              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                                              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                                                  {massSearchResults.length === 0 ? (
                                                     <tr>
-                                                       <td colSpan={6} className="p-8 text-center text-gray-500 italic">
-                                                          {massSearchInputText ? "Belum ada hasil pencarian." : "Ketik atau paste barcode dan klik Cari Data."}
+                                                       <td colSpan={6} className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                                                          {massSearchInputText ? "Belum ada hasil pencarian" : "Tempel barcode di atas lalu klik Cari Data"}
                                                        </td>
                                                     </tr>
                                                  ) : (
                                                     massSearchResults.map((item) => (
-                                                       <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
-                                                          <td className="p-3 text-center">
+                                                       <tr key={item.id} className="hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors">
+                                                          <td className="px-4 py-3 text-center">
                                                              <input 
                                                                 type="checkbox" 
                                                                 checked={selectedMassSearchIds.includes(item.id)}
@@ -22821,29 +23200,29 @@ INV-789012`}
                                                                       setSelectedMassSearchIds(prev => prev.filter(id => id !== item.id));
                                                                    }
                                                                 }}
-                                                                className="w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                                                                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                                              />
                                                           </td>
-                                                          <td className="p-3 font-mono text-sm font-bold text-gray-900 dark:text-gray-100">{item.barcode}</td>
-                                                          <td className="p-3">
-                                                             <span className={`px-2 py-1 text-[10px] font-bold rounded-md uppercase tracking-wider ${
-                                                                item.role === 'PICKER' || item.role === 'PICKER_2' ? 'bg-indigo-100 text-indigo-700' :
-                                                                item.role === 'CHECKER' ? 'bg-blue-100 text-blue-700' :
-                                                                item.role === 'PACKING' ? 'bg-emerald-100 text-emerald-700' :
-                                                                item.role === 'PACKING_2' ? 'bg-teal-100 text-teal-700' :
-                                                                item.role === 'LOGISTIK' || item.role === 'OJOL' ? 'bg-amber-100 text-amber-700' :
-                                                                'bg-gray-100 text-gray-700'
+                                                          <td className="px-4 py-3 font-mono text-sm font-medium text-gray-900 dark:text-gray-100 tabular-nums">{item.barcode}</td>
+                                                          <td className="px-4 py-3">
+                                                             <span className={`px-2 py-0.5 text-xs font-medium rounded-md ${
+                                                                item.role === 'PICKER' || item.role === 'PICKER_2' ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300' :
+                                                                item.role === 'CHECKER' ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' :
+                                                                item.role === 'PACKING' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' :
+                                                                item.role === 'PACKING_2' ? 'bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300' :
+                                                                item.role === 'LOGISTIK' || item.role === 'OJOL' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' :
+                                                                'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
                                                              }`}>
                                                                 {item.role}
                                                              </span>
                                                           </td>
-                                                          <td className="p-3 text-sm text-gray-700 dark:text-gray-300">{item.employee_name}</td>
-                                                          <td className="p-3 text-xs text-gray-500">{item.timestamp ? new Date(Number(item.timestamp)).toLocaleString('id-ID') : '-'}</td>
-                                                          <td className="p-3 text-center">
+                                                          <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{item.employee_name}</td>
+                                                          <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 tabular-nums">{item.timestamp ? new Date(Number(item.timestamp)).toLocaleString('id-ID') : '-'}</td>
+                                                          <td className="px-4 py-3 text-center">
                                                              {item.status === 'COMPLETED' ? (
-                                                                <span className="text-green-500 font-bold text-xs">OK</span>
+                                                                <span className="text-emerald-600 dark:text-emerald-400 font-medium text-xs">OK</span>
                                                              ) : (
-                                                                <span className="text-red-500 font-bold text-xs">{item.status}</span>
+                                                                <span className="text-red-600 dark:text-red-400 font-medium text-xs">{item.status}</span>
                                                              )}
                                                           </td>
                                                        </tr>
@@ -22860,25 +23239,25 @@ INV-789012`}
 {activeBatchTab !== 'MASS_SEARCH' && (
 <div className="flex flex-col w-full h-full overflow-hidden">
 {/* COMMON BATCH DATA SEARCH BAR (SINGLE / MASS PASTE VERTIKAL) */}
-                              <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex flex-col gap-3 bg-white dark:bg-gray-800 shrink-0">
+                              <div className="px-4 sm:px-6 py-3 border-b border-gray-200 dark:border-gray-800 flex flex-col gap-3 bg-white dark:bg-gray-900 shrink-0">
                                  <div className="flex flex-col lg:flex-row gap-3 items-start lg:items-center justify-between w-full">
                                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
                                        {/* Mode Switcher: Single vs Mass */}
-                                       <div className="flex items-center p-1 bg-gray-100 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 shrink-0">
+                                       <div className="flex items-center p-1 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shrink-0">
                                           <button
                                              type="button"
                                              onClick={() => {
                                                 setBatchSearchMode('SINGLE');
                                                 setBatchPage(1);
                                              }}
-                                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                             className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                                                 batchSearchMode === 'SINGLE'
-                                                   ? 'bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                                                   : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                                                   ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100'
+                                                   : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                              }`}
                                           >
                                              <Search size={14} />
-                                             <span>Single Search</span>
+                                             <span>Pencarian Tunggal</span>
                                           </button>
                                           <button
                                              type="button"
@@ -22886,17 +23265,17 @@ INV-789012`}
                                                 setBatchSearchMode('MASS');
                                                 setBatchPage(1);
                                              }}
-                                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                             className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                                                 batchSearchMode === 'MASS'
-                                                   ? 'bg-amber-500 text-white shadow-sm'
-                                                   : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                                                   ? 'bg-blue-600 text-white'
+                                                   : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                              }`}
                                           >
                                              <Layers size={14} />
-                                             <span>Mass Search (Paste Vertikal)</span>
+                                             <span>Cari Massal</span>
                                              {batchMassSearchApplied.length > 0 && (
-                                                <span className="ml-1 px-1.5 py-0.2 bg-white text-amber-700 rounded-full text-[10px] font-extrabold">
-                                                   {batchMassSearchApplied.length}
+                                                <span className="ml-1 font-mono text-xs tabular-nums opacity-90">
+                                                   ({batchMassSearchApplied.length})
                                                 </span>
                                              )}
                                           </button>
@@ -22905,10 +23284,10 @@ INV-789012`}
                                        {/* Single Input Mode */}
                                        {batchSearchMode === 'SINGLE' && (
                                           <div className="relative w-full sm:w-80">
-                                             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                              <input
                                                 type="text"
-                                                placeholder="Cari Batch ID atau Barcode..."
+                                                placeholder="Cari batch ID atau barcode"
                                                 value={batchSearch}
                                                 onChange={(e) => {
                                                    const val = e.target.value;
@@ -22929,10 +23308,10 @@ INV-789012`}
                                                        if (!isOnlyAdmin) return;
                                                        const isCurrentlyOn = showFsSyncDevMode;
                                                        setShowFsSyncDevMode(!isCurrentlyOn);
-                                                       setSuccessToast(!isCurrentlyOn ? "⚡ Dev Mode Secret Panel Activated!" : "⚡ Dev Mode Secret Panel Deactivated!");
+                                                       setSuccessToast(!isCurrentlyOn ? "Dev Mode aktif" : "Dev Mode nonaktif");
                                                     }
                                                 }}
-                                                className="w-full pl-10 pr-10 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm"
+                                                className="w-full h-9 pl-9 pr-9 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none text-xs sm:text-sm text-gray-900 dark:text-gray-100 transition-colors"
                                              />
                                              {batchSearch && (
                                                 <button
@@ -22940,9 +23319,9 @@ INV-789012`}
                                                       setBatchSearch('');
                                                       setBatchPage(1);
                                                    }}
-                                                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+                                                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors cursor-pointer"
                                                 >
-                                                   <X size={16} />
+                                                   <X size={15} />
                                                 </button>
                                              )}
                                           </div>
@@ -22951,10 +23330,10 @@ INV-789012`}
 
                                     {/* Date & Time Filters */}
                                     <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
-                                       <div className={`relative flex items-center gap-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 outline-none focus-within:ring-2 focus-within:ring-indigo-500 h-10 transition-all select-none overflow-hidden text-xs sm:text-sm ${
-                                          isAuditBusy ? 'opacity-50 cursor-not-allowed pointer-events-none bg-gray-100 dark:bg-gray-800/60' : 'hover:bg-gray-100 dark:hover:bg-gray-800'
+                                       <div className={`relative flex items-center gap-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-3 outline-none focus-within:ring-2 focus-within:ring-blue-500/30 focus-within:border-blue-500 h-9 transition-colors select-none overflow-hidden text-xs sm:text-sm ${
+                                          isAuditBusy ? 'opacity-50 cursor-not-allowed pointer-events-none bg-gray-100 dark:bg-gray-800/60' : 'hover:bg-gray-100 dark:hover:bg-gray-700/70'
                                        }`}>
-                                          <CalendarIcon size={18} className="text-gray-400 shrink-0 pointer-events-none" />
+                                          <CalendarIcon size={16} className="text-gray-400 shrink-0 pointer-events-none" />
                                           <input
                                              type="date"
                                              disabled={isAuditBusy}
@@ -22964,7 +23343,7 @@ INV-789012`}
                                                 setBatchDateFilter(e.target.value);
                                                 setBatchPage(1);
                                              }}
-                                             className={`bg-transparent text-gray-700 dark:text-gray-200 outline-none w-full h-full text-sm select-none [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 ${
+                                             className={`bg-transparent text-gray-700 dark:text-gray-200 outline-none w-full h-full text-sm select-none tabular-nums [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 ${
                                                 isAuditBusy ? 'cursor-not-allowed pointer-events-none' : 'cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer'
                                              }`}
                                           />
@@ -22982,17 +23361,17 @@ INV-789012`}
                                                 className={`text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 shrink-0 ml-1 h-full flex items-center justify-center relative z-20 ${
                                                    isAuditBusy ? 'cursor-not-allowed pointer-events-none opacity-40' : 'cursor-pointer'
                                                 }`}
-                                                title="Reset Filter Tanggal"
+                                                title="Reset filter tanggal"
                                              >
-                                                <X size={16} />
+                                                <X size={15} />
                                              </button>
                                           )}
                                        </div>
 
-                                       <div className={`relative flex items-center gap-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 outline-none focus-within:ring-2 focus-within:ring-indigo-500 h-10 transition-all select-none overflow-hidden text-xs sm:text-sm ${
-                                          isAuditBusy ? 'opacity-50 cursor-not-allowed pointer-events-none bg-gray-100 dark:bg-gray-800/60' : 'hover:bg-gray-100 dark:hover:bg-gray-800'
+                                       <div className={`relative flex items-center gap-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-3 outline-none focus-within:ring-2 focus-within:ring-blue-500/30 focus-within:border-blue-500 h-9 transition-colors select-none overflow-hidden text-xs sm:text-sm ${
+                                          isAuditBusy ? 'opacity-50 cursor-not-allowed pointer-events-none bg-gray-100 dark:bg-gray-800/60' : 'hover:bg-gray-100 dark:hover:bg-gray-700/70'
                                        }`}>
-                                          <Clock size={18} className="text-gray-400 shrink-0 pointer-events-none" />
+                                          <Clock size={16} className="text-gray-400 shrink-0 pointer-events-none" />
                                           <input
                                              type="time"
                                              step="1"
@@ -23003,7 +23382,7 @@ INV-789012`}
                                                 setBatchTimeFilter(e.target.value);
                                                 setBatchPage(1);
                                              }}
-                                             className={`bg-transparent text-gray-700 dark:text-gray-200 outline-none w-full h-full text-sm select-none [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 ${
+                                             className={`bg-transparent text-gray-700 dark:text-gray-200 outline-none w-full h-full text-sm select-none tabular-nums [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 ${
                                                 isAuditBusy ? 'cursor-not-allowed pointer-events-none' : 'cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer'
                                              }`}
                                           />
@@ -23021,59 +23400,59 @@ INV-789012`}
                                                 className={`text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 shrink-0 ml-1 h-full flex items-center justify-center relative z-20 ${
                                                    isAuditBusy ? 'cursor-not-allowed pointer-events-none opacity-40' : 'cursor-pointer'
                                                 }`}
-                                                title="Reset Filter Jam"
+                                                title="Reset filter jam"
                                              >
-                                                <X size={16} />
+                                                <X size={15} />
                                              </button>
                                           )}
                                        </div>
 
-                                       <div className="flex items-center gap-3 mt-2 sm:mt-0">
+                                       <div className="flex items-center gap-2 mt-2 sm:mt-0 flex-wrap">
                                           {activeBatchTab === 'ITEMS' && (selectedBatchItemIds.length > 0 || isSelectAllBatchFiltered) && (
                                              <>
                                                 <button
                                                    onClick={() => setIsMoveDateBatchItemsModalOpen(true)}
-                                                   className="flex items-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-xl font-bold text-xs hover:bg-blue-100 transition-all"
+                                                   className="flex items-center gap-1.5 px-3 h-9 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-lg font-medium text-xs hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
                                                 >
-                                                   <CalendarIcon size={16} /> Pindah Tanggal
+                                                   <CalendarIcon size={15} /> Pindah Tanggal
                                                 </button>
                                                 <button
                                                    onClick={handleBulkDeleteBatchItems}
-                                                   className="flex items-center gap-2 px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-xl font-bold text-xs hover:bg-red-100 transition-all"
+                                                   className="flex items-center gap-1.5 px-3 h-9 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 rounded-lg font-medium text-xs hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors cursor-pointer tabular-nums"
                                                 >
-                                                   <Trash2 size={16} /> Hapus Terpilih ({isSelectAllBatchFiltered ? batchTotalRows : selectedBatchItemIds.length})
+                                                   <Trash2 size={15} /> Hapus ({isSelectAllBatchFiltered ? batchTotalRows : selectedBatchItemIds.length})
                                                 </button>
                                              </>
                                           )}
                                           {activeBatchTab === 'ITEMS' && (
-                                              <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-900 p-1 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold shrink-0">
+                                              <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium shrink-0 tabular-nums">
                                                  <button
                                                     type="button"
                                                     onClick={() => { setBatchItemScanFilter('ALL'); setBatchPage(1); }}
-                                                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${batchItemScanFilter === 'ALL' ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'}`}
+                                                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${batchItemScanFilter === 'ALL' ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}`}
                                                  >
                                                     Semua ({batchItemCounts.all})
                                                  </button>
                                                  <button
                                                     type="button"
                                                     onClick={() => { setBatchItemScanFilter('UNSCANNED'); setBatchPage(1); }}
-                                                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${batchItemScanFilter === 'UNSCANNED' ? 'bg-amber-500 text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'}`}
+                                                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${batchItemScanFilter === 'UNSCANNED' ? 'bg-white dark:bg-gray-700 text-amber-700 dark:text-amber-300' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}`}
                                                  >
                                                     Belum Scan ({batchItemCounts.unscanned})
                                                  </button>
                                                  <button
                                                     type="button"
                                                     onClick={() => { setBatchItemScanFilter('SCANNED'); setBatchPage(1); }}
-                                                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${batchItemScanFilter === 'SCANNED' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'}`}
+                                                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${batchItemScanFilter === 'SCANNED' ? 'bg-white dark:bg-gray-700 text-emerald-700 dark:text-emerald-300' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}`}
                                                  >
                                                     Sudah Scan ({batchItemCounts.scanned})
                                                  </button>
                                               </div>
                                            )}
                                            {activeBatchTab !== 'REKAP_ADMIN' && activeBatchTab !== 'AUDIT_KOMPARASI' && (
-                                             <div className="text-xs text-gray-500 font-bold bg-white dark:bg-gray-800 px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 shadow-sm">
-                                                Total: {activeBatchTab === 'ITEMS' ? filteredBatchDataItems.length.toLocaleString() : activeBatchTab === 'SUMMARY' ? filteredBatchSummary.length.toLocaleString() : adminImports.filter(item => activeStaffTab === 'SEMUA' ? true : item.staffName === activeStaffTab).length.toLocaleString()} data
-                                             </div>
+                                             <span className="text-xs font-mono text-gray-500 dark:text-gray-400 px-2 tabular-nums">
+                                                Total {activeBatchTab === 'ITEMS' ? filteredBatchDataItems.length.toLocaleString() : activeBatchTab === 'SUMMARY' ? filteredBatchSummary.length.toLocaleString() : adminImports.filter(item => activeStaffTab === 'SEMUA' ? true : item.staffName === activeStaffTab).length.toLocaleString()}
+                                             </span>
                                           )}
                                        </div>
                                     </div>
@@ -23081,42 +23460,32 @@ INV-789012`}
 
                                  {/* Mass Search Dropdown/Textarea Expand Panel */}
                                  {batchSearchMode === 'MASS' && (
-                                    <div className="w-full bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-2xl p-4 space-y-3">
+                                    <div className="w-full bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-3">
                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                          <div className="flex items-center gap-2">
-                                             <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                                             <span className="text-xs font-bold text-amber-900 dark:text-amber-300">
-                                                Paste Daftar Barcode Vertikal (Atas ke Bawah):
+                                          <span className="text-xs font-medium text-gray-800 dark:text-gray-200">
+                                             Daftar barcode per baris
+                                          </span>
+                                          {batchMassSearchInput.trim() && (
+                                             <span className="text-xs font-mono text-blue-600 dark:text-blue-400 tabular-nums">
+                                                {getParsedMassBarcodes(batchMassSearchInput).length} barcode terdeteksi
                                              </span>
-                                          </div>
-                                          <div className="flex items-center gap-2">
-                                             {batchMassSearchInput.trim() && (
-                                                <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200">
-                                                   {getParsedMassBarcodes(batchMassSearchInput).length} Barcode Terdeteksi
-                                                </span>
-                                             )}
-                                          </div>
+                                          )}
                                        </div>
 
                                        <textarea
                                           value={batchMassSearchInput}
                                           onChange={(e) => setBatchMassSearchInput(e.target.value)}
                                           rows={4}
-                                          placeholder={`Paste barcode vertikal di sini...
-Contoh:
-SPXID066536875668
-SPXID069983704608
-11004285496374
-LXAD-1234567890`}
-                                          className="w-full p-3 bg-white dark:bg-gray-900 border border-amber-300 dark:border-amber-800 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none font-mono text-xs text-gray-900 dark:text-white resize-y"
+                                          placeholder={`Tempel barcode per baris\nSPXID066536875668\n11004285496374\nLXAD-1234567890`}
+                                          className="w-full p-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none font-mono text-xs text-gray-900 dark:text-gray-100 resize-y"
                                        />
 
-                                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1">
-                                          <div className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
+                                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+                                          <div className="text-xs text-gray-500 dark:text-gray-400">
                                              {batchMassSearchApplied.length > 0 ? (
-                                                <span>Menampilkan hasil filter untuk <b>{batchMassSearchApplied.length}</b> barcode massal.</span>
+                                                <span>Menampilkan filter untuk <span className="font-medium text-gray-800 dark:text-gray-200 tabular-nums">{batchMassSearchApplied.length}</span> barcode</span>
                                              ) : (
-                                                <span>Paste daftar barcode di atas lalu klik &quot;Cari Massal&quot;.</span>
+                                                <span>Tempel daftar barcode di atas lalu klik Cari Massal</span>
                                              )}
                                           </div>
                                           <div className="flex items-center justify-end gap-2">
@@ -23128,7 +23497,7 @@ LXAD-1234567890`}
                                                       setBatchMassSearchApplied([]);
                                                       setBatchPage(1);
                                                    }}
-                                                   className="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-100 transition-all cursor-pointer"
+                                                   className="px-3 h-8 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                                                 >
                                                    Reset
                                                 </button>
@@ -23140,10 +23509,10 @@ LXAD-1234567890`}
                                                    setBatchMassSearchApplied(parsed);
                                                    setBatchPage(1);
                                                    if (parsed.length === 0) {
-                                                      alert("Silakan paste setidaknya 1 barcode valid.");
+                                                      alert("Silakan tempel setidaknya 1 barcode valid.");
                                                    }
                                                 }}
-                                                className="flex items-center justify-center gap-1.5 px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-md shadow-amber-500/20 active:scale-98 transition-all cursor-pointer"
+                                                className="flex items-center justify-center gap-1.5 px-3.5 h-8 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors cursor-pointer tabular-nums"
                                              >
                                                 <Search size={14} />
                                                 <span>Cari Massal ({getParsedMassBarcodes(batchMassSearchInput).length})</span>
@@ -23156,18 +23525,18 @@ LXAD-1234567890`}
 
                               {activeBatchTab === 'ITEMS' ? (
                                  <>
-                                    <div className="flex-1 overflow-auto bg-gray-50 dark:bg-gray-900/10">
+                                    <div className="flex-1 overflow-auto bg-gray-50 dark:bg-gray-950/40">
                                        {isLoadingBatchData ? (
-                                          <div className="max-w-7xl mx-auto w-full p-4 animate-pulse">
-                                             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-                                                <div className="p-4 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-                                                   <div className="w-32 h-4 bg-gray-200 dark:bg-gray-700 rounded-lg" />
-                                                   <div className="w-24 h-4 bg-gray-200 dark:bg-gray-700 rounded-lg" />
+                                          <div className="max-w-7xl mx-auto w-full p-4 sm:p-6">
+                                             <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+                                                <div className="px-4 py-3 bg-gray-50 dark:bg-gray-800/60 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+                                                   <div className="w-32 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
+                                                   <div className="w-24 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                 </div>
-                                                <div className="divide-y divide-gray-100 dark:divide-gray-700">
+                                                <div className="divide-y divide-gray-100 dark:divide-gray-800">
                                                    {[1, 2, 3, 4, 5, 6].map(n => (
-                                                      <div key={n} className="p-4 flex items-center justify-between gap-4">
-                                                         <div className="w-5 h-5 bg-gray-200 dark:bg-gray-700 rounded" />
+                                                      <div key={n} className="px-4 py-3 flex items-center justify-between gap-4">
+                                                         <div className="w-4 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                          <div className="w-28 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                          <div className="w-36 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                          <div className="w-44 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
@@ -23179,18 +23548,18 @@ LXAD-1234567890`}
                                              </div>
                                           </div>
                                        ) : batchDataList.length === 0 ? (
-                                    <div className="h-full flex flex-col items-center justify-center text-gray-400 gap-4">
-                                       <Database size={64} className="opacity-20" />
-                                       <p className="font-medium">Belum ada data batch.</p>
-                                       <button onClick={() => setIsBatchImportModalOpen(true)} className="text-indigo-600 font-bold text-sm hover:underline">Import data pertama sekarang</button>
+                                    <div className="h-full flex flex-col items-center justify-center text-gray-500 dark:text-gray-400 gap-3 py-16">
+                                       <Database size={40} className="text-gray-300 dark:text-gray-600" />
+                                       <p className="text-sm font-medium">Belum ada data batch</p>
+                                       <button onClick={() => setIsBatchImportModalOpen(true)} className="text-blue-600 dark:text-blue-400 font-medium text-sm hover:underline cursor-pointer">Import data pertama</button>
                                     </div>
                                  ) : (
-                                    <div className="max-w-7xl mx-auto w-full p-4">
-                                       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+                                    <div className="max-w-7xl mx-auto w-full p-4 sm:p-6">
+                                       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
                                           <table className="w-full text-sm text-left">
-                                             <thead className="bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 text-gray-400">
+                                             <thead className="bg-gray-50 dark:bg-gray-800/60 border-b border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400">
                                                 <tr>
-                                                   <th className="p-4 w-10">
+                                                   <th className="px-4 py-3 w-10">
                                                       <button
                                                          onClick={() => {
                                                             const unscanned = filteredBatchDataItems;
@@ -23201,20 +23570,20 @@ LXAD-1234567890`}
                                                                setSelectedBatchItemIds(unscanned.map(i => i.id));
                                                             }
                                                          }}
-                                                         className="hover:text-indigo-600 transition-colors"
+                                                         className="text-gray-400 hover:text-blue-600 transition-colors cursor-pointer"
                                                       >
                                                          {(() => {
                                                             const unscanned = filteredBatchDataItems;
-                                                            return selectedBatchItemIds.length > 0 && selectedBatchItemIds.length === unscanned.length ? <CheckSquare size={20} className="text-indigo-600" /> : <Square size={20} />;
+                                                            return selectedBatchItemIds.length > 0 && selectedBatchItemIds.length === unscanned.length ? <CheckSquare size={18} className="text-blue-600" /> : <Square size={18} />;
                                                          })()}
                                                       </button>
                                                    </th>
-                                                   <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Batch ID</th>
-                                                   <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Excel Filename</th>
-                                                   <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Barcode / AWB</th>
-                                                   <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Staff / Picker</th>
-                                                   <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Created At</th>
-                                                   <th className="p-4 font-bold uppercase tracking-wider text-[10px] text-right">Actions</th>
+                                                   <th className="px-4 py-3 font-medium text-xs">Batch ID</th>
+                                                   <th className="px-4 py-3 font-medium text-xs">File Excel</th>
+                                                   <th className="px-4 py-3 font-medium text-xs">Barcode / AWB</th>
+                                                   <th className="px-4 py-3 font-medium text-xs">Staff / Picker</th>
+                                                   <th className="px-4 py-3 font-medium text-xs">Dibuat</th>
+                                                   <th className="px-4 py-3 font-medium text-xs text-right">Aksi</th>
                                                 </tr>
                                              </thead>
                                              {(() => {
@@ -23222,21 +23591,21 @@ LXAD-1234567890`}
                                                 return selectedBatchItemIds.length > 0 && selectedBatchItemIds.length === unscanned.length && batchTotalRows > batchDataList.length && (
                                                    <tbody>
                                                       <tr>
-                                                         <td colSpan={5} className="bg-indigo-50 dark:bg-indigo-900/20 text-indigo-800 dark:text-indigo-200 p-3 text-center text-sm border-b border-indigo-100 dark:border-indigo-800">
+                                                         <td colSpan={7} className="bg-blue-50/70 dark:bg-blue-950/30 text-blue-900 dark:text-blue-200 px-4 py-2.5 text-center text-xs border-b border-blue-100 dark:border-blue-900/40 tabular-nums">
                                                             {isSelectAllBatchFiltered ? (
-                                                               <span>Semua <b>{batchTotalRows}</b> data dalam pencarian/filter ini telah dipilih. <button onClick={() => { setIsSelectAllBatchFiltered(false); setSelectedBatchItemIds([]); }} className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline ml-2">Batalkan pilihan</button></span>
+                                                               <span>Semua <span className="font-semibold">{batchTotalRows}</span> data dalam filter ini terpilih. <button onClick={() => { setIsSelectAllBatchFiltered(false); setSelectedBatchItemIds([]); }} className="text-blue-600 dark:text-blue-400 font-medium hover:underline ml-2 cursor-pointer">Batalkan</button></span>
                                                             ) : (
-                                                               <span>Semua <b>{unscanned.length}</b> data di halaman ini telah dipilih. <button onClick={() => setIsSelectAllBatchFiltered(true)} className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline ml-2">Pilih semua <b>{batchTotalRows}</b> data</button></span>
+                                                               <span>Semua <span className="font-semibold">{unscanned.length}</span> data di halaman ini terpilih. <button onClick={() => setIsSelectAllBatchFiltered(true)} className="text-blue-600 dark:text-blue-400 font-medium hover:underline ml-2 cursor-pointer">Pilih semua {batchTotalRows} data</button></span>
                                                             )}
                                                          </td>
                                                       </tr>
                                                    </tbody>
                                                 );
                                              })()}
-                                             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                                             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                                                 {filteredBatchDataItems.slice((batchPage - 1) * batchRowsPerPage, batchPage * batchRowsPerPage).map((item) => (
-                                                   <tr key={item.id} className={`hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors ${selectedBatchItemIds.includes(item.id) || isSelectAllBatchFiltered ? 'bg-indigo-50/50 dark:bg-indigo-900/10' : ''}`}>
-                                                      <td className="p-4">
+                                                   <tr key={item.id} className={`hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors ${selectedBatchItemIds.includes(item.id) || isSelectAllBatchFiltered ? 'bg-blue-50/50 dark:bg-blue-950/20' : ''}`}>
+                                                      <td className="px-4 py-3">
                                                          <button
                                                             onClick={() => {
                                                                setIsSelectAllBatchFiltered(false);
@@ -23244,50 +23613,46 @@ LXAD-1234567890`}
                                                                   prev.includes(item.id) ? prev.filter(id => id !== item.id) : [...prev, item.id]
                                                                );
                                                             }}
-                                                            className="hover:text-indigo-600 transition-colors"
+                                                            className="text-gray-400 hover:text-blue-600 transition-colors cursor-pointer"
                                                          >
-                                                            {selectedBatchItemIds.includes(item.id) || isSelectAllBatchFiltered ? <CheckSquare size={20} className="text-indigo-600" /> : <Square size={20} />}
+                                                            {selectedBatchItemIds.includes(item.id) || isSelectAllBatchFiltered ? <CheckSquare size={18} className="text-blue-600" /> : <Square size={18} />}
                                                          </button>
                                                       </td>
-                                                      <td className="p-4 font-mono font-bold text-indigo-600 dark:text-indigo-400">{item.batches?.batch_no || 'N/A'}</td>
-                                                      <td className="p-4 text-sm text-gray-600 dark:text-gray-300">
+                                                      <td className="px-4 py-3 font-mono font-medium text-blue-600 dark:text-blue-400 tabular-nums">{item.batches?.batch_no || 'N/A'}</td>
+                                                      <td className="px-4 py-3 text-xs text-gray-700 dark:text-gray-300">
                                                          {item.batches?.excel_filename ? (
-                                                            <span className="inline-flex items-center gap-1 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 px-2 py-0.5 rounded text-xs border border-green-200 dark:border-green-800">
+                                                            <span className="inline-flex items-center bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 px-2 py-0.5 rounded-md border border-gray-200 dark:border-gray-700">
                                                                {item.batches.excel_filename}
                                                             </span>
                                                          ) : (
-                                                            <span className="text-gray-400 italic text-xs">-</span>
+                                                            <span className="text-gray-400">-</span>
                                                          )}
                                                       </td>
-                                                      <td className="p-4 font-mono select-all text-gray-800 dark:text-gray-200">{item.barcode}</td>
-                                                      <td className="p-4 text-gray-700 dark:text-gray-300 font-medium text-xs">
+                                                      <td className="px-4 py-3 font-mono select-all text-gray-900 dark:text-gray-100 tabular-nums">{item.barcode}</td>
+                                                      <td className="px-4 py-3 text-gray-700 dark:text-gray-300 text-xs">
                                                          {item.is_scanned ? (
-                                                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800">
-                                                               ✓ {item.staff || 'Scanned'}
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60">
+                                                               <CheckCircle2 size={12} />
+                                                               {item.staff || 'Scanned'}
                                                             </span>
                                                          ) : item.staff ? (
-                                                            <div className="flex items-center gap-2">
-                                                               <div className="w-5 h-5 rounded bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-[9px] font-bold text-blue-600 dark:text-blue-400">
-                                                                  {item.staff.charAt(0).toUpperCase()}
-                                                               </div>
-                                                               <span>{item.staff}</span>
-                                                            </div>
+                                                            <span className="font-medium text-gray-800 dark:text-gray-200">{item.staff}</span>
                                                          ) : (
-                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-500 border border-gray-200 dark:border-gray-700">
+                                                            <span className="inline-flex items-center px-2 py-0.5 rounded-md font-medium bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700">
                                                                Belum Scan
                                                             </span>
                                                          )}
                                                       </td>
-                                                      <td className="p-4 text-gray-500 text-xs">
+                                                      <td className="px-4 py-3 text-gray-500 dark:text-gray-400 text-xs tabular-nums">
                                                          {new Date(item.created_at).toLocaleString('id-ID')}
                                                       </td>
-                                                      <td className="p-4 text-right">
+                                                      <td className="px-4 py-3 text-right">
                                                          <button
                                                             onClick={() => handleDeleteSingleBatchItem(item.id, item.barcode)}
-                                                            className="text-red-500 hover:text-red-700 p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                                                            title="Hapus Barcode"
+                                                            className="text-gray-400 hover:text-red-600 p-1.5 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors cursor-pointer"
+                                                            title="Hapus barcode"
                                                          >
-                                                            <Trash2 size={18} />
+                                                            <Trash2 size={16} />
                                                          </button>
                                                       </td>
                                                    </tr>
@@ -23299,156 +23664,149 @@ LXAD-1234567890`}
                                  )}
                               </div>
 
-                              <div className="p-4 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between bg-white dark:bg-gray-800 shrink-0">
+                              <div className="px-4 sm:px-6 py-3 border-t border-gray-200 dark:border-gray-800 flex items-center justify-between bg-white dark:bg-gray-900 shrink-0">
                                  <div className="flex items-center gap-2">
-                                    <span className="text-sm text-gray-500">Rows per page:</span>
-                                    <select value={batchRowsPerPage} onChange={(e) => { setBatchRowsPerPage(Number(e.target.value)); setBatchPage(1); fetchBatchData(); }} className="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg text-xs px-2 py-1 outline-none">
+                                    <span className="text-xs text-gray-500 dark:text-gray-400">Baris per halaman</span>
+                                    <select value={batchRowsPerPage} onChange={(e) => { setBatchRowsPerPage(Number(e.target.value)); setBatchPage(1); fetchBatchData(); }} className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs px-2 h-8 outline-none tabular-nums">
                                        <option value={100}>100</option>
                                        <option value={200}>200</option>
                                        <option value={500}>500</option>
                                     </select>
                                  </div>
-                                 <div className="flex items-center gap-4">
-                                    <span className="text-sm font-medium text-gray-500">Page {batchPage} of {Math.ceil(filteredBatchDataItems.length / batchRowsPerPage) || 1}</span>
+                                 <div className="flex items-center gap-3">
+                                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400 tabular-nums">Halaman {batchPage} dari {Math.ceil(filteredBatchDataItems.length / batchRowsPerPage) || 1}</span>
                                     <div className="flex gap-1">
                                        <button
                                           disabled={batchPage === 1}
                                           onClick={() => setBatchPage(p => p - 1)}
-                                          className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
+                                          className="h-8 w-8 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
                                        >
                                           <ChevronLeft size={16} />
                                        </button>
                                        <button
                                           disabled={batchPage * batchRowsPerPage >= filteredBatchDataItems.length}
                                           onClick={() => setBatchPage(p => p + 1)}
-                                          className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
+                                          className="h-8 w-8 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
                                        >
-                                           <ChevronRight size={16} />
-                                        </button>
-                                     </div>
-                                  </div>
-                               </div>
-                            </>
+                                          <ChevronRight size={16} />
+                                       </button>
+                                    </div>
+                                 </div>
+                              </div>
+                           </>
                          ) : activeBatchTab === 'SUMMARY' ? (
-                                 <div className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-900/10 p-4">
+                                 <div className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-950/40 p-4 sm:p-6">
                                  {/* BULK ACTIONS FOR SUMMARY */}
                                  {activeBatchTab === 'SUMMARY' && selectedBatchSummaryIds.length > 0 && (
-                                    <div className="mb-4 flex items-center gap-2 p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm animate-[fadeIn_0.3s_ease-out]">
-                                       <span className="text-sm font-medium text-gray-600 dark:text-gray-300 mr-2">
+                                    <div className="mb-4 flex flex-wrap items-center gap-2 p-3 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
+                                       <span className="text-xs font-medium text-gray-600 dark:text-gray-300 mr-2 tabular-nums">
                                           {selectedBatchSummaryIds.length} batch terpilih
                                        </span>
                                        <button
                                           onClick={() => setIsMoveDateBatchSummaryModalOpen(true)}
-                                          className="flex items-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-xl font-bold text-xs hover:bg-blue-100 transition-all animate-[slideDown_0.2s_ease-out]"
+                                          className="flex items-center gap-1.5 px-3 h-8 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-lg font-medium text-xs hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
                                        >
-                                          <CalendarIcon size={16} /> Pindah Tanggal
+                                          <CalendarIcon size={14} /> Pindah Tanggal
                                        </button>
                                        {showSecretMenu && (
                                           <button
                                              onClick={handleOpenForceAssignModal}
-                                             className="flex items-center gap-2 px-4 py-2 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-800 rounded-xl font-bold text-xs hover:bg-purple-100 transition-all animate-[slideDown_0.2s_ease-out]"
+                                             className="flex items-center gap-1.5 px-3 h-8 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg font-medium text-xs hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                                           >
-                                             <ShieldCheck size={16} /> Force Assign Picker
+                                             <ShieldCheck size={14} /> Force Assign Picker
                                           </button>
                                        )}
                                        {showSecretMenu && (
                                           <button
                                              onClick={handleCleanupAllCompletedBatches}
                                              disabled={isLoadingBatchSummary}
-                                             className="flex items-center gap-2 px-4 py-2 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 rounded-xl font-bold text-xs hover:bg-emerald-100 transition-all animate-[slideDown_0.2s_ease-out]"
+                                             className="flex items-center gap-1.5 px-3 h-8 bg-white dark:bg-gray-800 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 rounded-lg font-medium text-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
                                           >
-                                             <CheckCircle2 size={16} /> Auto Clean-up (≥ 3 Scan)
+                                             <CheckCircle2 size={14} /> Auto Clean-up (&ge; 3 Scan)
                                           </button>
                                        )}
                                           <button
                                              onClick={handleBulkDeleteBatchSummary}
-                                             className="flex items-center gap-2 px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-xl font-bold text-xs hover:bg-red-100 transition-all animate-[slideDown_0.2s_ease-out]"
+                                             className="flex items-center gap-1.5 px-3 h-8 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 rounded-lg font-medium text-xs hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors cursor-pointer tabular-nums"
                                           >
-                                             <Trash2 size={16} /> Hapus Terpilih ({selectedBatchSummaryIds.length})
+                                             <Trash2 size={14} /> Hapus ({selectedBatchSummaryIds.length})
                                           </button>
                                     </div>
                                  )}
 
                                  {/* Filter Tabs when DevMode is active */}
                                  {isDevModeSummary && (
-                                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 p-2.5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm animate-[fadeIn_0.2s_ease-out]">
-                                       <div className="flex items-center gap-2">
-                                          <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
-                                             <Filter size={15} />
-                                          </div>
-                                          <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Filter Status:</span>
-                                          <div className="flex items-center gap-1.5 bg-gray-100 dark:bg-gray-700/50 p-1 rounded-xl">
+                                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 p-3 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
+                                       <div className="flex flex-wrap items-center gap-2.5">
+                                          <span className="text-xs font-medium text-gray-600 dark:text-gray-400 flex items-center gap-1.5">
+                                             <Filter size={14} /> Filter status
+                                          </span>
+                                          <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg border border-gray-200 dark:border-gray-700 tabular-nums">
                                              <button
                                                 type="button"
                                                 onClick={() => { setBatchSummaryProgressFilter('INCOMPLETE'); setBatchSummaryPage(1); }}
-                                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                                                    batchSummaryProgressFilter === 'INCOMPLETE'
-                                                      ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/30'
-                                                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-gray-600/50'
+                                                      ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100'
+                                                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                                 }`}
                                              >
                                                 <Clock size={13} />
                                                 <span>Belum Komplit</span>
-                                                <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${
-                                                   batchSummaryProgressFilter === 'INCOMPLETE' ? 'bg-amber-600 text-white' : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300'
-                                                }`}>
+                                                <span className="font-mono text-gray-500 dark:text-gray-400">
                                                    {batchSummaryCounts.incomplete}
                                                 </span>
                                              </button>
                                              <button
                                                 type="button"
                                                 onClick={() => { setBatchSummaryProgressFilter('COMPLETE'); setBatchSummaryPage(1); }}
-                                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                                                    batchSummaryProgressFilter === 'COMPLETE'
-                                                      ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
-                                                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-gray-600/50'
+                                                      ? 'bg-white dark:bg-gray-700 text-emerald-700 dark:text-emerald-300'
+                                                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                                 }`}
                                              >
                                                 <CheckCircle2 size={13} />
                                                 <span>Sudah Komplit</span>
-                                                <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${
-                                                   batchSummaryProgressFilter === 'COMPLETE' ? 'bg-emerald-700 text-white' : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300'
-                                                }`}>
+                                                <span className="font-mono text-gray-500 dark:text-gray-400">
                                                    {batchSummaryCounts.complete}
                                                 </span>
                                              </button>
                                              <button
                                                 type="button"
                                                 onClick={() => { setBatchSummaryProgressFilter('ALL'); setBatchSummaryPage(1); }}
-                                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                                                    batchSummaryProgressFilter === 'ALL'
-                                                      ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30'
-                                                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-gray-600/50'
+                                                      ? 'bg-blue-600 text-white'
+                                                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                                 }`}
                                              >
                                                 <Layers size={13} />
                                                 <span>Semua</span>
-                                                <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${
-                                                   batchSummaryProgressFilter === 'ALL' ? 'bg-indigo-700 text-white' : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300'
-                                                }`}>
+                                                <span className="font-mono opacity-80">
                                                    {batchSummaryCounts.all}
                                                 </span>
                                              </button>
                                           </div>
                                        </div>
-                                       <div className="text-[11px] font-medium text-gray-400 flex items-center gap-1.5">
-                                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                          DevMode Aktif
+                                       <div className="text-xs font-medium text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+                                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                          DevMode aktif
                                        </div>
                                     </div>
                                  )}
 
                                  {isLoadingBatchSummary ? (
-                                    <div className="flex-1 p-4 animate-pulse">
-                                       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-                                          <div className="p-4 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-                                             <div className="w-36 h-4 bg-gray-200 dark:bg-gray-700 rounded-lg" />
-                                             <div className="w-24 h-4 bg-gray-200 dark:bg-gray-700 rounded-lg" />
+                                    <div className="flex-1">
+                                       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+                                          <div className="px-4 py-3 bg-gray-50 dark:bg-gray-800/60 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+                                             <div className="w-36 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
+                                             <div className="w-24 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                           </div>
-                                          <div className="divide-y divide-gray-100 dark:divide-gray-700">
+                                          <div className="divide-y divide-gray-100 dark:divide-gray-800">
                                              {[1, 2, 3, 4, 5].map(n => (
-                                                <div key={n} className="p-4 flex items-center justify-between gap-4">
-                                                   <div className="w-5 h-5 bg-gray-200 dark:bg-gray-700 rounded" />
+                                                <div key={n} className="px-4 py-3.5 flex items-center justify-between gap-4">
+                                                   <div className="w-4 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                    <div className="w-48 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                    <div className="w-28 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                                                    <div className="w-32 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
@@ -23460,11 +23818,11 @@ LXAD-1234567890`}
                                     </div>
                                  ) : (
                                     <>
-                                    <div className="flex-1 overflow-y-auto bg-white dark:bg-gray-800 rounded-t-2xl shadow-sm border border-gray-200 dark:border-gray-700">
+                                    <div className="flex-1 overflow-y-auto bg-white dark:bg-gray-900 rounded-t-xl border border-gray-200 dark:border-gray-800">
                                        <table className="w-full text-sm text-left">
-                                          <thead className="bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 text-gray-500">
+                                          <thead className="bg-gray-50 dark:bg-gray-800/60 border-b border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400">
                                              <tr>
-                                                <th className="p-4 w-12">
+                                                <th className="px-4 py-3 w-12">
                                                    <div className="flex items-center justify-center">
                                                       <input
                                                          type="checkbox"
@@ -23481,23 +23839,24 @@ LXAD-1234567890`}
                                                       />
                                                    </div>
                                                 </th>
-                                                <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Batch / Excel Filename</th>
-                                                <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Created At</th>
-                                                <th className="p-4 font-bold uppercase tracking-wider text-[10px] text-center">Progress (Scan)</th>
-                                                <th className="p-4 font-bold uppercase tracking-wider text-[10px]">Staff / Picker</th>
-                                                <th className="p-4 font-bold uppercase tracking-wider text-[10px] text-right">Action</th>
+                                                <th className="px-4 py-3 font-medium text-xs">Batch / File Excel</th>
+                                                <th className="px-4 py-3 font-medium text-xs">Dibuat</th>
+                                                <th className="px-4 py-3 font-medium text-xs text-center">Progres Scan</th>
+                                                <th className="px-4 py-3 font-medium text-xs">Staff / Picker</th>
+                                                <th className="px-4 py-3 font-medium text-xs text-right">Aksi</th>
                                              </tr>
                                           </thead>
-                                          <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                                          <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                                              {filteredBatchSummary
                                                 .slice((batchSummaryPage - 1) * batchSummaryRowsPerPage, batchSummaryPage * batchSummaryRowsPerPage)
                                                 .map((batch) => {
                                                 const progress = batchProgressMap[batch.id];
                                                 const isComplete = progress && progress.total > 0 && progress.scanned >= progress.total;
                                                 const isSelected = selectedBatchSummaryIds.includes(batch.id);
+                                                const pct = progress && progress.total > 0 ? Math.min(100, Math.round((progress.scanned / progress.total) * 100)) : 0;
                                                 return (
-                                                   <tr key={batch.id} className={`${isSelected ? 'bg-blue-50/50 dark:bg-blue-900/10' : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'}`}>
-                                                      <td className="p-4 w-12">
+                                                   <tr key={batch.id} className={`${isSelected ? 'bg-blue-50/50 dark:bg-blue-950/20' : 'hover:bg-gray-50/80 dark:hover:bg-gray-800/40'} transition-colors`}>
+                                                      <td className="px-4 py-3 w-12">
                                                          <div className="flex items-center justify-center">
                                                             <input
                                                                type="checkbox"
@@ -23513,62 +23872,62 @@ LXAD-1234567890`}
                                                             />
                                                          </div>
                                                       </td>
-                                                      <td className="p-4">
-                                                         <div className="font-bold text-indigo-600 dark:text-indigo-400">{batch.batch_no}</div>
-                                                         {batch.excel_filename && <div className="text-xs text-green-600 dark:text-green-400 mt-1">{batch.excel_filename}</div>}
+                                                      <td className="px-4 py-3">
+                                                         <div className="font-mono font-medium text-gray-900 dark:text-gray-100 tabular-nums">{batch.batch_no}</div>
+                                                         {batch.excel_filename && <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{batch.excel_filename}</div>}
                                                       </td>
-                                                      <td className="p-4 text-xs text-gray-500">{new Date(batch.created_at).toLocaleString('id-ID')}</td>
-                                                      <td className="p-4 text-center">
+                                                      <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 tabular-nums">{new Date(batch.created_at).toLocaleString('id-ID')}</td>
+                                                      <td className="px-4 py-3 text-center">
                                                          {progress && progress.total > 0 ? (
-                                                            progress.loading ? <Loader2 size={16} className="animate-spin mx-auto text-indigo-500" /> : (
-                                                               <div className={`font-mono font-bold text-sm ${isComplete ? 'text-green-600' : 'text-amber-600'}`}>
-                                                                  {progress.scanned} / {progress.total}
+                                                            progress.loading ? <Loader2 size={16} className="animate-spin mx-auto text-blue-600" /> : (
+                                                               <div className="inline-flex flex-col items-center gap-1 min-w-[96px]">
+                                                                  <div className={`font-mono font-medium text-xs tabular-nums ${isComplete ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                                                                     {progress.scanned} / {progress.total}
+                                                                  </div>
+                                                                  <div className="w-24 h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+                                                                     <div className={`h-full transition-[width] duration-300 ${isComplete ? 'bg-emerald-600' : 'bg-blue-600'}`} style={{ width: `${pct}%` }} />
+                                                                  </div>
                                                                </div>
                                                             )
                                                          ) : progress?.loading ? (
-                                                            <Loader2 size={16} className="animate-spin mx-auto text-indigo-500" />
+                                                            <Loader2 size={16} className="animate-spin mx-auto text-blue-600" />
                                                          ) : (
-                                                            <span className="text-xs text-gray-400 italic">Belum dicek</span>
+                                                            <span className="text-xs text-gray-400">Belum dicek</span>
                                                          )}
                                                       </td>
-                                                      <td className="p-4 text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                      <td className="px-4 py-3 text-xs font-medium text-gray-700 dark:text-gray-300">
                                                          {progress?.staff && progress.staff !== '-' ? (
-                                                            <div className="flex items-center gap-2">
-                                                               <div className="w-5 h-5 rounded bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-[9px] font-bold text-blue-600 dark:text-blue-400">
-                                                                  {progress.staff.charAt(0).toUpperCase()}
-                                                               </div>
-                                                               <span>{progress.staff}</span>
-                                                            </div>
+                                                            <span>{progress.staff}</span>
                                                          ) : (
-                                                            <span className="text-gray-400 italic">-</span>
+                                                            <span className="text-gray-400">-</span>
                                                          )}
                                                       </td>
-                                                      <td className="p-4 text-right">
+                                                      <td className="px-4 py-3 text-right">
                                                          <button 
                                                             onClick={() => checkBatchProgress(batch.id)} 
                                                             disabled={progress?.loading}
-                                                            className="px-3 py-1.5 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-400 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1"
+                                                            className="px-3 h-8 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                                                          >
-                                                            <RefreshCw size={12} className={progress?.loading ? 'animate-spin' : ''} /> Cek
+                                                            <RefreshCw size={12} className={progress?.loading ? 'animate-spin' : 'text-gray-500'} /> Cek
                                                          </button>
                                                       </td>
                                                    </tr>
                                                 );
                                              })}
                                              {filteredBatchSummary.length === 0 && (
-                                                <tr><td colSpan={6} className="p-8 text-center text-gray-400">Tidak ada batch data</td></tr>
+                                                <tr><td colSpan={6} className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">Tidak ada batch data</td></tr>
                                              )}
                                           </tbody>
                                        </table>
                                     </div>
                                     
-                                    <div className="p-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+                                    <div className="px-4 py-3 border-t border-l border-r border-b border-gray-200 dark:border-gray-800 rounded-b-xl bg-white dark:bg-gray-900 flex flex-col sm:flex-row items-center justify-between gap-4">
                                        <div className="flex items-center gap-2">
-                                          <span className="text-sm text-gray-500">Rows per page:</span>
+                                          <span className="text-xs text-gray-500 dark:text-gray-400">Baris per halaman</span>
                                           <select 
                                              value={batchSummaryRowsPerPage} 
                                              onChange={(e) => { setBatchSummaryRowsPerPage(Number(e.target.value)); setBatchSummaryPage(1); }}
-                                             className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                             className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-2 h-8 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums"
                                           >
                                              <option value={10}>10</option>
                                              <option value={20}>20</option>
@@ -23577,24 +23936,24 @@ LXAD-1234567890`}
                                              <option value={500}>500</option>
                                           </select>
                                        </div>
-                                       <span className="text-sm text-gray-500">
-                                          Showing {filteredBatchSummary.length === 0 ? 0 : (batchSummaryPage - 1) * batchSummaryRowsPerPage + 1} to {Math.min(batchSummaryPage * batchSummaryRowsPerPage, filteredBatchSummary.length)} of {filteredBatchSummary.length} entries
+                                       <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">
+                                          Menampilkan {filteredBatchSummary.length === 0 ? 0 : (batchSummaryPage - 1) * batchSummaryRowsPerPage + 1}–{Math.min(batchSummaryPage * batchSummaryRowsPerPage, filteredBatchSummary.length)} dari {filteredBatchSummary.length}
                                        </span>
                                        <div className="flex items-center gap-1">
                                           <button 
                                              disabled={batchSummaryPage === 1} 
                                              onClick={() => setBatchSummaryPage(p => p - 1)}
-                                             className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                             className="h-8 w-8 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                                           >
                                              <ChevronLeft size={16} />
                                           </button>
-                                          <span className="text-sm font-medium px-3 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+                                          <span className="text-xs font-medium px-3 h-8 flex items-center bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg tabular-nums">
                                              {batchSummaryPage}
                                           </span>
                                           <button 
                                              disabled={batchSummaryPage * batchSummaryRowsPerPage >= filteredBatchSummary.length} 
                                              onClick={() => setBatchSummaryPage(p => p + 1)}
-                                             className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                             className="h-8 w-8 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                                           >
                                              <ChevronRight size={16} />
                                           </button>
@@ -23604,34 +23963,31 @@ LXAD-1234567890`}
                                  )}
                               </div>
                            ) : activeBatchTab === 'REKAP_ADMIN' ? (
-                              <div className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-900/10 p-4">
-                                 <div className="flex flex-col gap-4 mb-4 border-b border-gray-200 dark:border-gray-700 pb-2">
-                                    <div className="flex items-center justify-between">
-                                       <div className="flex items-center gap-3 bg-white dark:bg-gray-800 px-4 py-2 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-                                          <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg text-indigo-600 dark:text-indigo-400">
-                                             <Package size={18} />
-                                          </div>
+                              <div className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-950/40 p-4 sm:p-6">
+                                 <div className="flex flex-col gap-3 mb-4 pb-3 border-b border-gray-200 dark:border-gray-800">
+                                    <div className="flex items-center justify-between flex-wrap gap-3">
+                                       <div className="flex items-center gap-3 bg-white dark:bg-gray-900 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-800">
                                           <div>
-                                             <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Grand Total Resi</div>
-                                             <div className="text-lg font-black text-gray-800 dark:text-gray-100 leading-tight">
+                                             <div className="text-xs font-medium text-gray-500 dark:text-gray-400">Grand Total Resi</div>
+                                             <div className="text-xl font-semibold text-gray-900 dark:text-gray-100 leading-tight tabular-nums mt-0.5">
                                                 {adminImports.reduce((sum, item) => sum + (item.jumlah || 0), 0).toLocaleString()}
                                              </div>
                                           </div>
                                        </div>
                                     </div>
-                                    <div className="flex flex-wrap gap-2">
+                                    <div className="flex flex-wrap gap-1.5">
                                        {['SEMUA', ...STAFF_NAMES, 'LAINNYA'].map(staff => {
                                           const count = staff === 'SEMUA' ? adminImports.length : adminImports.filter(item => item.staffName === staff).length;
                                           return (
                                           <button
                                              key={staff}
                                              onClick={() => setActiveStaffTab(staff)}
-                                             className={`px-4 py-2 font-bold text-xs rounded-t-lg transition-colors ${activeStaffTab === staff ? 'bg-white dark:bg-gray-800 text-indigo-600 border-t border-l border-r border-gray-200 dark:border-gray-700 -mb-[3px] z-10 relative shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]' : 'bg-transparent text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-800 border-t border-l border-r border-transparent'}`}
+                                             className={`px-3 py-1.5 font-medium text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${activeStaffTab === staff ? 'bg-blue-600 text-white' : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
                                           >
                                              <span>{staff}</span>
                                              {count > 0 && (
-                                                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${activeStaffTab === staff ? 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300' : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}`}>
-                                                   {count}
+                                                <span className={`font-mono text-xs tabular-nums ${activeStaffTab === staff ? 'text-blue-100' : 'text-gray-400 dark:text-gray-500'}`}>
+                                                   ({count})
                                                 </span>
                                              )}
                                           </button>
@@ -23681,63 +24037,59 @@ LXAD-1234567890`}
 
                                      return (
                                         <>
-                                  <div className="mb-3 flex flex-wrap gap-2 justify-between items-center bg-white dark:bg-gray-800 p-3 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                                  <div className="mb-3 flex flex-wrap gap-3 justify-between items-center bg-white dark:bg-gray-900 p-3 rounded-xl border border-gray-200 dark:border-gray-800">
                                      <div className="flex flex-wrap items-center gap-3">
-                                        <div className="flex items-center gap-2 text-sm font-bold text-gray-700 dark:text-gray-300">
-                                           Total Resi <span className="text-indigo-600 dark:text-indigo-400">{activeStaffTab}</span>: 
-                                           <span className="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded text-lg font-black">
+                                        <div className="flex items-center gap-2 text-xs font-medium text-gray-600 dark:text-gray-300">
+                                           <span>Total resi {activeStaffTab}</span>
+                                           <span className="font-mono text-base font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
                                               {filteredStaffData.reduce((sum, item) => sum + (item.jumlah || 0), 0).toLocaleString()}
                                            </span>
                                         </div>
 
-                                        <div className="flex items-center gap-1.5 bg-gray-100 dark:bg-gray-800/80 p-1 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold">
+                                        <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium tabular-nums">
                                            <button
                                               type="button"
                                               onClick={() => setRekapStatusFilter('ALL')}
-                                              className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                                              className={`px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer ${
                                                  rekapStatusFilter === 'ALL'
-                                                    ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm font-black'
-                                                    : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                                                    ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100'
+                                                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                               }`}
                                            >
                                               <span>Semua</span>
-                                              <span className="px-1.5 py-0.2 rounded-full bg-gray-200 dark:bg-gray-600 text-[10px]">
+                                              <span className="font-mono text-gray-500 dark:text-gray-400">
                                                  {totalStaffCount}
                                               </span>
                                            </button>
                                            <button
                                               type="button"
                                               onClick={() => setRekapStatusFilter('INCOMPLETE')}
-                                              className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                                              className={`px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer ${
                                                  rekapStatusFilter === 'INCOMPLETE'
-                                                    ? 'bg-rose-500 text-white shadow-sm font-black'
-                                                    : 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                                                    ? 'bg-white dark:bg-gray-700 text-rose-700 dark:text-rose-300'
+                                                    : 'text-gray-500 dark:text-gray-400 hover:text-rose-600 dark:hover:text-rose-400'
                                               }`}
                                               title="Tampilkan hanya batch yang belum di-scan Leader atau Picker"
                                            >
-                                              <span className="w-2 h-2 rounded-full bg-rose-400 dark:bg-rose-300 animate-pulse"></span>
+                                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                                               <span>Perlu Follow-up</span>
-                                              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                                                 rekapStatusFilter === 'INCOMPLETE' ? 'bg-rose-700 text-white' : 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-extrabold'
-                                              }`}>
+                                              <span className="font-mono text-rose-600 dark:text-rose-400">
                                                  {incompleteStaffCount}
                                               </span>
                                            </button>
                                            <button
                                               type="button"
                                               onClick={() => setRekapStatusFilter('SUCCESS')}
-                                              className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                                              className={`px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer ${
                                                  rekapStatusFilter === 'SUCCESS'
-                                                    ? 'bg-emerald-600 text-white shadow-sm font-black'
-                                                    : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                                                    ? 'bg-white dark:bg-gray-700 text-emerald-700 dark:text-emerald-300'
+                                                    : 'text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400'
                                               }`}
                                               title="Tampilkan hanya batch yang sudah lengkap di-scan Leader & Picker"
                                            >
                                               <CheckCircle2 size={13} />
                                               <span>Sudah Sukses</span>
-                                              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                                                 rekapStatusFilter === 'SUCCESS' ? 'bg-emerald-800 text-white' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold'
-                                              }`}>
+                                              <span className="font-mono text-emerald-600 dark:text-emerald-400">
                                                  {successStaffCount}
                                               </span>
                                            </button>
@@ -23749,7 +24101,7 @@ LXAD-1234567890`}
                                            <button 
                                               onClick={handleDeleteSelectedRekap}
                                               disabled={isLoadingAdminImports}
-                                              className="flex items-center gap-2 px-3 py-1.5 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors text-xs font-bold cursor-pointer"
+                                              className="flex items-center gap-1.5 px-3 h-8 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors text-xs font-medium cursor-pointer tabular-nums"
                                            >
                                               <Trash2 size={14} /> Hapus {selectedRekapIds.length} Data
                                            </button>
@@ -23763,27 +24115,27 @@ LXAD-1234567890`}
                                                  if (itemsToCopy.length > 0) {
                                                     const textToCopy = itemsToCopy.map(item => item.excelFilename || item.batchId || '').filter(Boolean).join('\n');
                                                     navigator.clipboard.writeText(textToCopy);
-                                                    setSuccessToast(`Berhasil menyalin ${itemsToCopy.length} nama batch!`);
+                                                    setSuccessToast(`Berhasil menyalin ${itemsToCopy.length} nama batch`);
                                                  }
                                               }}
-                                              className="flex items-center gap-2 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors text-xs font-bold cursor-pointer"
-                                              title="Salin Nama Batch"
+                                              className="flex items-center gap-1.5 px-3 h-8 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-xs font-medium cursor-pointer tabular-nums"
+                                              title="Salin nama batch"
                                            >
-                                              <Copy size={14} /> Salin Nama Batch {selectedRekapIds.length > 0 ? `(${selectedRekapIds.length})` : ''}
+                                              <Copy size={14} className="text-gray-500" /> Salin Nama Batch {selectedRekapIds.length > 0 ? `(${selectedRekapIds.length})` : ''}
                                            </button>
                                         )}
                                      </div>
                                   </div>
 
-                                  <div className="flex-1 overflow-y-auto bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none shadow-sm border border-gray-200 dark:border-gray-700 relative z-0">
+                                  <div className="flex-1 overflow-y-auto bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 relative z-0">
                                      {isLoadingAdminImports ? (
-                                        <div className="flex justify-center items-center h-40"><Loader2 className="animate-spin text-indigo-500" size={32} /></div>
+                                        <div className="flex justify-center items-center h-40"><Loader2 className="animate-spin text-blue-600" size={28} /></div>
                                      ) : (
                                         <table className="w-full text-sm text-left">
-                                           <thead className="bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 text-gray-500 sticky top-0 z-10 shadow-sm">
+                                           <thead className="bg-gray-50 dark:bg-gray-800/80 border-b border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400 sticky top-0 z-10">
                                               <tr>
                                                  {showAdminRekapActions && (
-                                                    <th className="p-3.5 font-bold uppercase tracking-wider text-[10px] w-10 text-center">
+                                                    <th className="px-4 py-3 font-medium text-xs w-10 text-center">
                                                        <input 
                                                           type="checkbox" 
                                                           checked={isAllSelected}
@@ -23794,42 +24146,42 @@ LXAD-1234567890`}
                                                                 setSelectedRekapIds([]);
                                                              }
                                                           }}
-                                                          className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                                                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                                                        />
                                                     </th>
                                                  )}
                                                  <th 
                                                     onClick={() => setRekapTimeSortOrder(prev => prev === 'ASC' ? 'DESC' : 'ASC')}
-                                                    className="p-3.5 font-bold uppercase tracking-wider text-[10px] cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors select-none"
-                                                    title={`Urutkan Timestamp: ${rekapTimeSortOrder === 'ASC' ? 'A-Z (Terlama ke Terbaru)' : 'Z-A (Terbaru ke Terlama)'}`}
+                                                    className="px-4 py-3 font-medium text-xs cursor-pointer hover:text-gray-900 dark:hover:text-gray-200 transition-colors select-none"
+                                                    title={`Urutkan waktu: ${rekapTimeSortOrder === 'ASC' ? 'Terlama ke Terbaru' : 'Terbaru ke Terlama'}`}
                                                  >
                                                     <div className="flex items-center gap-1">
-                                                       <span>TANGGAL</span>
+                                                       <span>Tanggal</span>
                                                        {rekapTimeSortOrder === 'ASC' ? (
-                                                          <ChevronUp size={13} className="text-indigo-600 dark:text-indigo-400" />
+                                                          <ChevronUp size={13} className="text-blue-600 dark:text-blue-400" />
                                                        ) : (
-                                                          <ChevronDown size={13} className="text-indigo-600 dark:text-indigo-400" />
+                                                          <ChevronDown size={13} className="text-blue-600 dark:text-blue-400" />
                                                        )}
                                                     </div>
                                                  </th>
-                                                 <th className="p-3.5 font-bold uppercase tracking-wider text-[10px]">NAMA BATCH</th>
-                                                 <th className="p-3.5 font-bold uppercase tracking-wider text-[10px] text-center">JUMLAH</th>
-                                                 <th className="p-3.5 font-bold uppercase tracking-wider text-[10px]">SCAN LEADER/OJOL/RSB</th>
-                                                 <th className="p-3.5 font-bold uppercase tracking-wider text-[10px]">SCAN PICKER</th>
-                                                 <th className="p-3.5 font-bold uppercase tracking-wider text-[10px] text-center">STATUS</th>
-                                                 <th className="p-3.5 font-bold uppercase tracking-wider text-[10px]">BATCH MANAJEMEN</th>
+                                                 <th className="px-4 py-3 font-medium text-xs">Nama Batch</th>
+                                                 <th className="px-4 py-3 font-medium text-xs text-center">Jumlah</th>
+                                                 <th className="px-4 py-3 font-medium text-xs">Scan Leader / Ojol</th>
+                                                 <th className="px-4 py-3 font-medium text-xs">Scan Picker</th>
+                                                 <th className="px-4 py-3 font-medium text-xs text-center">Status</th>
+                                                 <th className="px-4 py-3 font-medium text-xs">Batch Manajemen</th>
                                               </tr>
                                            </thead>
-                                           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                                           <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                                               {currentStaffData.map(item => (
                                                  <React.Fragment key={item.id}>
                                                     <tr className={`transition-colors ${
                                                        !item.isSuccess
-                                                          ? 'bg-rose-50/60 dark:bg-rose-950/20 border-l-4 border-l-rose-500 hover:bg-rose-100/60 dark:hover:bg-rose-900/30'
-                                                          : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'
-                                                    } ${selectedRekapIds.includes(item.id) ? '!bg-indigo-50/50 dark:!bg-indigo-900/20' : ''}`}>
+                                                          ? 'bg-rose-50/40 dark:bg-rose-950/15 hover:bg-rose-50/70 dark:hover:bg-rose-950/25'
+                                                          : 'hover:bg-gray-50/80 dark:hover:bg-gray-800/40'
+                                                    } ${selectedRekapIds.includes(item.id) ? 'bg-blue-50/50 dark:bg-blue-950/20' : ''}`}>
                                                        {showAdminRekapActions && (
-                                                          <td className="p-3.5 text-center">
+                                                          <td className="px-4 py-3 text-center">
                                                              <input 
                                                                 type="checkbox" 
                                                                 checked={selectedRekapIds.includes(item.id)}
@@ -23840,19 +24192,19 @@ LXAD-1234567890`}
                                                                       setSelectedRekapIds(prev => prev.filter(id => id !== item.id));
                                                                    }
                                                                 }}
-                                                                className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                                                                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                                                              />
                                                           </td>
                                                        )}
-                                                       <td className="p-3.5 text-xs font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                                                       <td className="px-4 py-3 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap tabular-nums">
                                                           {new Date(item.timestamp).toLocaleString('id-ID', {
                                                              day: '2-digit', month: '2-digit', year: 'numeric',
                                                              hour: '2-digit', minute: '2-digit', second: '2-digit'
                                                           })}
                                                        </td>
-                                                       <td className="p-3.5 text-xs font-bold text-gray-700 dark:text-gray-200">
+                                                       <td className="px-4 py-3 text-xs font-medium text-gray-900 dark:text-gray-100">
                                                           <div className="flex items-center gap-1.5">
-                                                             <span className="font-semibold">{item.excelFilename}</span>
+                                                             <span>{item.excelFilename}</span>
                                                              {showAdminRekapActions && (
                                                                 <button
                                                                    type="button"
@@ -23864,94 +24216,94 @@ LXAD-1234567890`}
                                                                          setSuccessToast(`Nama batch disalin: ${nameToCopy}`);
                                                                       }
                                                                    }}
-                                                                   className="p-1 rounded text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors cursor-pointer"
-                                                                   title="Salin Nama Batch"
+                                                                   className="p-1 rounded text-gray-400 hover:text-blue-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+                                                                   title="Salin nama batch"
                                                                 >
                                                                    <Copy size={13} />
                                                                 </button>
                                                              )}
                                                           </div>
                                                        </td>
-                                                       <td className="p-3.5 text-xs font-extrabold text-indigo-600 dark:text-indigo-400 text-center">
+                                                       <td className="px-4 py-3 font-mono text-xs font-semibold text-gray-900 dark:text-gray-100 text-center tabular-nums">
                                                           {item.jumlah}
                                                        </td>
-                                                       <td className="p-3.5 text-xs">
+                                                       <td className="px-4 py-3 text-xs">
                                                           {item.isLeaderScanned ? (
                                                              <div className="flex flex-col gap-0.5">
-                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 w-fit">
-                                                                   <CheckCircle2 size={12} className="text-emerald-600 dark:text-emerald-400" />
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 w-fit">
+                                                                   <CheckCircle2 size={12} />
                                                                    <span>{item.leaderName || 'LEADER'}</span>
                                                                 </span>
                                                                 {item.leaderAssignees && item.leaderAssignees.length > 0 && (
-                                                                   <span className="text-[10px] text-gray-500 dark:text-gray-400 pl-1">
-                                                                      Assign: <strong className="text-gray-700 dark:text-gray-200">{item.leaderAssignees.join(', ')}</strong>
+                                                                   <span className="text-xs text-gray-500 dark:text-gray-400 pl-0.5">
+                                                                      Assign: <span className="font-medium text-gray-700 dark:text-gray-200">{item.leaderAssignees.join(', ')}</span>
                                                                    </span>
                                                                 )}
                                                              </div>
                                                           ) : (
-                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 w-fit">
-                                                                <XCircle size={12} className="text-rose-500" />
+                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 w-fit">
+                                                                <XCircle size={12} />
                                                                 <span>Belum Leader</span>
                                                              </span>
                                                           )}
                                                        </td>
-                                                       <td className="p-3.5 text-xs">
+                                                       <td className="px-4 py-3 text-xs">
                                                           {item.isPickerComplete ? (
                                                              <div className="flex flex-col gap-0.5">
-                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 w-fit">
-                                                                   <CheckCircle2 size={12} className="text-emerald-600 dark:text-emerald-400" />
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 w-fit tabular-nums">
+                                                                   <CheckCircle2 size={12} />
                                                                    <span>{item.pickerScannedCount}/{item.jumlah} Selesai</span>
                                                                 </span>
                                                                 {item.pickerNames && item.pickerNames.length > 0 && (
-                                                                   <span className="text-[10px] text-gray-500 dark:text-gray-400 pl-1 truncate max-w-[150px]" title={item.pickerNames.join(', ')}>
-                                                                      Picker: <strong className="text-gray-700 dark:text-gray-200">{item.pickerNames.join(', ')}</strong>
+                                                                   <span className="text-xs text-gray-500 dark:text-gray-400 pl-0.5 truncate max-w-[160px]" title={item.pickerNames.join(', ')}>
+                                                                      Picker: <span className="font-medium text-gray-700 dark:text-gray-200">{item.pickerNames.join(', ')}</span>
                                                                    </span>
                                                                 )}
                                                              </div>
                                                           ) : item.pickerScannedCount && item.pickerScannedCount > 0 ? (
                                                              <div className="flex flex-col gap-0.5">
-                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 w-fit">
-                                                                   <Clock size={12} className="text-amber-500" />
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-xs bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 w-fit tabular-nums">
+                                                                   <Clock size={12} />
                                                                    <span>{item.pickerScannedCount}/{item.jumlah} Proses</span>
                                                                 </span>
                                                                 {item.pickerNames && item.pickerNames.length > 0 && (
-                                                                   <span className="text-[10px] text-gray-500 dark:text-gray-400 pl-1 truncate max-w-[150px]" title={item.pickerNames.join(', ')}>
-                                                                      Picker: <strong className="text-gray-700 dark:text-gray-200">{item.pickerNames.join(', ')}</strong>
+                                                                   <span className="text-xs text-gray-500 dark:text-gray-400 pl-0.5 truncate max-w-[160px]" title={item.pickerNames.join(', ')}>
+                                                                      Picker: <span className="font-medium text-gray-700 dark:text-gray-200">{item.pickerNames.join(', ')}</span>
                                                                    </span>
                                                                 )}
                                                              </div>
                                                           ) : (
-                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 w-fit">
-                                                                <XCircle size={12} className="text-rose-500" />
+                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 w-fit tabular-nums">
+                                                                <XCircle size={12} />
                                                                 <span>0/{item.jumlah} Belum Scan</span>
                                                              </span>
                                                           )}
                                                        </td>
-                                                       <td className="p-3.5 text-xs text-center">
+                                                       <td className="px-4 py-3 text-xs text-center">
                                                           {item.isSuccess ? (
-                                                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-black text-[11px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-sm whitespace-nowrap">
+                                                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-medium text-xs bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 whitespace-nowrap">
                                                                 <CheckCircle2 size={13} />
-                                                                <span>SUKSES</span>
+                                                                <span>Sukses</span>
                                                              </span>
                                                           ) : (
-                                                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-black text-[11px] bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700 shadow-sm animate-pulse whitespace-nowrap">
+                                                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-medium text-xs bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 whitespace-nowrap">
                                                                 <AlertCircle size={13} />
-                                                                <span>FOLLOW-UP</span>
+                                                                <span>Follow-up</span>
                                                              </span>
                                                           )}
                                                        </td>
-                                                       <td className="p-3.5 text-xs">
+                                                       <td className="px-4 py-3 text-xs">
                                                           <div className="flex items-center gap-2">
-                                                             <span className="font-mono bg-gray-50 dark:bg-gray-900/50 text-gray-500 px-2 py-1 rounded border border-gray-200 dark:border-gray-700 text-[11px]">
+                                                             <span className="font-mono bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 px-2 py-1 rounded-md border border-gray-200 dark:border-gray-700 text-xs tabular-nums">
                                                                 {item.batchId}
                                                              </span>
                                                              {item.barcodes && item.barcodes.length > 0 && (
                                                                 <button
                                                                    onClick={() => setExpandedRekapId(expandedRekapId === item.id ? null : item.id)}
-                                                                   className={`p-1.5 rounded transition-all cursor-pointer ${expandedRekapId === item.id ? 'bg-indigo-600 text-white shadow-md' : 'bg-gray-100 dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/30'}`}
-                                                                   title="Lihat Detail Resi"
+                                                                   className={`p-1.5 rounded-md transition-colors cursor-pointer ${expandedRekapId === item.id ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'}`}
+                                                                   title="Lihat detail resi"
                                                                 >
-                                                                   {expandedRekapId === item.id ? <EyeOff size={16} /> : <Eye size={16} />}
+                                                                   {expandedRekapId === item.id ? <EyeOff size={15} /> : <Eye size={15} />}
                                                                 </button>
                                                              )}
                                                              {showAdminRekapActions && (
@@ -23962,46 +24314,46 @@ LXAD-1234567890`}
                                                                       handleDeleteSingleRekap(item);
                                                                    }}
                                                                    disabled={isLoadingAdminImports}
-                                                                   className="flex items-center gap-1 px-2 py-1 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 border border-red-200 dark:border-red-800 rounded transition-colors text-xs font-bold cursor-pointer"
-                                                                   title="Hapus 1 Data Batch Ini"
+                                                                   className="flex items-center gap-1 px-2 py-1 bg-white dark:bg-gray-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 border border-gray-200 dark:border-gray-700 rounded-md transition-colors text-xs font-medium cursor-pointer"
+                                                                   title="Hapus 1 data batch ini"
                                                                 >
                                                                    <Trash2 size={13} />
-                                                                   <span className="text-[11px] font-bold hidden sm:inline">Hapus</span>
+                                                                   <span className="hidden sm:inline">Hapus</span>
                                                                 </button>
                                                              )}
                                                           </div>
                                                        </td>
                                                     </tr>
                                                     {expandedRekapId === item.id && item.barcodes && (
-                                                       <tr className="bg-indigo-50/50 dark:bg-indigo-900/10">
-                                                          <td colSpan={showAdminRekapActions ? 8 : 7} className="p-4 border-t border-indigo-100 dark:border-indigo-800/30">
+                                                       <tr className="bg-gray-50/70 dark:bg-gray-800/30">
+                                                          <td colSpan={showAdminRekapActions ? 8 : 7} className="p-4 border-t border-gray-200 dark:border-gray-800">
                                                              <div className="flex flex-col gap-2 max-w-xl">
                                                                 <div className="flex items-center justify-between">
-                                                                   <h4 className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
-                                                                      <Package size={14} /> Daftar Resi ({item.barcodes.length})
+                                                                   <h4 className="text-xs font-medium text-gray-700 dark:text-gray-300 flex items-center gap-1.5 tabular-nums">
+                                                                      <Package size={14} className="text-gray-500" /> Daftar resi ({item.barcodes.length})
                                                                    </h4>
                                                                    <button 
                                                                       onClick={() => {
                                                                          navigator.clipboard.writeText(item.barcodes!.join('\n'));
-                                                                         alert('Berhasil menyalin semua resi!');
+                                                                         alert('Berhasil menyalin semua resi.');
                                                                       }}
-                                                                      className="flex items-center gap-1.5 px-2 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                                                      className="flex items-center gap-1.5 px-2.5 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md text-xs text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                                                                    >
-                                                                      <Copy size={12} /> Salin Semua
+                                                                      <Copy size={12} /> Salin semua
                                                                    </button>
                                                                 </div>
-                                                                <div className="flex flex-col gap-1 max-h-48 overflow-y-auto p-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-inner">
+                                                                <div className="flex flex-col gap-1 max-h-48 overflow-y-auto p-2 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800">
                                                                    {item.barcodes.map(bc => (
-                                                                      <div key={bc} className="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors group">
-                                                                         <span className="text-xs font-mono font-bold text-gray-700 dark:text-gray-200">{bc}</span>
+                                                                      <div key={bc} className="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors group">
+                                                                         <span className="text-xs font-mono font-medium text-gray-800 dark:text-gray-200 tabular-nums">{bc}</span>
                                                                          <button 
                                                                             onClick={() => {
                                                                                navigator.clipboard.writeText(bc);
                                                                             }}
-                                                                            className="text-gray-400 hover:text-indigo-600 p-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                                                                            title="Salin Resi"
+                                                                            className="text-gray-400 hover:text-blue-600 p-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                                                                            title="Salin resi"
                                                                          >
-                                                                            <Copy size={14} />
+                                                                            <Copy size={13} />
                                                                          </button>
                                                                       </div>
                                                                    ))}
@@ -24014,11 +24366,8 @@ LXAD-1234567890`}
                                               ))}
                                               {currentStaffData.length === 0 && (
                                                  <tr>
-                                                    <td colSpan={showAdminRekapActions ? 8 : 7} className="p-10 text-center text-gray-400">
-                                                       <div className="flex flex-col items-center gap-2">
-                                                          <Database size={40} className="opacity-20" />
-                                                          <span>Tidak ada rekap print untuk {activeStaffTab} pada filter ini.</span>
-                                                       </div>
+                                                    <td colSpan={showAdminRekapActions ? 8 : 7} className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                                                       Tidak ada rekap print untuk {activeStaffTab} pada filter ini
                                                     </td>
                                                  </tr>
                                               )}
@@ -24031,478 +24380,436 @@ LXAD-1234567890`}
                                   })()}
                               </div>
                            ) : activeBatchTab === 'AUDIT_KOMPARASI' ? (
-                              <div className="w-full flex flex-col bg-gray-50 dark:bg-gray-900/10 p-4 pb-28">
-                                 {/* Header & Controls */}
-                                 <div className="flex flex-col gap-4 mb-4 border-b border-gray-200 dark:border-gray-700 pb-4">
-                                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                                       <div>
-                                          <h2 className="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
-                                             <ShieldCheck size={24} className="text-purple-600" /> Audit Komparasi
+                              <div className="w-full flex flex-col bg-gray-50 dark:bg-gray-950/40 p-4 sm:p-6 pb-24">
+                                 {/* Single Unified Controls Header */}
+                                 <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-5 mb-5 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                                    <div>
+                                       <div className="flex flex-wrap items-center gap-2.5">
+                                          <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100">
+                                             Cek Selisih Resi
                                           </h2>
-                                          <div className="flex items-center gap-2 mt-1">
-                                             <p className="text-xs text-gray-500">Bandingkan resi Admin (Staff Terpilih) dengan data aktual di lapangan (Berdasarkan filter tanggal).</p>
-                                             <button onClick={() => setShowAuditGuideModal(true)} className="text-xs flex items-center gap-1 text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded-full transition-colors font-medium">
-                                                <Info size={12} /> Panduan Membaca Angka
-                                             </button>
-                                          </div>
+                                          <button
+                                             onClick={() => setShowAuditGuideModal(true)}
+                                             className="text-xs flex items-center gap-1 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 px-2.5 py-0.5 rounded-md transition-colors font-medium cursor-pointer"
+                                          >
+                                             <Info size={13} /> Panduan
+                                          </button>
                                        </div>
-                                       {batchDateFilter && (
-                                          <div className="flex items-center gap-3">
-                                             <div className="flex items-center gap-3 bg-white dark:bg-gray-800 px-4 py-2 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-                                                <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg text-indigo-600 dark:text-indigo-400">
-                                                   <Package size={18} />
-                                                </div>
-                                                <div>
-                                                   <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Grand Total Resi (Admin)</div>
-                                                   <div className="text-lg font-black text-gray-800 dark:text-gray-100 leading-tight">
-                                                      {adminImports.reduce((sum, item) => sum + (item.jumlah || 0), 0).toLocaleString()}
-                                                   </div>
-                                                </div>
-                                             </div>
-                                             <div className="flex items-center gap-2 text-sm font-medium">
-                                                {lastAuditFetchTime && (
-                                                   <span className="text-[11px] text-gray-500 dark:text-gray-400 font-medium bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-gray-700">
-                                                      Cache: {lastAuditFetchTime}
-                                                   </span>
-                                                )}
-                                             </div>
-                                          </div>
-                                       )}
+                                       <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                          Komparasi manifest resi admin dengan hasil scan tim lapangan
+                                       </p>
                                     </div>
+
+                                    {batchDateFilter ? (
+                                       <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:justify-end">
+                                          <div className="px-3 py-1.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center gap-2">
+                                             <span className="text-xs text-gray-500 dark:text-gray-400">Admin</span>
+                                             <span className="font-mono text-sm font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
+                                                {adminImports.reduce((sum, item) => sum + (item.jumlah || 0), 0).toLocaleString()}
+                                             </span>
+                                          </div>
+                                          {lastAuditFetchTime && (
+                                             <span className="text-xs font-mono text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 tabular-nums">
+                                                Cache {lastAuditFetchTime}
+                                             </span>
+                                          )}
+                                          <div className={`flex items-center gap-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-3 h-9 transition-colors ${
+                                             isAuditBusy ? 'opacity-50 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                                          }`}>
+                                             <span className="text-xs text-gray-500 dark:text-gray-400">Bandingkan</span>
+                                             <select 
+                                                value={auditRoleFilter} 
+                                                disabled={isAuditBusy}
+                                                onChange={(e) => setAuditRoleFilter(e.target.value as any)}
+                                                className="bg-transparent text-gray-900 dark:text-gray-100 font-medium text-xs sm:text-sm outline-none cursor-pointer disabled:cursor-not-allowed"
+                                             >
+                                                <option value="PICKER">Picker</option>
+                                                <option value="CHECKER">Checker</option>
+                                                <option value="PACKING">Packing</option>
+                                                <option value="LOGISTIK">Logistik</option>
+                                             </select>
+                                          </div>
+                                          <button 
+                                             onClick={() => fetchAuditData(true)} 
+                                             disabled={isAuditBusy} 
+                                             className="px-3.5 h-9 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-xs sm:text-sm transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+                                          >
+                                             <RefreshCw size={15} className={isAuditBusy ? 'animate-spin' : ''} />
+                                             <span>{isAuditBusy ? 'Menyinkronkan' : 'Refresh Data'}</span>
+                                          </button>
+                                       </div>
+                                    ) : null}
                                  </div>
 
                                  {!batchDateFilter ? (
-                                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-12 text-center flex flex-col items-center justify-center gap-4">
-                                       <div className="w-16 h-16 bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-full flex items-center justify-center shadow-inner">
-                                          <CalendarIcon size={28} />
-                                       </div>
+                                    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-12 text-center flex flex-col items-center justify-center gap-3">
+                                       <CalendarIcon size={32} className="text-gray-300 dark:text-gray-600" />
                                        <div>
-                                          <h3 className="text-lg font-bold text-gray-800 dark:text-white mb-1">Pilih Tanggal Terlebih Dahulu</h3>
-                                          <p className="text-sm text-gray-500 dark:text-gray-400 max-w-md">Silakan tentukan tanggal pencetakan batch pada filter di atas untuk menampilkan dan membandingkan data Cek Selisih Resi.</p>
+                                          <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">Pilih tanggal terlebih dahulu</h3>
+                                          <p className="text-sm text-gray-500 dark:text-gray-400 max-w-md mt-1">Tentukan tanggal batch pada filter di atas untuk menampilkan data Cek Selisih Resi</p>
                                        </div>
                                     </div>
                                  ) : (
                                     <>
-                                       {/* ===== SECTION A: HEADER & CONTROLS ===== */}
-                                       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-5 mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                                          <div className="flex items-center gap-3">
-                                             <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-2xl flex items-center justify-center border border-purple-200 dark:border-purple-700 shadow-inner shrink-0">
-                                                <ShieldCheck size={24} />
-                                             </div>
-                                             <div>
-                                                <div className="flex items-center gap-2">
-                                                   <h2 className="text-base sm:text-lg font-bold text-gray-800 dark:text-white">Cek Selisih Resi</h2>
-                                                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-700 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300 shadow-sm">
-                                                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                                      <span>LIVE SYNC</span>
+                                          {/* ===== SECTION B: 3 COLUMNS STATS ===== */}
+                                          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+                                             {/* Column 1: Rencana & Status Awal */}
+                                             <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 flex flex-col justify-between">
+                                                <div className="flex items-center gap-2 mb-3">
+                                                   <span className="w-2 h-2 rounded-full bg-slate-500"></span>
+                                                   <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                      Rencana &amp; Status Awal (Admin)
+                                                   </span>
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-2.5">
+                                                   <div className="bg-gray-50 dark:bg-gray-800/60 p-3 rounded-lg border border-gray-200/80 dark:border-gray-700/80 flex flex-col justify-between">
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block mb-1">Total Admin</span>
+                                                      <span className="text-xl font-semibold text-gray-900 dark:text-gray-100 block leading-tight tabular-nums">{adminResiArr.length.toLocaleString()}</span>
+                                                      <span className="text-xs text-gray-400 dark:text-gray-500 block mt-1">Dicetak</span>
+                                                   </div>
+
+                                                   <div 
+                                                      onClick={() => {
+                                                         const next = !showOnlyReadyAdmin;
+                                                         setShowOnlyReadyAdmin(next);
+                                                         if (next) { setShowOnlyTerkirimBersih(false); setShowOnlyBelumScanAdmin(false); setShowOnlyCrossDateAdmin(false); setShowOnlyCancelAdmin(false); }
+                                                         setAuditDetailTab('ADMIN');
+                                                      }}
+                                                      className={`p-3 rounded-lg border cursor-pointer transition-colors flex flex-col justify-between ${showOnlyReadyAdmin ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/30' : 'border-gray-200/80 dark:border-gray-700/80 bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100/70 dark:hover:bg-gray-800'}`}
+                                                   >
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block mb-1">Ready Gdg</span>
+                                                      <span className="text-xl font-semibold text-teal-600 dark:text-teal-400 block leading-tight tabular-nums">{readyMatchedSet.size.toLocaleString()}</span>
+                                                      <span className="text-xs text-gray-400 dark:text-gray-500 block mt-1">Siap kirim</span>
+                                                   </div>
+
+                                                   <div 
+                                                      onClick={() => {
+                                                         const next = !showOnlyCancelAdmin;
+                                                         setShowOnlyCancelAdmin(next);
+                                                         if (next) { setShowOnlyTerkirimBersih(false); setShowOnlyBelumScanAdmin(false); setShowOnlyCrossDateAdmin(false); setShowOnlyReadyAdmin(false); }
+                                                         setAuditDetailTab('ADMIN');
+                                                      }}
+                                                      className={`p-3 rounded-lg border cursor-pointer transition-colors flex flex-col justify-between ${showOnlyCancelAdmin ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/30' : 'border-gray-200/80 dark:border-gray-700/80 bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100/70 dark:hover:bg-gray-800'}`}
+                                                   >
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block mb-1">Cancel</span>
+                                                      <span className="text-xl font-semibold text-amber-600 dark:text-amber-400 block leading-tight tabular-nums">{cancelMatchedSet.size.toLocaleString()}</span>
+                                                      <span className="text-xs text-gray-400 dark:text-gray-500 block mt-1">Dibatalkan</span>
                                                    </div>
                                                 </div>
-                                                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">Analisis komparatif antara data manifes admin dengan hasil scan tim lapangan</p>
+                                             </div>
+
+                                             {/* Column 2: Aktual Scan Lapangan */}
+                                             <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 flex flex-col justify-between">
+                                                <div className="flex items-center gap-2 mb-3">
+                                                   <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                                                   <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                      Aktual Scan Lapangan
+                                                   </span>
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-2.5">
+                                                   <div 
+                                                      onClick={() => setAuditDetailTab('ROLE')}
+                                                      className="bg-gray-50 dark:bg-gray-800/60 p-3 rounded-lg border border-gray-200/80 dark:border-gray-700/80 flex flex-col justify-between cursor-pointer hover:bg-gray-100/70 dark:hover:bg-gray-800 transition-colors"
+                                                   >
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block mb-1">Total {auditRoleFilter}</span>
+                                                      <span className="text-xl font-semibold text-gray-900 dark:text-gray-100 block leading-tight tabular-nums">{roleResi.size.toLocaleString()}</span>
+                                                      <span className="text-xs text-gray-400 dark:text-gray-500 block mt-1">Total scan</span>
+                                                   </div>
+
+                                                   <div 
+                                                      onClick={() => {
+                                                         const next = !showOnlyTerkirimBersih;
+                                                         setShowOnlyTerkirimBersih(next);
+                                                         if (next) { setShowOnlyBelumScanAdmin(false); setShowOnlyCrossDateAdmin(false); setShowOnlyCancelAdmin(false); setShowOnlyReadyAdmin(false); }
+                                                         setAuditDetailTab('ADMIN');
+                                                      }}
+                                                      className={`p-3 rounded-lg border cursor-pointer transition-colors flex flex-col justify-between ${showOnlyTerkirimBersih ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/30' : 'border-gray-200/80 dark:border-gray-700/80 bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100/70 dark:hover:bg-gray-800'}`}
+                                                   >
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block mb-1">H+0 Bersih</span>
+                                                      <span className="text-xl font-semibold text-emerald-600 dark:text-emerald-400 block leading-tight tabular-nums">{sameDayResiSet.size.toLocaleString()}</span>
+                                                      <span className="text-xs text-gray-400 dark:text-gray-500 block mt-1">Terkirim H+0</span>
+                                                   </div>
+
+                                                   <div 
+                                                      onClick={() => {
+                                                         const next = !showOnlyCrossDateAdmin;
+                                                         setShowOnlyCrossDateAdmin(next);
+                                                         if (next) { setShowOnlyTerkirimBersih(false); setShowOnlyBelumScanAdmin(false); setShowOnlyCancelAdmin(false); setShowOnlyReadyAdmin(false); }
+                                                         setAuditDetailTab('ADMIN');
+                                                      }}
+                                                      className={`p-3 rounded-lg border cursor-pointer transition-colors flex flex-col justify-between ${showOnlyCrossDateAdmin ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/30' : 'border-gray-200/80 dark:border-gray-700/80 bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100/70 dark:hover:bg-gray-800'}`}
+                                                   >
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block mb-1">Susulan H+1</span>
+                                                      <span className="text-xl font-semibold text-blue-600 dark:text-blue-400 block leading-tight tabular-nums">{crossDateResiSet.size.toLocaleString()}</span>
+                                                      <span className="text-xs text-gray-400 dark:text-gray-500 block mt-1">Menyusul</span>
+                                                   </div>
+                                                </div>
+                                             </div>
+
+                                             {/* Column 3: Selisih & Koreksi */}
+                                             <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 flex flex-col justify-between">
+                                                <div className="flex items-center gap-2 mb-3">
+                                                   <span className="w-2 h-2 rounded-full bg-rose-500"></span>
+                                                   <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                      Selisih &amp; Koreksi
+                                                   </span>
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-2.5">
+                                                   <div 
+                                                      onClick={() => {
+                                                         const next = !showOnlyBelumScanAdmin;
+                                                         setShowOnlyBelumScanAdmin(next);
+                                                         if (next) { setShowOnlyTerkirimBersih(false); setShowOnlyCrossDateAdmin(false); setShowOnlyCancelAdmin(false); setShowOnlyReadyAdmin(false); }
+                                                         setAuditDetailTab('ADMIN');
+                                                      }}
+                                                      className={`p-3 rounded-lg border cursor-pointer transition-colors flex flex-col justify-between ${showOnlyBelumScanAdmin ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/30' : 'border-gray-200/80 dark:border-gray-700/80 bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100/70 dark:hover:bg-gray-800'}`}
+                                                   >
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block mb-1">Belum Scan</span>
+                                                      <span className="text-xl font-semibold text-rose-600 dark:text-rose-400 block leading-tight tabular-nums">{belumDiscan.length.toLocaleString()}</span>
+                                                      <span className="text-xs text-gray-400 dark:text-gray-500 block mt-1">Kurang</span>
+                                                   </div>
+
+                                                   <div 
+                                                      onClick={() => {
+                                                         const next = !showOnlySusulanRole;
+                                                         setShowOnlySusulanRole(next);
+                                                         if (next) { setShowOnlyExtraPicker(false); }
+                                                         setAuditDetailTab('ROLE');
+                                                      }}
+                                                      className={`p-3 rounded-lg border cursor-pointer transition-colors flex flex-col justify-between ${showOnlySusulanRole ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/30' : 'border-gray-200/80 dark:border-gray-700/80 bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100/70 dark:hover:bg-gray-800'}`}
+                                                   >
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block mb-1">Susulan Lalu</span>
+                                                      <span className="text-xl font-semibold text-gray-900 dark:text-gray-100 block leading-tight tabular-nums">{susulanRoleList.length.toLocaleString()}</span>
+                                                      <span className="text-xs text-gray-400 dark:text-gray-500 block mt-1">Tgl lalu</span>
+                                                   </div>
+
+                                                   <div 
+                                                      onClick={() => {
+                                                         const next = !showOnlyExtraPicker;
+                                                         setShowOnlyExtraPicker(next);
+                                                         if (next) { setShowOnlySusulanRole(false); }
+                                                         setAuditDetailTab('ROLE');
+                                                      }}
+                                                      className={`p-3 rounded-lg border cursor-pointer transition-colors flex flex-col justify-between ${showOnlyExtraPicker ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/30' : 'border-gray-200/80 dark:border-gray-700/80 bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100/70 dark:hover:bg-gray-800'}`}
+                                                   >
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block mb-1">Scan Ekstra</span>
+                                                      <span className="text-xl font-semibold text-gray-900 dark:text-gray-100 block leading-tight tabular-nums">{pureEkstraList.length.toLocaleString()}</span>
+                                                      <span className="text-xs text-gray-400 dark:text-gray-500 block mt-1">Di luar batch</span>
+                                                   </div>
+                                                </div>
                                              </div>
                                           </div>
-                                          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-                                             {lastAuditFetchTime && (
-                                                <span className="text-[11px] text-gray-500 dark:text-gray-400 font-semibold bg-gray-50 dark:bg-gray-850 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700">
-                                                   Cache: {lastAuditFetchTime}
-                                                </span>
-                                             )}
-                                             <button 
-                                                onClick={() => fetchAuditData(true)} 
-                                                disabled={isAuditBusy} 
-                                                className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold text-xs sm:text-sm transition-all shadow-lg shadow-purple-100 dark:shadow-none h-11 flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
-                                             >
-                                                <RefreshCw size={16} className={isAuditBusy ? 'animate-spin' : ''} />
-                                                <span>{isAuditBusy ? 'Syncing...' : 'Refresh Data'}</span>
-                                             </button>
-                                             <div className={`flex items-center gap-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-3 h-11 transition-colors ${
-                                                isAuditBusy ? 'opacity-50 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                                             }`}>
-                                                <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">Bandingkan:</span>
-                                                <select 
-                                                   value={auditRoleFilter} 
-                                                   disabled={isAuditBusy}
-                                                   onChange={(e) => setAuditRoleFilter(e.target.value as any)}
-                                                   className="bg-transparent text-purple-700 dark:text-purple-400 font-bold text-xs sm:text-sm outline-none cursor-pointer disabled:cursor-not-allowed"
-                                                >
-                                                   <option value="PICKER">Picker</option>
-                                                   <option value="CHECKER">Checker</option>
-                                                   <option value="PACKING">Packing</option>
-                                                   <option value="LOGISTIK">Logistik</option>
-                                                </select>
+                                          {adminResiArr.length > 0 && (
+                                             <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5 mb-4">
+                                                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-3">
+                                                   <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                                                      <BarChart3 size={16} className="text-gray-500" /> Proporsi Status Resi
+                                                   </h3>
+                                                   <div className="flex flex-wrap items-center gap-2">
+                                                      <button
+                                                         onClick={() => {
+                                                            const cleanText = Array.from(sameDayResiSet).join('\n');
+                                                            const blob = new Blob([cleanText], { type: 'text/plain;charset=utf-8' });
+                                                            const url = URL.createObjectURL(blob);
+                                                            const a = document.createElement('a');
+                                                            a.href = url;
+                                                            a.download = `Stock_Out_H0_Bersih_${batchDateFilter || 'today'}.txt`;
+                                                            a.click();
+                                                            URL.revokeObjectURL(url);
+                                                            setSuccessToast(`Export Stock Out H+0 Bersih (${sameDayResiSet.size} resi) berhasil`);
+                                                         }}
+                                                         className="px-3 h-8 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums"
+                                                      >
+                                                         <Download size={13} className="text-gray-500" /> Export H+0 ({sameDayResiSet.size})
+                                                      </button>
+                                                      <button
+                                                         onClick={() => {
+                                                            const allConfirmed = Array.from(new Set([...sameDayResiSet, ...crossDateResiSet])).join('\n');
+                                                            const blob = new Blob([allConfirmed], { type: 'text/plain;charset=utf-8' });
+                                                            const url = URL.createObjectURL(blob);
+                                                            const a = document.createElement('a');
+                                                            a.href = url;
+                                                            a.download = `Stock_Out_Final_H1_${batchDateFilter || 'today'}.txt`;
+                                                            a.click();
+                                                            URL.revokeObjectURL(url);
+                                                            setSuccessToast(`Export Final H+1 (${sameDayResiSet.size + crossDateResiSet.size} resi) berhasil`);
+                                                         }}
+                                                         className="px-3 h-8 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums"
+                                                      >
+                                                         <FileSpreadsheet size={13} /> Export Final ({sameDayResiSet.size + crossDateResiSet.size})
+                                                      </button>
+                                                   </div>
+                                                </div>
+                                                {/* Stacked Proportion Bar */}
+                                                <div className="w-full h-5 rounded-md overflow-hidden flex bg-gray-100 dark:bg-gray-800 mb-3">
+                                                   {sameDayResiSet.size > 0 && (
+                                                      <div 
+                                                         className="bg-emerald-600 h-full flex items-center justify-center text-white text-xs font-medium transition-[width] duration-300 min-w-[20px] tabular-nums" 
+                                                         style={{ width: `${(sameDayResiSet.size / adminResiArr.length * 100)}%` }}
+                                                         title={`Terkirim Bersih: ${sameDayResiSet.size} (${(sameDayResiSet.size / adminResiArr.length * 100).toFixed(1)}%)`}
+                                                      >
+                                                         {(sameDayResiSet.size / adminResiArr.length * 100) >= 8 ? `${(sameDayResiSet.size / adminResiArr.length * 100).toFixed(0)}%` : ''}
+                                                      </div>
+                                                   )}
+                                                   {crossDateResiSet.size > 0 && (
+                                                      <div 
+                                                         className="bg-blue-600 h-full flex items-center justify-center text-white text-xs font-medium transition-[width] duration-300 min-w-[20px] tabular-nums" 
+                                                         style={{ width: `${(crossDateResiSet.size / adminResiArr.length * 100)}%` }}
+                                                         title={`Susulan: ${crossDateResiSet.size} (${(crossDateResiSet.size / adminResiArr.length * 100).toFixed(1)}%)`}
+                                                      >
+                                                         {(crossDateResiSet.size / adminResiArr.length * 100) >= 8 ? `${(crossDateResiSet.size / adminResiArr.length * 100).toFixed(0)}%` : ''}
+                                                      </div>
+                                                   )}
+                                                   {cancelMatchedSet.size > 0 && (
+                                                      <div 
+                                                         className="bg-amber-500 h-full flex items-center justify-center text-white text-xs font-medium transition-[width] duration-300 min-w-[20px] tabular-nums" 
+                                                         style={{ width: `${(cancelMatchedSet.size / adminResiArr.length * 100)}%` }}
+                                                         title={`Cancel: ${cancelMatchedSet.size} (${(cancelMatchedSet.size / adminResiArr.length * 100).toFixed(1)}%)`}
+                                                      >
+                                                         {(cancelMatchedSet.size / adminResiArr.length * 100) >= 8 ? `${(cancelMatchedSet.size / adminResiArr.length * 100).toFixed(0)}%` : ''}
+                                                      </div>
+                                                   )}
+                                                   {readyMatchedSet.size > 0 && (
+                                                      <div 
+                                                         className="bg-teal-600 h-full flex items-center justify-center text-white text-xs font-medium transition-[width] duration-300 min-w-[20px] tabular-nums" 
+                                                         style={{ width: `${(readyMatchedSet.size / adminResiArr.length * 100)}%` }}
+                                                         title={`Ready: ${readyMatchedSet.size} (${(readyMatchedSet.size / adminResiArr.length * 100).toFixed(1)}%)`}
+                                                      >
+                                                         {(readyMatchedSet.size / adminResiArr.length * 100) >= 8 ? `${(readyMatchedSet.size / adminResiArr.length * 100).toFixed(0)}%` : ''}
+                                                      </div>
+                                                   )}
+                                                   {belumDiscan.length > 0 && (
+                                                      <div 
+                                                         className="bg-rose-500 h-full flex items-center justify-center text-white text-xs font-medium transition-[width] duration-300 min-w-[20px] tabular-nums" 
+                                                         style={{ width: `${(belumDiscan.length / adminResiArr.length * 100)}%` }}
+                                                         title={`Belum Scan: ${belumDiscan.length} (${(belumDiscan.length / adminResiArr.length * 100).toFixed(1)}%)`}
+                                                      >
+                                                         {(belumDiscan.length / adminResiArr.length * 100) >= 8 ? `${(belumDiscan.length / adminResiArr.length * 100).toFixed(0)}%` : ''}
+                                                      </div>
+                                                   )}
+                                                </div>
+                                                {/* Legend */}
+                                                <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs tabular-nums">
+                                                   <span className="flex items-center gap-1.5 text-gray-600 dark:text-gray-400"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block"></span> Terkirim H+0 ({sameDayResiSet.size})</span>
+                                                   <span className="flex items-center gap-1.5 text-gray-600 dark:text-gray-400"><span className="w-2.5 h-2.5 rounded-sm bg-blue-600 inline-block"></span> Susulan H+1 ({crossDateResiSet.size})</span>
+                                                   <span className="flex items-center gap-1.5 text-gray-600 dark:text-gray-400"><span className="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span> Cancel ({cancelMatchedSet.size})</span>
+                                                   <span className="flex items-center gap-1.5 text-gray-600 dark:text-gray-400"><span className="w-2.5 h-2.5 rounded-sm bg-teal-600 inline-block"></span> Ready ({readyMatchedSet.size})</span>
+                                                   <span className="flex items-center gap-1.5 text-gray-600 dark:text-gray-400"><span className="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> Belum Scan ({belumDiscan.length})</span>
+                                                </div>
+                                                {/* Extra Role Stats */}
+                                                <div className="flex flex-wrap gap-2.5 mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+                                                   <div className="flex items-center gap-2 bg-gray-50 dark:bg-gray-800/60 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700">
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400">Total {auditRoleFilter}</span>
+                                                      <span className="font-mono text-xs font-semibold text-gray-900 dark:text-gray-100 tabular-nums">{roleResi.size.toLocaleString()}</span>
+                                                   </div>
+                                                   <div 
+                                                      onClick={() => { const next = !showOnlySusulanRole; setShowOnlySusulanRole(next); if (next) { setShowOnlyExtraPicker(false); } setAuditDetailTab('ROLE'); }}
+                                                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border cursor-pointer transition-colors ${showOnlySusulanRole ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-600' : 'bg-gray-50 dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800'}`}
+                                                   >
+                                                      <Clock size={12} className="text-gray-500" />
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400">Susulan Tgl Lalu</span>
+                                                      <span className="font-mono text-xs font-semibold text-gray-900 dark:text-gray-100 tabular-nums">{susulanRoleList.length}</span>
+                                                   </div>
+                                                   <div 
+                                                      onClick={() => { const next = !showOnlyExtraPicker; setShowOnlyExtraPicker(next); if (next) { setShowOnlySusulanRole(false); } setAuditDetailTab('ROLE'); }}
+                                                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border cursor-pointer transition-colors ${showOnlyExtraPicker ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-600' : 'bg-gray-50 dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800'}`}
+                                                   >
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400">Scan Ekstra</span>
+                                                      <span className="font-mono text-xs font-semibold text-gray-900 dark:text-gray-100 tabular-nums">{pureEkstraList.length}</span>
+                                                   </div>
+                                                </div>
                                              </div>
-                                          </div>
-                                       </div>
-
-                                           {/* ===== SECTION B: 3 COLUMNS STATS ===== */}
-                                           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-                                              {/* Column 1: 1. RENCANA & STATUS AWAL (ADMIN) */}
-                                              <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm border-l-4 border-l-blue-500 p-4 sm:p-5 flex flex-col justify-between">
-                                                 <div className="flex items-center gap-2 mb-4">
-                                                    <Clipboard size={16} className="text-blue-500" />
-                                                    <span className="text-[11px] sm:text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                                                       1. RENCANA & STATUS AWAL (ADMIN)
-                                                    </span>
-                                                 </div>
-                                                 <div className="grid grid-cols-3 gap-2.5">
-                                                    {/* Card 1.1: Total Admin */}
-                                                    <div className="bg-slate-50 dark:bg-slate-900/40 p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
-                                                       <span className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider block mb-1">Total Admin</span>
-                                                       <span className="text-xl sm:text-2xl font-black text-slate-800 dark:text-white block leading-tight">{adminResiArr.length.toLocaleString()}</span>
-                                                       <span className="text-[9px] text-slate-400 dark:text-slate-500 block mt-1">Resi dicetak</span>
-                                                    </div>
-
-                                                    {/* Card 1.2: Ready Gudang */}
-                                                    <div 
-                                                       onClick={() => {
-                                                          const next = !showOnlyReadyAdmin;
-                                                          setShowOnlyReadyAdmin(next);
-                                                          if (next) { setShowOnlyTerkirimBersih(false); setShowOnlyBelumScanAdmin(false); setShowOnlyCrossDateAdmin(false); setShowOnlyCancelAdmin(false); }
-                                                          setAuditDetailTab('ADMIN');
-                                                       }}
-                                                       className={`p-3 rounded-xl border cursor-pointer transition-all hover:shadow-sm flex flex-col justify-between ${showOnlyReadyAdmin ? 'border-teal-500 ring-1 ring-teal-500 bg-teal-50 dark:bg-teal-950/40' : 'border-teal-200 dark:border-teal-900/60 bg-teal-50/20 dark:bg-teal-950/10'}`}
-                                                    >
-                                                       <span className="text-[9px] sm:text-[10px] text-teal-600 dark:text-teal-400 font-bold uppercase tracking-wider block mb-1">Ready Gdg</span>
-                                                       <span className="text-xl sm:text-2xl font-black text-teal-700 dark:text-teal-300 block leading-tight">{readyMatchedSet.size.toLocaleString()}</span>
-                                                       <span className="text-[9px] text-teal-500/70 dark:text-teal-500/50 block mt-1">Di gudang siap</span>
-                                                    </div>
-
-                                                    {/* Card 1.3: Cancel */}
-                                                    <div 
-                                                       onClick={() => {
-                                                          const next = !showOnlyCancelAdmin;
-                                                          setShowOnlyCancelAdmin(next);
-                                                          if (next) { setShowOnlyTerkirimBersih(false); setShowOnlyBelumScanAdmin(false); setShowOnlyCrossDateAdmin(false); setShowOnlyReadyAdmin(false); }
-                                                          setAuditDetailTab('ADMIN');
-                                                       }}
-                                                       className={`p-3 rounded-xl border cursor-pointer transition-all hover:shadow-sm flex flex-col justify-between ${showOnlyCancelAdmin ? 'border-amber-500 ring-1 ring-amber-500 bg-amber-50 dark:bg-amber-950/40' : 'border-amber-200 dark:border-amber-900/60 bg-amber-50/20 dark:bg-amber-950/10'}`}
-                                                    >
-                                                       <span className="text-[9px] sm:text-[10px] text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider block mb-1">Cancel</span>
-                                                       <span className="text-xl sm:text-2xl font-black text-amber-700 dark:text-amber-300 block leading-tight">{cancelMatchedSet.size.toLocaleString()}</span>
-                                                       <span className="text-[9px] text-amber-500/70 dark:text-amber-500/50 block mt-1">Dibatalkan</span>
-                                                    </div>
-                                                 </div>
-                                              </div>
-
-                                              {/* Column 2: 2. AKTUAL SCAN LAPANGAN */}
-                                              <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm border-l-4 border-l-indigo-500 p-4 sm:p-5 flex flex-col justify-between">
-                                                 <div className="flex items-center gap-2 mb-4">
-                                                    <CheckCircle2 size={16} className="text-indigo-500" />
-                                                    <span className="text-[11px] sm:text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                                                       2. AKTUAL SCAN LAPANGAN
-                                                    </span>
-                                                 </div>
-                                                 <div className="grid grid-cols-3 gap-2.5">
-                                                    {/* Card 2.1: Total Picker */}
-                                                    <div 
-                                                       onClick={() => setAuditDetailTab('ROLE')}
-                                                       className="bg-purple-50/50 dark:bg-purple-950/20 p-3 rounded-xl border border-purple-200 dark:border-purple-900 flex flex-col justify-between cursor-pointer hover:shadow-sm transition-all"
-                                                    >
-                                                       <span className="text-[9px] sm:text-[10px] text-purple-600 dark:text-purple-400 font-bold uppercase tracking-wider block mb-1">Total {auditRoleFilter}</span>
-                                                       <span className="text-xl sm:text-2xl font-black text-purple-700 dark:text-purple-300 block leading-tight">{roleResi.size.toLocaleString()}</span>
-                                                       <span className="text-[9px] text-purple-500/70 dark:text-purple-400/50 block mt-1">Total scan</span>
-                                                    </div>
-
-                                                    {/* Card 2.2: H+0 Bersih */}
-                                                    <div 
-                                                       onClick={() => {
-                                                          const next = !showOnlyTerkirimBersih;
-                                                          setShowOnlyTerkirimBersih(next);
-                                                          if (next) { setShowOnlyBelumScanAdmin(false); setShowOnlyCrossDateAdmin(false); setShowOnlyCancelAdmin(false); setShowOnlyReadyAdmin(false); }
-                                                          setAuditDetailTab('ADMIN');
-                                                       }}
-                                                       className={`p-3 rounded-xl border cursor-pointer transition-all hover:shadow-sm flex flex-col justify-between ${showOnlyTerkirimBersih ? 'border-emerald-500 ring-1 ring-emerald-500 bg-emerald-50 dark:bg-emerald-950/40' : 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/20 dark:bg-emerald-950/10'}`}
-                                                    >
-                                                       <span className="text-[9px] sm:text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider block mb-1">H+0 Bersih</span>
-                                                       <span className="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-300 block leading-tight">{sameDayResiSet.size.toLocaleString()}</span>
-                                                       <span className="text-[9px] text-emerald-500/70 dark:text-emerald-500/50 block mt-1">Terkirim Bersih</span>
-                                                    </div>
-
-                                                    {/* Card 2.3: Susulan H+1+ */}
-                                                    <div 
-                                                       onClick={() => {
-                                                          const next = !showOnlyCrossDateAdmin;
-                                                          setShowOnlyCrossDateAdmin(next);
-                                                          if (next) { setShowOnlyTerkirimBersih(false); setShowOnlyBelumScanAdmin(false); setShowOnlyCancelAdmin(false); setShowOnlyReadyAdmin(false); }
-                                                          setAuditDetailTab('ADMIN');
-                                                       }}
-                                                       className={`p-3 rounded-xl border cursor-pointer transition-all hover:shadow-sm flex flex-col justify-between ${showOnlyCrossDateAdmin ? 'border-indigo-500 ring-1 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950/40' : 'border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/20 dark:bg-indigo-950/10'}`}
-                                                    >
-                                                       <span className="text-[9px] sm:text-[10px] text-indigo-600 dark:text-indigo-400 font-bold uppercase tracking-wider block mb-1">Susulan H+1+</span>
-                                                       <span className="text-xl sm:text-2xl font-black text-indigo-700 dark:text-indigo-300 block leading-tight">{crossDateResiSet.size.toLocaleString()}</span>
-                                                       <span className="text-[9px] text-indigo-500/70 dark:text-indigo-500/50 block mt-1">Scan menyusul</span>
-                                                    </div>
-                                                 </div>
-                                              </div>
-
-                                              {/* Column 3: 3. SELISIH & KOREKSI */}
-                                              <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm border-l-4 border-l-red-500 p-4 sm:p-5 flex flex-col justify-between">
-                                                 <div className="flex items-center gap-2 mb-4">
-                                                    <AlertTriangle size={16} className="text-red-500" />
-                                                    <span className="text-[11px] sm:text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                                                       3. SELISIH & KOREKSI
-                                                    </span>
-                                                 </div>
-                                                 <div className="grid grid-cols-3 gap-2.5">
-                                                    {/* Card 3.1: Kurang (Belum) */}
-                                                    <div 
-                                                       onClick={() => {
-                                                          const next = !showOnlyBelumScanAdmin;
-                                                          setShowOnlyBelumScanAdmin(next);
-                                                          if (next) { setShowOnlyTerkirimBersih(false); setShowOnlyCrossDateAdmin(false); setShowOnlyCancelAdmin(false); setShowOnlyReadyAdmin(false); }
-                                                          setAuditDetailTab('ADMIN');
-                                                       }}
-                                                       className={`p-3 rounded-xl border cursor-pointer transition-all hover:shadow-sm flex flex-col justify-between ${showOnlyBelumScanAdmin ? 'border-orange-500 ring-1 ring-orange-500 bg-orange-50 dark:bg-orange-950/40' : 'border-orange-200 dark:border-orange-900/60 bg-orange-50/20 dark:bg-orange-950/10'}`}
-                                                    >
-                                                       <span className="text-[9px] sm:text-[10px] text-orange-600 dark:text-orange-400 font-bold uppercase tracking-wider block mb-1">Kurang (Belum)</span>
-                                                       <span className="text-xl sm:text-2xl font-black text-orange-700 dark:text-orange-300 block leading-tight">{belumDiscan.length.toLocaleString()}</span>
-                                                       <span className="text-[9px] text-orange-500/70 dark:text-orange-500/50 block mt-1">Belum di-scan</span>
-                                                    </div>
-
-                                                    {/* Card 3.2: Susulan Lalu */}
-                                                    <div 
-                                                       onClick={() => {
-                                                          const next = !showOnlySusulanRole;
-                                                          setShowOnlySusulanRole(next);
-                                                          if (next) { setShowOnlyExtraPicker(false); }
-                                                          setAuditDetailTab('ROLE');
-                                                       }}
-                                                       className={`p-3 rounded-xl border cursor-pointer transition-all hover:shadow-sm flex flex-col justify-between ${showOnlySusulanRole ? 'border-blue-500 ring-1 ring-blue-500 bg-blue-50 dark:bg-blue-950/40' : 'border-blue-200 dark:border-blue-900/60 bg-blue-50/20 dark:bg-blue-950/10'}`}
-                                                    >
-                                                       <span className="text-[9px] sm:text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase tracking-wider block mb-1">Susulan Lalu</span>
-                                                       <span className="text-xl sm:text-2xl font-black text-blue-700 dark:text-blue-300 block leading-tight">{susulanRoleList.length.toLocaleString()}</span>
-                                                       <span className="text-[9px] text-blue-500/70 dark:text-blue-500/50 block mt-1">Tgl sebelumnya</span>
-                                                    </div>
-
-                                                    {/* Card 3.3: Lebih (Ekstra) */}
-                                                    <div 
-                                                       onClick={() => {
-                                                          const next = !showOnlyExtraPicker;
-                                                          setShowOnlyExtraPicker(next);
-                                                          if (next) { setShowOnlySusulanRole(false); }
-                                                          setAuditDetailTab('ROLE');
-                                                       }}
-                                                       className={`p-3 rounded-xl border cursor-pointer transition-all hover:shadow-sm flex flex-col justify-between ${showOnlyExtraPicker ? 'border-pink-500 ring-1 ring-pink-500 bg-pink-50 dark:bg-pink-950/40' : 'border-pink-200 dark:border-pink-900/60 bg-pink-50/20 dark:bg-pink-950/10'}`}
-                                                    >
-                                                       <span className="text-[9px] sm:text-[10px] text-pink-600 dark:text-pink-400 font-bold uppercase tracking-wider block mb-1">Lebih (Ekstra)</span>
-                                                       <span className="text-xl sm:text-2xl font-black text-pink-700 dark:text-pink-300 block leading-tight">{pureEkstraList.length.toLocaleString()}</span>
-                                                       <span className="text-[9px] text-pink-500/70 dark:text-pink-500/50 block mt-1">Di luar rencana</span>
-                                                    </div>
-                                                 </div>
-                                              </div>
-                                           </div>
-                                           {adminResiArr.length > 0 && (
-                                              <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-5 mb-4">
-                                                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-3">
-                                                    <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                                                       <BarChart3 size={16} className="text-purple-500" /> Proporsi Status Resi
-                                                    </h3>
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                       <button
-                                                          onClick={() => {
-                                                             const cleanText = Array.from(sameDayResiSet).join('\n');
-                                                             const blob = new Blob([cleanText], { type: 'text/plain;charset=utf-8' });
-                                                             const url = URL.createObjectURL(blob);
-                                                             const a = document.createElement('a');
-                                                             a.href = url;
-                                                             a.download = `Stock_Out_H0_Bersih_${batchDateFilter || 'today'}.txt`;
-                                                             a.click();
-                                                             URL.revokeObjectURL(url);
-                                                             setSuccessToast(`Export Stock Out H+0 Bersih (${sameDayResiSet.size} resi) berhasil!`);
-                                                          }}
-                                                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-all shadow flex items-center gap-1.5 cursor-pointer"
-                                                       >
-                                                          <Download size={13} /> Export H+0 ({sameDayResiSet.size})
-                                                       </button>
-                                                       <button
-                                                          onClick={() => {
-                                                             const allConfirmed = Array.from(new Set([...sameDayResiSet, ...crossDateResiSet])).join('\n');
-                                                             const blob = new Blob([allConfirmed], { type: 'text/plain;charset=utf-8' });
-                                                             const url = URL.createObjectURL(blob);
-                                                             const a = document.createElement('a');
-                                                             a.href = url;
-                                                             a.download = `Stock_Out_Final_H1_${batchDateFilter || 'today'}.txt`;
-                                                             a.click();
-                                                             URL.revokeObjectURL(url);
-                                                             setSuccessToast(`Export Final H+1 (${sameDayResiSet.size + crossDateResiSet.size} resi) berhasil!`);
-                                                          }}
-                                                          className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all shadow flex items-center gap-1.5 cursor-pointer"
-                                                       >
-                                                          <FileSpreadsheet size={13} /> Export Final ({sameDayResiSet.size + crossDateResiSet.size})
-                                                       </button>
-                                                    </div>
-                                                 </div>
-                                                 {/* Stacked Progress Bar */}
-                                                 <div className="w-full h-8 rounded-full overflow-hidden flex bg-gray-100 dark:bg-gray-700 mb-3 shadow-inner">
-                                                    {sameDayResiSet.size > 0 && (
-                                                       <div 
-                                                          className="bg-gradient-to-r from-emerald-500 to-green-500 h-full flex items-center justify-center text-white text-[10px] font-bold transition-all duration-500 min-w-[24px]" 
-                                                          style={{ width: `${(sameDayResiSet.size / adminResiArr.length * 100)}%` }}
-                                                          title={`Terkirim Bersih: ${sameDayResiSet.size} (${(sameDayResiSet.size / adminResiArr.length * 100).toFixed(1)}%)`}
-                                                       >
-                                                          {(sameDayResiSet.size / adminResiArr.length * 100) >= 8 ? `${(sameDayResiSet.size / adminResiArr.length * 100).toFixed(0)}%` : ''}
-                                                       </div>
-                                                    )}
-                                                    {crossDateResiSet.size > 0 && (
-                                                       <div 
-                                                          className="bg-gradient-to-r from-indigo-500 to-blue-500 h-full flex items-center justify-center text-white text-[10px] font-bold transition-all duration-500 min-w-[24px]" 
-                                                          style={{ width: `${(crossDateResiSet.size / adminResiArr.length * 100)}%` }}
-                                                          title={`Susulan: ${crossDateResiSet.size} (${(crossDateResiSet.size / adminResiArr.length * 100).toFixed(1)}%)`}
-                                                       >
-                                                          {(crossDateResiSet.size / adminResiArr.length * 100) >= 8 ? `${(crossDateResiSet.size / adminResiArr.length * 100).toFixed(0)}%` : ''}
-                                                       </div>
-                                                    )}
-                                                    {cancelMatchedSet.size > 0 && (
-                                                       <div 
-                                                          className="bg-gradient-to-r from-amber-500 to-yellow-500 h-full flex items-center justify-center text-white text-[10px] font-bold transition-all duration-500 min-w-[24px]" 
-                                                          style={{ width: `${(cancelMatchedSet.size / adminResiArr.length * 100)}%` }}
-                                                          title={`Cancel: ${cancelMatchedSet.size} (${(cancelMatchedSet.size / adminResiArr.length * 100).toFixed(1)}%)`}
-                                                       >
-                                                          {(cancelMatchedSet.size / adminResiArr.length * 100) >= 8 ? `${(cancelMatchedSet.size / adminResiArr.length * 100).toFixed(0)}%` : ''}
-                                                       </div>
-                                                    )}
-                                                    {readyMatchedSet.size > 0 && (
-                                                       <div 
-                                                          className="bg-gradient-to-r from-teal-500 to-cyan-500 h-full flex items-center justify-center text-white text-[10px] font-bold transition-all duration-500 min-w-[24px]" 
-                                                          style={{ width: `${(readyMatchedSet.size / adminResiArr.length * 100)}%` }}
-                                                          title={`Ready: ${readyMatchedSet.size} (${(readyMatchedSet.size / adminResiArr.length * 100).toFixed(1)}%)`}
-                                                       >
-                                                          {(readyMatchedSet.size / adminResiArr.length * 100) >= 8 ? `${(readyMatchedSet.size / adminResiArr.length * 100).toFixed(0)}%` : ''}
-                                                       </div>
-                                                    )}
-                                                    {belumDiscan.length > 0 && (
-                                                       <div 
-                                                          className="bg-gradient-to-r from-orange-400 to-red-400 h-full flex items-center justify-center text-white text-[10px] font-bold transition-all duration-500 min-w-[24px]" 
-                                                          style={{ width: `${(belumDiscan.length / adminResiArr.length * 100)}%` }}
-                                                          title={`Belum Scan: ${belumDiscan.length} (${(belumDiscan.length / adminResiArr.length * 100).toFixed(1)}%)`}
-                                                       >
-                                                          {(belumDiscan.length / adminResiArr.length * 100) >= 8 ? `${(belumDiscan.length / adminResiArr.length * 100).toFixed(0)}%` : ''}
-                                                       </div>
-                                                    )}
-                                                 </div>
-                                                 {/* Legend */}
-                                                 <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[11px]">
-                                                    <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span> <span className="text-gray-600 dark:text-gray-400">Terkirim H+0 ({sameDayResiSet.size})</span></span>
-                                                    <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-indigo-500 inline-block"></span> <span className="text-gray-600 dark:text-gray-400">Susulan H+1 ({crossDateResiSet.size})</span></span>
-                                                    <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-amber-500 inline-block"></span> <span className="text-gray-600 dark:text-gray-400">Cancel ({cancelMatchedSet.size})</span></span>
-                                                    <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-teal-500 inline-block"></span> <span className="text-gray-600 dark:text-gray-400">Ready ({readyMatchedSet.size})</span></span>
-                                                    <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-orange-400 inline-block"></span> <span className="text-gray-600 dark:text-gray-400">Belum Scan ({belumDiscan.length})</span></span>
-                                                 </div>
-                                                 {/* Extra Role Stats */}
-                                                 <div className="flex flex-wrap gap-3 mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
-                                                    <div className="flex items-center gap-2 bg-purple-50 dark:bg-purple-900/20 px-3 py-1.5 rounded-lg border border-purple-200 dark:border-purple-700">
-                                                       <span className="text-[11px] text-purple-600 dark:text-purple-400 font-medium">Total {auditRoleFilter}:</span>
-                                                       <span className="text-sm font-black text-purple-700 dark:text-purple-300">{roleResi.size.toLocaleString()}</span>
-                                                    </div>
-                                                    <div 
-                                                       onClick={() => { const next = !showOnlySusulanRole; setShowOnlySusulanRole(next); if (next) { setShowOnlyExtraPicker(false); } setAuditDetailTab('ROLE'); }}
-                                                       className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border cursor-pointer transition-all hover:shadow-sm ${showOnlySusulanRole ? 'bg-indigo-100 border-indigo-400 ring-1 ring-indigo-400' : 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-700'}`}
-                                                    >
-                                                       <Clock size={12} className="text-indigo-500" />
-                                                       <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">Susulan Tgl Lalu:</span>
-                                                       <span className="text-sm font-black text-indigo-700 dark:text-indigo-300">{susulanRoleList.length}</span>
-                                                    </div>
-                                                    <div 
-                                                       onClick={() => { const next = !showOnlyExtraPicker; setShowOnlyExtraPicker(next); if (next) { setShowOnlySusulanRole(false); } setAuditDetailTab('ROLE'); }}
-                                                       className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border cursor-pointer transition-all hover:shadow-sm ${showOnlyExtraPicker ? 'bg-blue-100 border-blue-400 ring-1 ring-blue-400' : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-700'}`}
-                                                    >
-                                                       <span className="text-[11px] text-blue-600 dark:text-blue-400 font-medium">Scan Ekstra:</span>
-                                                       <span className="text-sm font-black text-blue-700 dark:text-blue-300">{pureEkstraList.length}</span>
-                                                    </div>
-                                                 </div>
-                                              </div>
-                                           )}
-                                           {/* Kalkulator Rekonsiliasi */}
-                                           {adminResiArr.length > 0 && (
-                                              <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm mb-4">
-                                                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-3">
-                                                    <h3 className="text-sm font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                                                       <Calculator size={16} className="text-blue-500" /> Kalkulator Rekonsiliasi
-                                                    </h3>
-                                                    {(() => {
-                                                       const scanValid = sameDayResiSet.size + crossDateResiSet.size;
-                                                       const accumulation = scanValid + readyMatchedSet.size + cancelMatchedSet.size + belumDiscan.length;
-                                                       const isMatch = accumulation === adminResiArr.length;
-                                                       const diff = Math.abs(adminResiArr.length - accumulation);
-                                                       return isMatch ? (
-                                                          <span className="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-md border border-emerald-200 flex items-center gap-1">
-                                                             <CheckCircle2 size={14} /> Sinkron (100% Match)
-                                                          </span>
-                                                       ) : (
-                                                          <span className="bg-rose-100 text-rose-700 text-xs font-bold px-2.5 py-1 rounded-md border border-rose-200 flex items-center gap-1">
-                                                             <AlertTriangle size={14} /> Selisih {diff} Resi
-                                                          </span>
-                                                       );
-                                                    })()}
-                                                 </div>
-                                                 <div className="flex flex-wrap items-center gap-2 md:gap-4 text-sm font-medium">
-                                                    <div className="flex flex-col items-center p-2 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-100 dark:border-gray-800 min-w-[90px]">
-                                                       <span className="text-[10px] text-gray-500 mb-1">Terkirim Bersih</span>
-                                                       <span className="text-lg text-emerald-600">{sameDayResiSet.size.toLocaleString()}</span>
-                                                    </div>
-                                                    <span className="text-gray-400 font-bold">+</span>
-                                                    <div className="flex flex-col items-center p-2 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-100 dark:border-gray-800 min-w-[90px]">
-                                                       <span className="text-[10px] text-gray-500 mb-1">Susulan H+1+</span>
-                                                       <span className="text-lg text-indigo-600">{crossDateResiSet.size.toLocaleString()}</span>
-                                                    </div>
-                                                    <span className="text-gray-400 font-bold">+</span>
-                                                    <div className="flex flex-col items-center p-2 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-100 dark:border-gray-800 min-w-[90px]">
-                                                       <span className="text-[10px] text-gray-500 mb-1">Ready Gudang</span>
-                                                       <span className="text-lg text-teal-600">{readyMatchedSet.size.toLocaleString()}</span>
-                                                    </div>
-                                                    <span className="text-gray-400 font-bold">+</span>
-                                                    <div className="flex flex-col items-center p-2 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-100 dark:border-gray-800 min-w-[90px]">
-                                                       <span className="text-[10px] text-gray-500 mb-1">Cancel</span>
-                                                       <span className="text-lg text-amber-600">{cancelMatchedSet.size.toLocaleString()}</span>
-                                                    </div>
-                                                    <span className="text-gray-400 font-bold">+</span>
-                                                    <div className="flex flex-col items-center p-2 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-100 dark:border-gray-800 min-w-[90px]">
-                                                       <span className="text-[10px] text-gray-500 mb-1">Belum Scan</span>
-                                                       <span className="text-lg text-rose-600">{belumDiscan.length.toLocaleString()}</span>
-                                                    </div>
-                                                    <span className="text-gray-400 font-bold ml-2">=</span>
-                                                    <div className="flex flex-col items-center p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-100 dark:border-blue-800 min-w-[100px] ml-2">
-                                                       <span className="text-[10px] text-blue-600 dark:text-blue-400 mb-1 font-bold">Hasil Akumulasi</span>
-                                                       <span className="text-xl font-black text-blue-700 dark:text-blue-300">
-                                                          {(sameDayResiSet.size + crossDateResiSet.size + readyMatchedSet.size + cancelMatchedSet.size + belumDiscan.length).toLocaleString()}
-                                                       </span>
-                                                    </div>
-                                                    <div className="flex flex-col justify-center mx-2 text-gray-400">
-                                                       <span className="text-xs font-bold">vs</span>
-                                                    </div>
-                                                    <div className="flex flex-col items-center p-2 bg-gray-100 dark:bg-gray-700 rounded-lg border border-gray-300 dark:border-gray-600 min-w-[100px]">
-                                                       <span className="text-[10px] text-gray-700 dark:text-gray-300 mb-1 font-bold">Total Admin</span>
-                                                       <span className="text-xl font-black text-gray-800 dark:text-white">{adminResiArr.length.toLocaleString()}</span>
-                                                    </div>
-                                                    <div className="w-px h-12 bg-gray-200 dark:bg-gray-700 mx-2 hidden md:block"></div>
-                                                    <div className="flex flex-col items-center p-2 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg border border-emerald-200 dark:border-emerald-800 min-w-[100px]">
-                                                       <span className="text-[10px] text-emerald-600 dark:text-emerald-400 mb-1 font-bold">Hasil Bersih</span>
-                                                       <span className="text-xl font-black text-emerald-700 dark:text-emerald-300">
-                                                          {(sameDayResiSet.size + crossDateResiSet.size + readyMatchedSet.size).toLocaleString()}
-                                                       </span>
-                                                    </div>
-                                                 </div>
-                                              </div>
-                                           )}
+                                          )}
+                                          {/* Kalkulator Rekonsiliasi */}
+                                          {adminResiArr.length > 0 && (
+                                             <div className="bg-white dark:bg-gray-900 p-4 rounded-xl border border-gray-200 dark:border-gray-800 mb-4">
+                                                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-3">
+                                                   <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                                                      <Calculator size={16} className="text-gray-500" /> Kalkulator Rekonsiliasi
+                                                   </h3>
+                                                   {(() => {
+                                                      const scanValid = sameDayResiSet.size + crossDateResiSet.size;
+                                                      const accumulation = scanValid + readyMatchedSet.size + cancelMatchedSet.size + belumDiscan.length;
+                                                      const isMatch = accumulation === adminResiArr.length;
+                                                      const diff = Math.abs(adminResiArr.length - accumulation);
+                                                      return isMatch ? (
+                                                         <span className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-medium px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-900 flex items-center gap-1.5">
+                                                            <CheckCircle2 size={14} /> Sinkron (100% cocok)
+                                                         </span>
+                                                      ) : (
+                                                         <span className="bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-medium px-2.5 py-1 rounded-md border border-rose-200 dark:border-rose-900 flex items-center gap-1.5 tabular-nums">
+                                                            <AlertTriangle size={14} /> Selisih {diff} resi
+                                                         </span>
+                                                      );
+                                                   })()}
+                                                </div>
+                                                <div className="flex flex-wrap items-center gap-2 md:gap-3 text-xs font-medium tabular-nums">
+                                                   <div className="flex flex-col items-center px-3 py-2 bg-gray-50 dark:bg-gray-800/60 rounded-lg border border-gray-200/80 dark:border-gray-700/80 min-w-[88px]">
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Terkirim Bersih</span>
+                                                      <span className="text-base font-semibold text-emerald-600 dark:text-emerald-400">{sameDayResiSet.size.toLocaleString()}</span>
+                                                   </div>
+                                                   <span className="text-gray-400">+</span>
+                                                   <div className="flex flex-col items-center px-3 py-2 bg-gray-50 dark:bg-gray-800/60 rounded-lg border border-gray-200/80 dark:border-gray-700/80 min-w-[88px]">
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Susulan H+1</span>
+                                                      <span className="text-base font-semibold text-blue-600 dark:text-blue-400">{crossDateResiSet.size.toLocaleString()}</span>
+                                                   </div>
+                                                   <span className="text-gray-400">+</span>
+                                                   <div className="flex flex-col items-center px-3 py-2 bg-gray-50 dark:bg-gray-800/60 rounded-lg border border-gray-200/80 dark:border-gray-700/80 min-w-[88px]">
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Ready Gudang</span>
+                                                      <span className="text-base font-semibold text-teal-600 dark:text-teal-400">{readyMatchedSet.size.toLocaleString()}</span>
+                                                   </div>
+                                                   <span className="text-gray-400">+</span>
+                                                   <div className="flex flex-col items-center px-3 py-2 bg-gray-50 dark:bg-gray-800/60 rounded-lg border border-gray-200/80 dark:border-gray-700/80 min-w-[88px]">
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Cancel</span>
+                                                      <span className="text-base font-semibold text-amber-600 dark:text-amber-400">{cancelMatchedSet.size.toLocaleString()}</span>
+                                                   </div>
+                                                   <span className="text-gray-400">+</span>
+                                                   <div className="flex flex-col items-center px-3 py-2 bg-gray-50 dark:bg-gray-800/60 rounded-lg border border-gray-200/80 dark:border-gray-700/80 min-w-[88px]">
+                                                      <span className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Belum Scan</span>
+                                                      <span className="text-base font-semibold text-rose-600 dark:text-rose-400">{belumDiscan.length.toLocaleString()}</span>
+                                                   </div>
+                                                   <span className="text-gray-400 ml-1">=</span>
+                                                   <div className="flex flex-col items-center px-3 py-2 bg-blue-50/70 dark:bg-blue-950/30 rounded-lg border border-blue-200 dark:border-blue-900 min-w-[100px]">
+                                                      <span className="text-xs text-blue-700 dark:text-blue-300 mb-0.5">Akumulasi</span>
+                                                      <span className="text-lg font-semibold text-blue-700 dark:text-blue-300">
+                                                         {(sameDayResiSet.size + crossDateResiSet.size + readyMatchedSet.size + cancelMatchedSet.size + belumDiscan.length).toLocaleString()}
+                                                      </span>
+                                                   </div>
+                                                   <span className="text-xs text-gray-400 mx-1">vs</span>
+                                                   <div className="flex flex-col items-center px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 min-w-[100px]">
+                                                      <span className="text-xs text-gray-600 dark:text-gray-300 mb-0.5">Total Admin</span>
+                                                      <span className="text-lg font-semibold text-gray-900 dark:text-gray-100">{adminResiArr.length.toLocaleString()}</span>
+                                                   </div>
+                                                   <div className="w-px h-10 bg-gray-200 dark:bg-gray-800 mx-1 hidden md:block"></div>
+                                                   <div className="flex flex-col items-center px-3 py-2 bg-emerald-50/70 dark:bg-emerald-950/30 rounded-lg border border-emerald-200 dark:border-emerald-900 min-w-[100px]">
+                                                      <span className="text-xs text-emerald-700 dark:text-emerald-300 mb-0.5">Hasil Bersih</span>
+                                                      <span className="text-lg font-semibold text-emerald-700 dark:text-emerald-300">
+                                                         {(sameDayResiSet.size + crossDateResiSet.size + readyMatchedSet.size).toLocaleString()}
+                                                      </span>
+                                                   </div>
+                                                </div>
+                                             </div>
+                                          )}
 
                                            {/* ===== SECTION C: TABBED DETAIL VIEW ===== */}
-                                           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col" style={{ minHeight: '500px', maxHeight: '700px' }}>
+                                           <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden flex flex-col" style={{ minHeight: '500px', maxHeight: '700px' }}>
                                               {/* Tab Buttons */}
-                                              <div className="flex items-center border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/30 px-4 shrink-0">
+                                              <div className="flex items-center gap-4 border-b border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/40 px-4 shrink-0 tabular-nums">
                                                  <button 
                                                     onClick={() => setAuditDetailTab('ADMIN')} 
-                                                    className={`px-4 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${auditDetailTab === 'ADMIN' ? 'border-slate-600 text-slate-700 dark:text-slate-300' : 'border-transparent text-gray-400 hover:text-gray-600'}`}
+                                                    className={`px-2 py-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${auditDetailTab === 'ADMIN' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}`}
                                                  >
                                                     <Database size={15} /> Resi Admin ({adminResiArr.length})
                                                  </button>
                                                  <button 
                                                     onClick={() => setAuditDetailTab('ROLE')} 
-                                                    className={`px-4 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${auditDetailTab === 'ROLE' ? 'border-purple-600 text-purple-700 dark:text-purple-300' : 'border-transparent text-gray-400 hover:text-gray-600'}`}
+                                                    className={`px-2 py-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${auditDetailTab === 'ROLE' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}`}
                                                  >
                                                     <UserCheck size={15} /> Resi {auditRoleFilter} ({roleResi.size})
                                                  </button>
                                                  <button 
                                                     onClick={() => setAuditDetailTab('PENDING')} 
-                                                    className={`px-4 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${auditDetailTab === 'PENDING' ? 'border-red-600 text-red-700 dark:text-red-300' : 'border-transparent text-gray-400 hover:text-gray-600'}`}
+                                                    className={`px-2 py-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${auditDetailTab === 'PENDING' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}`}
                                                  >
                                                     <AlertCircle size={15} /> Pending LT3 ({pendingResi.size})
                                                  </button>
@@ -24541,73 +24848,73 @@ LXAD-1234567890`}
 
                                                      return (
                                                         <>
-                                                           <div className="p-3 bg-gray-50 dark:bg-gray-900/30 border-b border-gray-200 dark:border-gray-700 flex flex-col gap-2 shrink-0">
-                                                              <div className="flex justify-between items-center">
-                                                                 <div className="flex items-center gap-2">
-                                                                    <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300">Resi Admin (Global)</h3>
-                                                                    {showOnlyTerkirimBersih && <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">Filter: Terkirim H+0</span>}
-                                                                    {showOnlyCancelAdmin && <span className="text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">Filter: Cancel</span>}
-                                                                    {showOnlyReadyAdmin && <span className="text-[10px] bg-teal-100 text-teal-700 px-2 py-0.5 rounded-full font-bold">Filter: Ready</span>}
-                                                                    {showOnlyCrossDateAdmin && <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-bold">Filter: Susulan</span>}
-                                                                    {showOnlyBelumScanAdmin && <span className="text-[10px] bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full font-bold">Filter: Belum Scan</span>}
-                                                                    {batchSearch.trim() && <span className="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold">Cari: "{batchSearch.trim()}"</span>}
+                                                           <div className="px-4 py-3 bg-gray-50/50 dark:bg-gray-800/30 border-b border-gray-200 dark:border-gray-800 flex flex-col gap-2.5 shrink-0">
+                                                              <div className="flex flex-wrap justify-between items-center gap-2">
+                                                                 <div className="flex flex-wrap items-center gap-2">
+                                                                    <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Resi Admin (Global)</h3>
+                                                                    {showOnlyTerkirimBersih && <span className="text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 px-2 py-0.5 rounded-md font-medium">Filter: Terkirim H+0</span>}
+                                                                    {showOnlyCancelAdmin && <span className="text-xs bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900 px-2 py-0.5 rounded-md font-medium">Filter: Cancel</span>}
+                                                                    {showOnlyReadyAdmin && <span className="text-xs bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-900 px-2 py-0.5 rounded-md font-medium">Filter: Ready</span>}
+                                                                    {showOnlyCrossDateAdmin && <span className="text-xs bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900 px-2 py-0.5 rounded-md font-medium">Filter: Susulan</span>}
+                                                                    {showOnlyBelumScanAdmin && <span className="text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 px-2 py-0.5 rounded-md font-medium">Filter: Belum Scan</span>}
+                                                                    {batchSearch.trim() && <span className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 px-2 py-0.5 rounded-md font-medium">Cari: &ldquo;{batchSearch.trim()}&rdquo;</span>}
                                                                  </div>
                                                                   <div className="flex items-center gap-2">
                                                                      <button 
                                                                         onClick={() => {
                                                                            navigator.clipboard.writeText(searchFiltered.join('\n'));
-                                                                           setSuccessToast(`Tersalin ${searchFiltered.length} data ${showOnlyTerkirimBersih ? 'Terkirim Bersih H+0' : showOnlyCancelAdmin ? 'Cancel' : showOnlyReadyAdmin ? 'Ready Gudang' : showOnlyCrossDateAdmin ? 'Scan Tanggal Susulan' : showOnlyBelumScanAdmin ? 'Belum Scan' : 'Admin'}!`);
+                                                                           setSuccessToast(`Tersalin ${searchFiltered.length} data ${showOnlyTerkirimBersih ? 'Terkirim Bersih H+0' : showOnlyCancelAdmin ? 'Cancel' : showOnlyReadyAdmin ? 'Ready Gudang' : showOnlyCrossDateAdmin ? 'Scan Tanggal Susulan' : showOnlyBelumScanAdmin ? 'Belum Scan' : 'Admin'}`);
                                                                         }} 
-                                                                        className="text-xs flex items-center gap-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 px-2.5 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold transition-colors cursor-pointer shadow-sm"
+                                                                        className="text-xs flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 h-8 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-medium transition-colors cursor-pointer tabular-nums"
                                                                         title="Salin semua data sekaligus"
                                                                      >
-                                                                        <Copy size={12}/> Salin ({searchFiltered.length.toLocaleString()})
+                                                                        <Copy size={13} className="text-gray-500" /> Salin ({searchFiltered.length.toLocaleString()})
                                                                      </button>
                                                                      <button 
                                                                         onClick={() => {
                                                                            const filterLabel = showOnlyTerkirimBersih ? 'Admin (Terkirim Bersih H+0)' : showOnlyCancelAdmin ? 'Admin (Cancel)' : showOnlyReadyAdmin ? 'Admin (Ready Gudang)' : showOnlyCrossDateAdmin ? 'Admin (Susulan)' : showOnlyBelumScanAdmin ? 'Admin (Belum Scan)' : 'Resi Admin Global';
                                                                            openAuditBatchCopyModal(filterLabel, searchFiltered);
                                                                         }} 
-                                                                        className="text-xs flex items-center gap-1 bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-700 px-2.5 py-1.5 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-800/40 text-indigo-700 dark:text-indigo-300 font-bold transition-colors cursor-pointer shadow-sm"
+                                                                        className="text-xs flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 h-8 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-medium transition-colors cursor-pointer tabular-nums"
                                                                         title="Salin per 500 resi per batch"
                                                                      >
-                                                                        <Boxes size={12}/> Salin per Batch ({searchFiltered.length.toLocaleString()})
+                                                                        <Boxes size={13} className="text-gray-500" /> Salin per Batch ({searchFiltered.length.toLocaleString()})
                                                                      </button>
                                                                   </div>
                                                               </div>
                                                               {/* Filter Checkboxes */}
-                                                              <div className="flex flex-wrap items-center gap-3">
-                                                                 <label className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-bold cursor-pointer">
+                                                              <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                                                                 <label className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-medium cursor-pointer">
                                                                     <input type="checkbox" checked={showOnlyTerkirimBersih} onChange={e => { const c = e.target.checked; setShowOnlyTerkirimBersih(c); setAuditAdminPage(1); if (c) { setShowOnlyBelumScanAdmin(false); setShowOnlyCrossDateAdmin(false); setShowOnlyCancelAdmin(false); }}} className="rounded text-emerald-600 focus:ring-emerald-500 w-3.5 h-3.5 cursor-pointer" />
                                                                     Terkirim ({sameDayResiSet.size})
                                                                  </label>
-                                                                 <label className="flex items-center gap-1.5 text-xs text-orange-700 dark:text-orange-400 font-bold cursor-pointer">
+                                                                 <label className="flex items-center gap-1.5 text-xs text-orange-700 dark:text-orange-400 font-medium cursor-pointer">
                                                                     <input type="checkbox" checked={showOnlyBelumScanAdmin} onChange={e => { const c = e.target.checked; setShowOnlyBelumScanAdmin(c); setAuditAdminPage(1); if (c) { setShowOnlyTerkirimBersih(false); setShowOnlyCrossDateAdmin(false); setShowOnlyCancelAdmin(false); }}} className="rounded text-orange-600 focus:ring-orange-500 w-3.5 h-3.5 cursor-pointer" />
                                                                     Belum Scan ({belumDiscan.length})
                                                                  </label>
-                                                                 <label className="flex items-center gap-1.5 text-xs text-indigo-700 dark:text-indigo-400 font-bold cursor-pointer">
+                                                                 <label className="flex items-center gap-1.5 text-xs text-indigo-700 dark:text-indigo-400 font-medium cursor-pointer">
                                                                     <input type="checkbox" checked={showOnlyCrossDateAdmin} onChange={e => { const c = e.target.checked; setShowOnlyCrossDateAdmin(c); setAuditAdminPage(1); if (c) { setShowOnlyTerkirimBersih(false); setShowOnlyBelumScanAdmin(false); setShowOnlyCancelAdmin(false); }}} className="rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5 cursor-pointer" />
                                                                     Susulan ({crossDateResiSet.size})
                                                                  </label>
-                                                                 <label className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400 font-bold cursor-pointer">
+                                                                 <label className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400 font-medium cursor-pointer">
                                                                     <input type="checkbox" checked={showOnlyCancelAdmin} onChange={e => { const c = e.target.checked; setShowOnlyCancelAdmin(c); setAuditAdminPage(1); if (c) { setShowOnlyTerkirimBersih(false); setShowOnlyBelumScanAdmin(false); setShowOnlyCrossDateAdmin(false); setShowOnlyReadyAdmin(false); } if (!c) { setShowOnlyCancelImportAdmin(false); } }} className="rounded text-amber-600 focus:ring-amber-500 w-3.5 h-3.5 cursor-pointer" />
                                                                     Cancel ({cancelMatchedSet.size})
                                                                  </label>
                                                                  {showOnlyCancelAdmin && (
-                                                                    <label className="flex items-center gap-1.5 text-[10px] text-red-600 dark:text-red-400 font-bold cursor-pointer ml-1">
-                                                                       <input type="checkbox" checked={showOnlyCancelImportAdmin} onChange={e => { setShowOnlyCancelImportAdmin(e.target.checked); setAuditAdminPage(1); }} className="rounded text-red-500 focus:ring-red-500 w-3 h-3 cursor-pointer" />
+                                                                    <label className="flex items-center gap-1.5 text-xs text-red-600 dark:text-red-400 font-medium cursor-pointer ml-1">
+                                                                       <input type="checkbox" checked={showOnlyCancelImportAdmin} onChange={e => { setShowOnlyCancelImportAdmin(e.target.checked); setAuditAdminPage(1); }} className="rounded text-red-500 focus:ring-red-500 w-3.5 h-3.5 cursor-pointer" />
                                                                        Cancel Import Saja ({Array.from(cancelMatchedSet).filter(bc => cancelImportOnlySet.has(bc) && !gudangCancelResiSet.has(bc)).length})
                                                                        {showOnlyCancelImportAdmin && (
                                                                           <span 
                                                                              onClick={(e) => { e.preventDefault(); setShowOnlyCancelImportAdmin(false); setAuditAdminPage(1); }} 
-                                                                             className="ml-2 text-gray-500 hover:text-gray-700 underline cursor-pointer"
+                                                                             className="ml-1.5 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 underline cursor-pointer"
                                                                           >
                                                                              Reset
                                                                           </span>
                                                                        )}
                                                                     </label>
                                                                  )}
-                                                                 <label className="flex items-center gap-1.5 text-xs text-teal-700 dark:text-teal-400 font-bold cursor-pointer">
+                                                                 <label className="flex items-center gap-1.5 text-xs text-teal-700 dark:text-teal-400 font-medium cursor-pointer">
                                                                     <input type="checkbox" checked={showOnlyReadyAdmin} onChange={e => { const c = e.target.checked; setShowOnlyReadyAdmin(c); setAuditAdminPage(1); if (c) { setShowOnlyTerkirimBersih(false); setShowOnlyBelumScanAdmin(false); setShowOnlyCrossDateAdmin(false); setShowOnlyCancelAdmin(false); }}} className="rounded text-teal-600 focus:ring-teal-500 w-3.5 h-3.5 cursor-pointer" />
                                                                     Ready ({readyMatchedSet.size})
                                                                  </label>
@@ -24617,7 +24924,7 @@ LXAD-1234567890`}
                                                                  if (!isDevModeNew) return null;
                                                                  return (
                                                                     <div className="flex items-center gap-2 pt-2 border-t border-gray-200 dark:border-gray-700 justify-between">
-                                                                       <label className="flex items-center gap-1.5 text-xs text-purple-700 dark:text-purple-300 font-bold cursor-pointer">
+                                                                       <label className="flex items-center gap-1.5 text-xs text-blue-700 dark:text-blue-300 font-medium cursor-pointer tabular-nums">
                                                                           <input 
                                                                              type="checkbox"
                                                                              checked={searchFiltered.length > 0 && searchFiltered.every(bc => selectedAdminResi.includes(bc))}
@@ -24628,7 +24935,7 @@ LXAD-1234567890`}
                                                                                    setSelectedAdminResi(selectedAdminResi.filter(bc => !searchFiltered.includes(bc)));
                                                                                 }
                                                                              }}
-                                                                             className="rounded text-purple-600 focus:ring-purple-500 w-3.5 h-3.5 cursor-pointer"
+                                                                             className="rounded text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 cursor-pointer"
                                                                           />
                                                                           Pilih Semua ({searchFiltered.length})
                                                                        </label>
@@ -24636,7 +24943,7 @@ LXAD-1234567890`}
                                                                           <button
                                                                              type="button"
                                                                              onClick={handleClearSelectedAdminResi}
-                                                                             className="flex items-center gap-1 px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold shadow-sm transition-all cursor-pointer animate-pulse"
+                                                                             className="flex items-center gap-1.5 px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors cursor-pointer tabular-nums"
                                                                           >
                                                                              <Trash2 size={12} /> Clear Data Terpilih ({selectedAdminResi.length})
                                                                           </button>
@@ -24648,11 +24955,11 @@ LXAD-1234567890`}
                                                            <div className="flex-1 overflow-y-auto p-3">
                                                               {searchFiltered.length === 0 ? (
                                                                  <div className="text-center text-sm text-gray-400 py-10 flex flex-col items-center gap-2">
-                                                                    <Database size={32} className="text-gray-300" />
+                                                                    <Database size={28} className="text-gray-300 dark:text-gray-600" />
                                                                     <span>Tidak ada data untuk filter / pencarian ini</span>
                                                                  </div>
                                                               ) : (
-                                                                 <div className="flex flex-col gap-1">
+                                                                 <div className="flex flex-col gap-1.5">
                                                                     {paginatedList.map(bc => {
                                                                        const isRoleScanned = roleResi.has(bc);
                                                                        const isCrossDate = crossDateResiMap.has(bc);
@@ -24660,8 +24967,8 @@ LXAD-1234567890`}
                                                                        const isReadyData = readyResiSet.has(bc);
                                                                        const isSelected = selectedAdminResi.includes(bc);
                                                                        return (
-                                                                          <div key={bc} className={`px-3 py-2 rounded-lg text-xs font-mono font-bold flex justify-between items-center border transition-all ${isSelected ? 'ring-2 ring-purple-500 bg-purple-50 dark:bg-purple-900/30 border-purple-300' : isCancelData ? 'bg-amber-50/80 dark:bg-amber-900/20 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300' : isReadyData ? 'bg-teal-50/80 dark:bg-teal-900/20 border-teal-300 dark:border-teal-700 text-teal-800 dark:text-teal-300' : isCrossDate ? 'bg-indigo-50/70 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300' : isRoleScanned ? 'bg-green-50 dark:bg-green-900/10 border-green-200 text-green-700' : 'bg-white dark:bg-gray-800 border-gray-200 text-gray-700'}`}>
-                                                                             <div className="flex items-center gap-2">
+                                                                          <div key={bc} className={`px-3 py-2 rounded-lg text-xs flex justify-between items-center border transition-colors ${isSelected ? 'ring-1 ring-blue-500 bg-blue-50/70 dark:bg-blue-900/20 border-blue-300 dark:border-blue-700 text-blue-900 dark:text-blue-200' : isCancelData ? 'bg-amber-50/60 dark:bg-amber-900/15 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300' : isReadyData ? 'bg-teal-50/60 dark:bg-teal-900/15 border-teal-200 dark:border-teal-800/60 text-teal-800 dark:text-teal-300' : isCrossDate ? 'bg-indigo-50/60 dark:bg-indigo-900/15 border-indigo-200 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300' : isRoleScanned ? 'bg-emerald-50/60 dark:bg-emerald-900/15 border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'}`}>
+                                                                             <div className="flex items-center gap-2 min-w-0">
                                                                                 {selectedAdminResi.length > 0 && (
                                                                                    <input 
                                                                                       type="checkbox"
@@ -24673,31 +24980,31 @@ LXAD-1234567890`}
                                                                                             setSelectedAdminResi(selectedAdminResi.filter(item => item !== bc));
                                                                                          }
                                                                                       }}
-                                                                                      className="rounded text-purple-600 focus:ring-purple-500 w-3.5 h-3.5 flex-shrink-0 cursor-pointer"
+                                                                                      className="rounded text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 flex-shrink-0 cursor-pointer"
                                                                                    />
                                                                                 )}
-                                                                                <span>{bc}</span>
+                                                                                <span className="font-mono font-medium truncate">{bc}</span>
                                                                              </div>
-                                                                             <div className="flex items-center gap-1">
+                                                                             <div className="flex items-center gap-1 shrink-0 tabular-nums">
                                                                                 {isCancelData ? (
-                                                                                   <span className="bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 px-1.5 py-0.5 rounded text-[10px] font-bold">
-                                                                                      CANCEL {crossDateCancelMap.has(bc) ? `(${crossDateCancelMap.get(bc)})` : ''}
+                                                                                   <span className="bg-amber-100/80 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800 px-2 py-0.5 rounded-md text-xs font-medium">
+                                                                                      Cancel{crossDateCancelMap.has(bc) ? ` (${crossDateCancelMap.get(bc)})` : ''}
                                                                                    </span>
                                                                                 ) : isReadyData ? (
-                                                                                   <span className="bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-300 px-1.5 py-0.5 rounded text-[10px] font-bold">
-                                                                                      READY GUDANG {crossDateReadyMap.has(bc) ? `(${crossDateReadyMap.get(bc)})` : ''}
+                                                                                   <span className="bg-teal-100/80 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800 px-2 py-0.5 rounded-md text-xs font-medium">
+                                                                                      Ready Gudang{crossDateReadyMap.has(bc) ? ` (${crossDateReadyMap.get(bc)})` : ''}
                                                                                    </span>
                                                                                 ) : isCrossDate ? (
-                                                                                   <span className="bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 px-1.5 py-0.5 rounded text-[10px] font-bold flex items-center gap-1">
-                                                                                      <Clock size={10} /> Susulan ({crossDateResiMap.get(bc)})
+                                                                                   <span className="bg-indigo-100/80 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 px-2 py-0.5 rounded-md text-xs font-medium flex items-center gap-1">
+                                                                                      <Clock size={11} /> Susulan ({crossDateResiMap.get(bc)})
                                                                                    </span>
                                                                                 ) : isRoleScanned ? (
-                                                                                   <span className="bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300 px-1.5 py-0.5 rounded text-[10px] font-bold">
-                                                                                      TERKIRIM H+0
+                                                                                   <span className="bg-emerald-100/80 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 px-2 py-0.5 rounded-md text-xs font-medium">
+                                                                                      Terkirim H+0
                                                                                    </span>
                                                                                 ) : (
-                                                                                   <span className="bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300 px-1.5 py-0.5 rounded text-[10px] font-bold">
-                                                                                      BELUM SCAN
+                                                                                   <span className="bg-orange-100/80 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800 px-2 py-0.5 rounded-md text-xs font-medium">
+                                                                                      Belum Scan
                                                                                    </span>
                                                                                 )}
                                                                              </div>
@@ -24709,13 +25016,13 @@ LXAD-1234567890`}
                                                            </div>
                                                            {/* Pagination Toolbar */}
                                                            {totalCount > 0 && (
-                                                              <div className="p-2.5 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 flex flex-wrap justify-between items-center gap-2 shrink-0 text-xs">
+                                                              <div className="p-2.5 bg-gray-50/70 dark:bg-gray-900/70 border-t border-gray-200 dark:border-gray-800 flex flex-wrap justify-between items-center gap-2 shrink-0 text-xs tabular-nums">
                                                                  <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
-                                                                    <span>Menampilkan <b>{startIndex + 1} - {Math.min(startIndex + auditRowsPerPage, totalCount)}</b> dari <b>{totalCount.toLocaleString()}</b> resi</span>
+                                                                    <span>Menampilkan <span className="font-medium text-gray-800 dark:text-gray-200">{startIndex + 1}–{Math.min(startIndex + auditRowsPerPage, totalCount)}</span> dari <span className="font-medium text-gray-800 dark:text-gray-200">{totalCount.toLocaleString()}</span> resi</span>
                                                                     <select 
                                                                        value={auditRowsPerPage} 
                                                                        onChange={(e) => { setAuditRowsPerPage(Number(e.target.value)); setAuditAdminPage(1); }}
-                                                                       className="ml-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded px-2 py-0.5 text-xs font-bold"
+                                                                       className="ml-1 h-7 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md px-2 text-xs font-medium text-gray-700 dark:text-gray-200"
                                                                     >
                                                                        <option value={50}>50 / hal</option>
                                                                        <option value={100}>100 / hal</option>
@@ -24727,15 +25034,15 @@ LXAD-1234567890`}
                                                                     <button 
                                                                        disabled={currentPage <= 1}
                                                                        onClick={() => setAuditAdminPage(p => Math.max(1, p - 1))}
-                                                                       className="px-2.5 py-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded font-bold disabled:opacity-40 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                                                       className="h-7 px-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md font-medium text-gray-700 dark:text-gray-200 disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                                                                     >
                                                                        &larr; Prev
                                                                     </button>
-                                                                    <span className="px-2 font-bold text-gray-700 dark:text-gray-300">Hal {currentPage} / {totalPages}</span>
+                                                                    <span className="px-2 font-medium text-gray-600 dark:text-gray-300">Hal {currentPage} / {totalPages}</span>
                                                                     <button 
                                                                        disabled={currentPage >= totalPages}
                                                                        onClick={() => setAuditAdminPage(p => Math.min(totalPages, p + 1))}
-                                                                       className="px-2.5 py-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded font-bold disabled:opacity-40 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                                                       className="h-7 px-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md font-medium text-gray-700 dark:text-gray-200 disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                                                                     >
                                                                        Next &rarr;
                                                                     </button>
@@ -24769,13 +25076,13 @@ LXAD-1234567890`}
 
                                                      return (
                                                         <>
-                                                           <div className="p-3 bg-purple-50 dark:bg-purple-900/20 border-b border-purple-200 dark:border-purple-800 flex flex-col gap-2 shrink-0">
-                                                              <div className="flex justify-between items-center">
+                                                           <div className="p-3 bg-gray-50/50 dark:bg-gray-800/30 border-b border-gray-200 dark:border-gray-800 flex flex-col gap-2 shrink-0">
+                                                              <div className="flex flex-wrap justify-between items-center gap-2">
                                                                  <div className="flex items-center gap-2">
-                                                                    <h3 className="text-sm font-bold text-purple-700 dark:text-purple-400">Resi {auditRoleFilter}</h3>
-                                                                    {batchSearch.trim() && <span className="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold">Cari: "{batchSearch.trim()}"</span>}
+                                                                    <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Resi {auditRoleFilter}</h3>
+                                                                    {batchSearch.trim() && <span className="text-xs bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 px-2 py-0.5 rounded-md font-medium">Cari: "{batchSearch.trim()}"</span>}
                                                                  </div>
-                                                                 <div className="flex items-center gap-1.5">
+                                                                 <div className="flex items-center gap-1.5 flex-wrap tabular-nums">
                                                                     {selectedAuditRoleResi.length > 0 && isDevModeNew && (
                                                                        <button 
                                                                           onClick={async () => {
@@ -24803,7 +25110,7 @@ LXAD-1234567890`}
                                                                                 setIsLoadingAuditData(false);
                                                                              }
                                                                           }}
-                                                                          className="text-xs flex items-center gap-1 bg-red-600 text-white border border-red-700 px-2 py-1 rounded hover:bg-red-700 font-bold transition-colors shadow-sm cursor-pointer mr-2 animate-pulse"
+                                                                          className="text-xs flex items-center gap-1.5 bg-red-600 text-white border border-red-600 px-2.5 py-1.5 rounded-lg hover:bg-red-700 font-medium transition-colors cursor-pointer mr-1"
                                                                        >
                                                                           <Trash2 size={12}/> Hapus Terpilih ({selectedAuditRoleResi.length})
                                                                        </button>
@@ -24835,7 +25142,7 @@ LXAD-1234567890`}
                                                                                 setIsLoadingAuditData(false);
                                                                              }
                                                                           }}
-                                                                          className="text-xs flex items-center gap-1 bg-red-50 text-red-600 border border-red-200 px-2 py-1 rounded hover:bg-red-100 font-bold transition-colors shadow-sm cursor-pointer"
+                                                                          className="text-xs flex items-center gap-1.5 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 px-2.5 py-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 font-medium transition-colors cursor-pointer"
                                                                        >
                                                                           <Trash2 size={12}/> Hapus Ekstra ({scanEkstra.length})
                                                                        </button>
@@ -24845,7 +25152,7 @@ LXAD-1234567890`}
                                                                            navigator.clipboard.writeText(searchFiltered.join('\n'));
                                                                            setSuccessToast(`Tersalin ${searchFiltered.length} data ${showOnlySusulanRole ? 'Susulan Tgl Lalu' : showOnlyExtraPicker ? 'Ekstra' : auditRoleFilter}!`);
                                                                         }} 
-                                                                        className="text-xs flex items-center gap-1 bg-white dark:bg-gray-800 border border-purple-300 dark:border-purple-600 px-2.5 py-1.5 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-bold transition-colors cursor-pointer shadow-sm"
+                                                                        className="text-xs flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-2.5 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-medium transition-colors cursor-pointer"
                                                                         title="Salin semua data scan role"
                                                                      >
                                                                         <Copy size={12}/> Salin ({searchFiltered.length.toLocaleString()})
@@ -24855,27 +25162,27 @@ LXAD-1234567890`}
                                                                            const roleLabel = `Resi ${auditRoleFilter}${showOnlySusulanRole ? ' (Susulan Tgl Lalu)' : showOnlyExtraPicker ? ' (Ekstra)' : ''}`;
                                                                            openAuditBatchCopyModal(roleLabel, searchFiltered);
                                                                         }} 
-                                                                        className="text-xs flex items-center gap-1 bg-purple-50 dark:bg-purple-900/30 border border-purple-200 dark:border-purple-700 px-2.5 py-1.5 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-800/40 text-purple-700 dark:text-purple-300 font-bold transition-colors cursor-pointer shadow-sm"
+                                                                        className="text-xs flex items-center gap-1.5 bg-blue-50 dark:bg-blue-900/25 border border-blue-200 dark:border-blue-800 px-2.5 py-1.5 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-medium transition-colors cursor-pointer"
                                                                         title="Salin per 500 resi per batch"
                                                                      >
                                                                         <Boxes size={12}/> Salin per Batch ({searchFiltered.length.toLocaleString()})
                                                                      </button>
                                                                  </div>
                                                               </div>
-                                                              <div className="flex flex-wrap items-center gap-3">
-                                                                 <label className="flex items-center gap-1.5 text-xs text-purple-700 font-bold cursor-pointer">
-                                                                    <input type="checkbox" checked={showOnlyExtraPicker} onChange={e => { const c = e.target.checked; setShowOnlyExtraPicker(c); setAuditRolePage(1); if (c) setShowOnlySusulanRole(false); }} className="rounded text-purple-600 focus:ring-purple-500 w-3.5 h-3.5 cursor-pointer" />
+                                                              <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                                                                 <label className="flex items-center gap-1.5 text-xs text-blue-700 dark:text-blue-400 font-medium cursor-pointer">
+                                                                    <input type="checkbox" checked={showOnlyExtraPicker} onChange={e => { const c = e.target.checked; setShowOnlyExtraPicker(c); setAuditRolePage(1); if (c) setShowOnlySusulanRole(false); }} className="rounded text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 cursor-pointer" />
                                                                     Tidak Ada di Admin ({pureEkstraListLocal.length})
                                                                  </label>
-                                                                 <label className="flex items-center gap-1.5 text-xs text-indigo-700 dark:text-indigo-400 font-bold cursor-pointer">
+                                                                 <label className="flex items-center gap-1.5 text-xs text-indigo-700 dark:text-indigo-400 font-medium cursor-pointer">
                                                                     <input type="checkbox" checked={showOnlySusulanRole} onChange={e => { const c = e.target.checked; setShowOnlySusulanRole(c); setAuditRolePage(1); if (c) setShowOnlyExtraPicker(false); }} className="rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5 cursor-pointer" />
                                                                     Susulan Tgl Lalu ({susulanList.length})
                                                                  </label>
                                                               </div>
                                                               {/* DevMode select all */}
                                                               {isDevModeNew && (
-                                                                 <div className="flex items-center gap-2 pt-2 border-t border-purple-200/50 justify-between">
-                                                                    <label className="flex items-center gap-1.5 text-xs text-red-700 dark:text-red-400 font-bold cursor-pointer bg-red-50 px-2 py-1 rounded">
+                                                                 <div className="flex items-center gap-2 pt-2 border-t border-gray-200 dark:border-gray-700 justify-between tabular-nums">
+                                                                    <label className="flex items-center gap-1.5 text-xs text-red-700 dark:text-red-400 font-medium cursor-pointer bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 px-2 py-1 rounded-md">
                                                                        <input 
                                                                           type="checkbox"
                                                                           checked={searchFiltered.length > 0 && searchFiltered.every(bc => selectedAuditRoleResi.includes(bc))}
@@ -24895,22 +25202,22 @@ LXAD-1234567890`}
                                                            </div>
                                                            <div className="flex-1 overflow-y-auto p-3">
                                                               {isLoadingAuditData ? (
-                                                                 <div className="flex justify-center py-10"><Loader2 className="animate-spin text-purple-500" size={24} /></div>
+                                                                 <div className="flex justify-center py-10"><Loader2 className="animate-spin text-blue-600" size={24} /></div>
                                                               ) : searchFiltered.length === 0 ? (
                                                                  <div className="text-center text-sm text-gray-400 py-10 flex flex-col items-center gap-2">
-                                                                    <UserCheck size={32} className="text-gray-300" />
+                                                                    <UserCheck size={28} className="text-gray-300 dark:text-gray-600" />
                                                                     <span>Belum ada data scan {auditRoleFilter} untuk filter / pencarian ini</span>
                                                                  </div>
                                                               ) : (
-                                                                 <div className="flex flex-col gap-1">
+                                                                 <div className="flex flex-col gap-1.5">
                                                                     {paginatedList.map((bc, i) => {
                                                                        const isEkstra = !adminResiSet.has(bc);
                                                                        const isOjol = ojolResiSet.has(bc);
                                                                        const earlierDateStr = earlierAdminResiMap.get(bc);
                                                                        const isSusulanTglLalu = isEkstra && !!earlierDateStr;
                                                                        return (
-                                                                          <div key={bc + '_' + i} className={`px-3 py-2 rounded-lg text-xs font-mono font-bold flex justify-between items-center border transition-all ${isSusulanTglLalu ? 'bg-indigo-50/80 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300' : isEkstra ? 'bg-blue-50 dark:bg-blue-900/10 border-blue-200 text-blue-700' : 'bg-gray-50 dark:bg-gray-900 border-gray-100 dark:border-gray-800 text-gray-700 dark:text-gray-300'}`}>
-                                                                             <div className="flex items-center gap-2">
+                                                                          <div key={bc + '_' + i} className={`px-3 py-2 rounded-lg text-xs flex justify-between items-center border transition-colors ${isSusulanTglLalu ? 'bg-indigo-50/60 dark:bg-indigo-900/15 border-indigo-200 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300' : isEkstra ? 'bg-blue-50/60 dark:bg-blue-900/15 border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300' : 'bg-gray-50/70 dark:bg-gray-900/70 border-gray-200/80 dark:border-gray-800 text-gray-700 dark:text-gray-300'}`}>
+                                                                             <div className="flex items-center gap-2 min-w-0">
                                                                                 {isDevModeNew && (
                                                                                    <input 
                                                                                       type="checkbox"
@@ -24925,16 +25232,16 @@ LXAD-1234567890`}
                                                                                       className="rounded text-red-600 focus:ring-red-500 w-3.5 h-3.5 flex-shrink-0 cursor-pointer"
                                                                                    />
                                                                                 )}
-                                                                                <span>{bc}</span>
+                                                                                <span className="font-mono font-medium truncate">{bc}</span>
                                                                              </div>
-                                                                             <div className="flex items-center gap-1">
-                                                                                {isOjol && <span className="bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 px-1.5 py-0.5 rounded text-[10px] font-bold">OJOL</span>}
+                                                                             <div className="flex items-center gap-1 shrink-0 tabular-nums">
+                                                                                {isOjol && <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded-md text-xs font-medium">Ojol</span>}
                                                                                 {isSusulanTglLalu ? (
-                                                                                   <span className="bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 px-1.5 py-0.5 rounded text-[10px] font-bold flex items-center gap-1">
-                                                                                      <Clock size={10} /> Susulan ({earlierDateStr})
+                                                                                   <span className="bg-indigo-100/80 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 px-2 py-0.5 rounded-md text-xs font-medium flex items-center gap-1">
+                                                                                      <Clock size={11} /> Susulan ({earlierDateStr})
                                                                                    </span>
                                                                                 ) : isEkstra ? (
-                                                                                   <span className="bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded text-[10px] font-bold">TIDAK ADA DI ADMIN</span>
+                                                                                   <span className="bg-blue-100/80 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 px-2 py-0.5 rounded-md text-xs font-medium">Tidak ada di Admin</span>
                                                                                 ) : null}
                                                                              </div>
                                                                           </div>
@@ -24945,13 +25252,13 @@ LXAD-1234567890`}
                                                            </div>
                                                            {/* Pagination Toolbar */}
                                                            {totalCount > 0 && (
-                                                              <div className="p-2.5 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 flex flex-wrap justify-between items-center gap-2 shrink-0 text-xs">
+                                                              <div className="p-2.5 bg-gray-50/70 dark:bg-gray-900/70 border-t border-gray-200 dark:border-gray-800 flex flex-wrap justify-between items-center gap-2 shrink-0 text-xs tabular-nums">
                                                                  <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
-                                                                    <span>Menampilkan <b>{startIndex + 1} - {Math.min(startIndex + auditRowsPerPage, totalCount)}</b> dari <b>{totalCount.toLocaleString()}</b> resi</span>
+                                                                    <span>Menampilkan <span className="font-medium text-gray-800 dark:text-gray-200">{startIndex + 1}–{Math.min(startIndex + auditRowsPerPage, totalCount)}</span> dari <span className="font-medium text-gray-800 dark:text-gray-200">{totalCount.toLocaleString()}</span> resi</span>
                                                                     <select 
                                                                        value={auditRowsPerPage} 
                                                                        onChange={(e) => { setAuditRowsPerPage(Number(e.target.value)); setAuditRolePage(1); }}
-                                                                       className="ml-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded px-2 py-0.5 text-xs font-bold"
+                                                                       className="ml-1 h-7 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md px-2 text-xs font-medium text-gray-700 dark:text-gray-200"
                                                                     >
                                                                        <option value={50}>50 / hal</option>
                                                                        <option value={100}>100 / hal</option>
@@ -24963,15 +25270,15 @@ LXAD-1234567890`}
                                                                     <button 
                                                                        disabled={currentPage <= 1}
                                                                        onClick={() => setAuditRolePage(p => Math.max(1, p - 1))}
-                                                                       className="px-2.5 py-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded font-bold disabled:opacity-40 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                                                       className="h-7 px-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md font-medium text-gray-700 dark:text-gray-200 disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                                                                     >
                                                                        &larr; Prev
                                                                     </button>
-                                                                    <span className="px-2 font-bold text-gray-700 dark:text-gray-300">Hal {currentPage} / {totalPages}</span>
+                                                                    <span className="px-2 font-medium text-gray-600 dark:text-gray-300">Hal {currentPage} / {totalPages}</span>
                                                                     <button 
                                                                        disabled={currentPage >= totalPages}
                                                                        onClick={() => setAuditRolePage(p => Math.min(totalPages, p + 1))}
-                                                                       className="px-2.5 py-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded font-bold disabled:opacity-40 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                                                       className="h-7 px-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md font-medium text-gray-700 dark:text-gray-200 disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                                                                     >
                                                                        Next &rarr;
                                                                     </button>
@@ -25001,43 +25308,42 @@ LXAD-1234567890`}
 
                                                      return (
                                                      <>
-                                                        <div className="p-3 bg-red-50 dark:bg-red-900/20 border-b border-red-200 dark:border-red-800 flex justify-between items-center shrink-0">
+                                                        <div className="px-4 py-3 bg-gray-50/50 dark:bg-gray-800/30 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center shrink-0">
                                                            <div className="flex items-center gap-2">
-                                                              <h3 className="text-sm font-bold text-red-700 dark:text-red-400 flex items-center gap-2"><AlertCircle size={16} /> Pending LT3</h3>
-                                                              {batchSearch.trim() && <span className="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold">Cari: "{batchSearch.trim()}"</span>}
+                                                              <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 flex items-center gap-2"><AlertCircle size={15} className="text-rose-600" /> Pending LT3</h3>
+                                                              {batchSearch.trim() && <span className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 px-2 py-0.5 rounded-md font-medium">Cari: &ldquo;{batchSearch.trim()}&rdquo;</span>}
                                                            </div>
                                                             <div className="flex items-center gap-2">
                                                                <button onClick={() => {
                                                                   navigator.clipboard.writeText(searchFiltered.join('\n'));
-                                                                  setSuccessToast(`Tersalin ${searchFiltered.length} data Pending!`);
-                                                               }} className="text-xs flex items-center gap-1 bg-white dark:bg-gray-800 border border-red-300 dark:border-red-600 px-2.5 py-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-700 dark:text-red-300 font-bold transition-colors cursor-pointer shadow-sm"
+                                                                  setSuccessToast(`Tersalin ${searchFiltered.length} data Pending`);
+                                                               }} className="text-xs flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 h-8 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-medium transition-colors cursor-pointer tabular-nums"
                                                                   title="Salin semua data pending"
                                                                >
-                                                                  <Copy size={12}/> Salin ({searchFiltered.length.toLocaleString()})
+                                                                  <Copy size={13} className="text-gray-500" /> Salin ({searchFiltered.length.toLocaleString()})
                                                                </button>
                                                                <button onClick={() => {
                                                                   openAuditBatchCopyModal('Pending LT3', searchFiltered);
-                                                               }} className="text-xs flex items-center gap-1 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 px-2.5 py-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-800/40 text-red-700 dark:text-red-300 font-bold transition-colors cursor-pointer shadow-sm"
+                                                               }} className="text-xs flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 h-8 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-medium transition-colors cursor-pointer tabular-nums"
                                                                   title="Salin per 500 resi per batch"
                                                                >
-                                                                  <Boxes size={12}/> Salin per Batch ({searchFiltered.length.toLocaleString()})
+                                                                  <Boxes size={13} className="text-gray-500" /> Salin per Batch ({searchFiltered.length.toLocaleString()})
                                                                </button>
                                                             </div>
                                                         </div>
                                                         <div className="flex-1 overflow-y-auto p-3">
                                                            {isLoadingAuditData ? (
-                                                              <div className="flex justify-center py-10"><Loader2 className="animate-spin text-red-500" size={24} /></div>
+                                                              <div className="flex justify-center py-10"><Loader2 className="animate-spin text-blue-600" size={24} /></div>
                                                            ) : searchFiltered.length === 0 ? (
-                                                              <div className="text-center text-sm text-gray-400 py-10 flex flex-col items-center gap-2">
-                                                                 <AlertCircle size={32} className="text-gray-300" />
-                                                                 <span>Tidak ada data pending untuk filter / pencarian ini</span>
+                                                              <div className="text-center text-sm text-gray-500 dark:text-gray-400 py-10">
+                                                                 Tidak ada data pending untuk filter ini
                                                               </div>
                                                            ) : (
                                                               <div className="flex flex-col gap-1">
                                                                  {paginatedList.map((barcode, i) => (
-                                                                    <div key={barcode + '_' + i} className="px-3 py-2 bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/30 rounded-lg text-xs font-mono font-bold text-red-700 dark:text-red-400 flex justify-between items-center">
+                                                                    <div key={barcode + '_' + i} className="px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 rounded-lg text-xs font-mono font-medium text-gray-800 dark:text-gray-200 flex justify-between items-center tabular-nums">
                                                                        <span>{barcode}</span>
-                                                                       {roleResi.has(barcode) && <span className="bg-green-100 text-green-600 px-1.5 py-0.5 rounded text-[10px] font-bold">SCANNED BY {auditRoleFilter}</span>}
+                                                                       {roleResi.has(barcode) && <span className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 px-2 py-0.5 rounded-md text-xs font-medium">Scanned by {auditRoleFilter}</span>}
                                                                     </div>
                                                                  ))}
                                                               </div>
@@ -25045,13 +25351,13 @@ LXAD-1234567890`}
                                                         </div>
                                                         {/* Pagination Toolbar */}
                                                         {totalCount > 0 && (
-                                                           <div className="p-2.5 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 flex flex-wrap justify-between items-center gap-2 shrink-0 text-xs">
+                                                           <div className="px-4 py-2.5 bg-gray-50/70 dark:bg-gray-800/40 border-t border-gray-200 dark:border-gray-800 flex flex-wrap justify-between items-center gap-2 shrink-0 text-xs tabular-nums">
                                                               <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
-                                                                 <span>Menampilkan <b>{startIndex + 1} - {Math.min(startIndex + auditRowsPerPage, totalCount)}</b> dari <b>{totalCount.toLocaleString()}</b> resi</span>
+                                                                 <span>Menampilkan <span className="font-medium text-gray-900 dark:text-gray-100">{startIndex + 1}–{Math.min(startIndex + auditRowsPerPage, totalCount)}</span> dari <span className="font-medium text-gray-900 dark:text-gray-100">{totalCount.toLocaleString()}</span></span>
                                                                  <select 
                                                                     value={auditRowsPerPage} 
                                                                     onChange={(e) => { setAuditRowsPerPage(Number(e.target.value)); setAuditPendingPage(1); }}
-                                                                    className="ml-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded px-2 py-0.5 text-xs font-bold"
+                                                                    className="ml-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md px-2 h-7 text-xs font-medium"
                                                                  >
                                                                     <option value={50}>50 / hal</option>
                                                                     <option value={100}>100 / hal</option>
@@ -25063,15 +25369,15 @@ LXAD-1234567890`}
                                                                  <button 
                                                                     disabled={currentPage <= 1}
                                                                     onClick={() => setAuditPendingPage(p => Math.max(1, p - 1))}
-                                                                    className="px-2.5 py-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded font-bold disabled:opacity-40 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                                                    className="px-2.5 h-7 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md font-medium disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                                                                  >
                                                                     &larr; Prev
                                                                  </button>
-                                                                 <span className="px-2 font-bold text-gray-700 dark:text-gray-300">Hal {currentPage} / {totalPages}</span>
+                                                                 <span className="px-2 font-medium text-gray-700 dark:text-gray-300">Hal {currentPage} / {totalPages}</span>
                                                                  <button 
                                                                     disabled={currentPage >= totalPages}
                                                                     onClick={() => setAuditPendingPage(p => Math.min(totalPages, p + 1))}
-                                                                    className="px-2.5 py-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded font-bold disabled:opacity-40 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                                                    className="px-2.5 h-7 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md font-medium disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                                                                  >
                                                                     Next &rarr;
                                                                  </button>
