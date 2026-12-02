@@ -701,6 +701,9 @@ const App: React.FC = () => {
     localStorage.setItem(STORAGE_KEY_ROLE, role);
     localStorage.setItem(STORAGE_KEY_ROLE_DATE, new Date().toDateString());
     localStorage.setItem('is_admin_mode', 'false');
+    if (role === UserRole.GUDANG) {
+      localStorage.removeItem(`kalindo_current_view_${UserRole.GUDANG}`);
+    }
     // Go to Name Selection instead of directly Dashboard
     setAuthStep('NAME_SELECTION');
   };

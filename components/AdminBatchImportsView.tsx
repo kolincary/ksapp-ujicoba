@@ -63,33 +63,31 @@ const BatchImportCard = React.memo(({
   formatDate: (ts: string) => string;
 }) => {
   const count = item.barcodes?.length || item.jumlah || 0;
-  const staffInitial = (item.staffName || 'S').charAt(0).toUpperCase();
-  const pickerInitial = (pickerName || 'P').charAt(0).toUpperCase();
 
   return (
-    <div className={`p-4 rounded-2xl border transition-all duration-200 flex flex-col gap-3 shadow-sm hover:shadow-md ${
+    <div className={`p-4 rounded-xl border transition-colors flex flex-col gap-3 ${
       hasMatchedBarcode 
-        ? 'bg-amber-50/80 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/60 ring-1 ring-amber-400/40' 
-        : 'bg-white dark:bg-gray-800 border-gray-200/80 dark:border-gray-700/80 hover:border-emerald-300 dark:hover:border-emerald-700'
+        ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/60' 
+        : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700'
     }`}>
       {/* Top Header: Index + Excel Filename + Barcode Match Badge */}
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-start gap-2 min-w-0 flex-1">
-          <span className="w-6 h-6 rounded-lg bg-gray-100 dark:bg-gray-700/80 text-gray-500 dark:text-gray-400 text-xs font-mono font-bold flex items-center justify-center shrink-0 mt-0.5">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 text-xs font-mono font-medium shrink-0 mt-0.5 tabular-nums">
             #{index + 1}
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-bold text-sm text-gray-900 dark:text-white leading-tight break-all">
+              <span className="font-medium text-sm text-gray-900 dark:text-white leading-snug break-all">
                 {item.excelFilename || 'Tanpa Nama File'}
               </span>
               {hasMatchedBarcode && (
-                <span className="px-2 py-0.5 bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-[10px] font-black rounded-full border border-amber-300 dark:border-amber-700 animate-pulse">
-                  RESI COCOK
+                <span className="px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-medium rounded-md border border-amber-200 dark:border-amber-800">
+                  Resi Cocok
                 </span>
               )}
             </div>
-            <div className="text-[11px] text-gray-400 font-mono mt-0.5 select-all truncate" title={item.id}>
+            <div className="text-xs text-gray-400 font-mono mt-0.5 select-all truncate" title={item.id}>
               ID: {item.id}
             </div>
           </div>
@@ -98,19 +96,19 @@ const BatchImportCard = React.memo(({
         {/* Action Eye / Resi Count button */}
         <button
           onClick={() => onViewBarcodes(item)}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/70 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors shrink-0 cursor-pointer shadow-2xs"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/70 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors shrink-0 cursor-pointer tabular-nums"
           title="Klik untuk melihat list resi barcode"
         >
-          <Eye className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+          <Eye className="w-3.5 h-3.5" />
           <span>{count} Resi</span>
         </button>
       </div>
 
       {/* Batch ID Banner */}
-      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/40">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-800">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <Layers className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 truncate font-mono">
+          <Layers className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+          <span className="text-xs font-medium text-gray-700 dark:text-gray-200 truncate font-mono">
             {item.batchId || '-'}
           </span>
         </div>
@@ -120,7 +118,7 @@ const BatchImportCard = React.memo(({
               navigator.clipboard.writeText(item.batchId);
               if (onCopyBatchId) onCopyBatchId(item.batchId);
             }}
-            className="p-1 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 rounded-lg transition-colors cursor-pointer"
+            className="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-200/60 dark:hover:bg-gray-700 rounded-md transition-colors cursor-pointer"
             title="Salin Batch ID"
           >
             <Copy className="w-3.5 h-3.5" />
@@ -130,30 +128,20 @@ const BatchImportCard = React.memo(({
 
       {/* Staff & Picker row */}
       <div className="grid grid-cols-2 gap-2 text-xs">
-        <div className="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-800/80">
-          <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block mb-1">Staff Import</span>
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 font-black text-xs flex items-center justify-center shrink-0">
-              {staffInitial}
-            </div>
-            <span className="font-semibold text-gray-800 dark:text-gray-200 truncate">{item.staffName || '-'}</span>
-          </div>
+        <div className="p-2.5 rounded-lg bg-gray-50/70 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+          <span className="text-xs text-gray-400 block mb-0.5">Staff Import</span>
+          <span className="font-medium text-gray-800 dark:text-gray-200 truncate block">{item.staffName || '-'}</span>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-800/80">
-          <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block mb-1">Picker Terdeteksi</span>
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 font-black text-xs flex items-center justify-center shrink-0">
-              {pickerInitial}
-            </div>
-            <span className="font-semibold text-emerald-700 dark:text-emerald-400 truncate">{pickerName || '-'}</span>
-          </div>
+        <div className="p-2.5 rounded-lg bg-gray-50/70 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+          <span className="text-xs text-gray-400 block mb-0.5">Picker Terdeteksi</span>
+          <span className="font-medium text-gray-800 dark:text-gray-200 truncate block">{pickerName || '-'}</span>
         </div>
       </div>
 
       {/* Timestamp & Actions */}
       <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
-        <span className="text-[11px] text-gray-400 font-mono">
+        <span className="text-xs text-gray-400 font-mono tabular-nums">
           {formatDate(item.timestamp)}
         </span>
 
@@ -161,14 +149,14 @@ const BatchImportCard = React.memo(({
           <div className="flex items-center gap-1">
             <button
               onClick={() => onEdit(item)}
-              className="p-1.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg transition-colors cursor-pointer"
+              className="p-1.5 text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors cursor-pointer"
               title="Edit Document"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => onDelete(item.id)}
-              className="p-1.5 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 rounded-lg transition-colors cursor-pointer"
+              className="p-1.5 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors cursor-pointer"
               title="Delete Document"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -671,43 +659,38 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
   };
 
   return (
-    <div className="p-4 sm:p-6 bg-white dark:bg-gray-800 min-h-full flex flex-col">
+    <div className="p-4 sm:p-6 bg-gray-50/40 dark:bg-gray-900 min-h-full flex flex-col">
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-[110] bg-gray-900/95 text-white px-4 py-2.5 rounded-xl shadow-2xl border border-gray-700 flex items-center gap-2 text-xs sm:text-sm font-bold animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed bottom-6 right-6 z-[110] bg-gray-900 text-white px-4 py-2.5 rounded-lg shadow-lg border border-gray-800 flex items-center gap-2 text-xs sm:text-sm font-medium">
           <Check className="w-4 h-4 text-emerald-400" />
           <span>{toastMsg}</span>
         </div>
       )}
 
       {/* HEADER SECTION */}
-      <div className="flex flex-col gap-4 mb-6">
+      <div className="flex flex-col gap-4 mb-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200/60 dark:border-emerald-800/60 shadow-sm">
-              <Database className="w-5 h-5 sm:w-6 sm:h-6" />
+          <div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white">
+                Batch Imports Manager
+              </h2>
+              <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                Supabase VPS
+              </span>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
-                  Batch Imports Manager
-                </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  SUPABASE VPS
-                </span>
-              </div>
-              <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm mt-0.5">
-                Kelola data tabel <code className="font-mono bg-gray-100 dark:bg-gray-700 px-1 py-0.5 rounded text-emerald-600 dark:text-emerald-400">admin_batch_imports</code> secara langsung di Supabase VPS
-              </p>
-            </div>
+            <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm mt-1">
+              Kelola data tabel <code className="font-mono bg-emerald-50/70 dark:bg-emerald-950/30 px-1.5 py-0.5 rounded text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40">admin_batch_imports</code> secara langsung di Supabase VPS
+            </p>
           </div>
           
           <div className="flex items-center gap-2 self-end sm:self-auto">
-            <span className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Batas Row:</span>
+            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Batas baris:</span>
             <select 
               value={limitCount}
               onChange={(e) => setLimitCount(Number(e.target.value))}
-              className="px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-gray-200 outline-none focus:ring-2 focus:ring-emerald-500 text-xs sm:text-sm font-bold cursor-pointer shadow-2xs"
+              className="h-9 px-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 outline-none focus:ring-2 focus:ring-blue-500 text-xs sm:text-sm font-medium cursor-pointer tabular-nums"
             >
               <option value={100}>100 Data</option>
               <option value={500}>500 Data</option>
@@ -720,81 +703,81 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
         </div>
 
         {/* 4 STAT METRICS CARDS */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent border border-emerald-500/20 dark:border-emerald-500/30 relative overflow-hidden group hover:border-emerald-500/40 transition-all shadow-sm">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 tabular-nums">
+          <div className="p-4 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 border-l-4 border-l-emerald-500">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Total Batches</span>
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center font-bold">
+              <span className="text-xs font-medium text-gray-600 dark:text-gray-300">Total Batches</span>
+              <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                 <FileSpreadsheet className="w-4 h-4" />
-              </div>
+              </span>
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white font-mono">
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-semibold text-gray-900 dark:text-white font-mono">
                 {stats.totalBatches.toLocaleString('id-ID')}
               </span>
-              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">dokumen</span>
+              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">dokumen</span>
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-blue-500/10 via-blue-500/5 to-transparent border border-blue-500/20 dark:border-blue-500/30 relative overflow-hidden group hover:border-blue-500/40 transition-all shadow-sm">
+          <div className="p-4 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 border-l-4 border-l-blue-500">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-blue-700 dark:text-blue-400 uppercase tracking-wider">Total Resi Terimpor</span>
-              <div className="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-600 dark:text-blue-300 flex items-center justify-center font-bold">
+              <span className="text-xs font-medium text-gray-600 dark:text-gray-300">Total Resi Terimpor</span>
+              <span className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                 <Layers className="w-4 h-4" />
-              </div>
+              </span>
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white font-mono">
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-semibold text-gray-900 dark:text-white font-mono">
                 {stats.totalResi.toLocaleString('id-ID')}
               </span>
-              <span className="text-xs text-blue-600 dark:text-blue-400 font-semibold">resi</span>
+              <span className="text-xs text-blue-600 dark:text-blue-400 font-medium">resi</span>
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-purple-500/10 via-purple-500/5 to-transparent border border-purple-500/20 dark:border-purple-500/30 relative overflow-hidden group hover:border-purple-500/40 transition-all shadow-sm">
+          <div className="p-4 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 border-l-4 border-l-indigo-500">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-purple-700 dark:text-purple-400 uppercase tracking-wider">Staff Pengunggah</span>
-              <div className="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-600 dark:text-purple-300 flex items-center justify-center font-bold">
+              <span className="text-xs font-medium text-gray-600 dark:text-gray-300">Staff Pengunggah</span>
+              <span className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                 <Users className="w-4 h-4" />
-              </div>
+              </span>
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white font-mono">
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-semibold text-gray-900 dark:text-white font-mono">
                 {stats.totalStaff}
               </span>
-              <span className="text-xs text-purple-600 dark:text-purple-400 font-semibold">orang</span>
+              <span className="text-xs text-indigo-600 dark:text-indigo-400 font-medium">orang</span>
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 dark:border-amber-500/30 relative overflow-hidden group hover:border-amber-500/40 transition-all shadow-sm">
+          <div className="p-4 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 border-l-4 border-l-amber-500">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">Picker Terdeteksi</span>
-              <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-300 flex items-center justify-center font-bold">
+              <span className="text-xs font-medium text-gray-600 dark:text-gray-300">Picker Terdeteksi</span>
+              <span className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                 <UserCheck className="w-4 h-4" />
-              </div>
+              </span>
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white font-mono">
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-semibold text-gray-900 dark:text-white font-mono">
                 {stats.totalPicker}
               </span>
-              <span className="text-xs text-amber-600 dark:text-amber-400 font-semibold">batch</span>
+              <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">batch</span>
             </div>
           </div>
         </div>
 
         {/* Filter & Search Bar with Single / Mass Mode & Layout Switcher */}
-        <div className="bg-gray-50/80 dark:bg-gray-700/40 p-3.5 sm:p-4 rounded-2xl border border-gray-200 dark:border-gray-700 flex flex-col gap-3 shadow-2xs">
+        <div className="bg-white dark:bg-gray-900 p-3.5 sm:p-4 rounded-xl border border-gray-200 dark:border-gray-800 flex flex-col gap-3">
           <div className="flex flex-col lg:flex-row gap-3 items-start lg:items-center justify-between w-full">
             
             {/* Mode Switcher + Layout Switcher */}
             <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-start">
-              <div className="flex items-center p-1 bg-gray-200 dark:bg-gray-800 rounded-xl border border-gray-300 dark:border-gray-600 shrink-0">
+              <div className="flex items-center p-1 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shrink-0">
                 <button
                   type="button"
                   onClick={() => setSearchMode('SINGLE')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                     searchMode === 'SINGLE'
-                      ? 'bg-white dark:bg-gray-700 text-emerald-600 dark:text-emerald-400 shadow-sm'
+                      ? 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-2xs'
                       : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
                   }`}
                 >
@@ -804,16 +787,16 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
                 <button
                   type="button"
                   onClick={() => setSearchMode('MASS')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                     searchMode === 'MASS'
-                      ? 'bg-amber-500 text-white shadow-sm'
+                      ? 'bg-blue-600 text-white'
                       : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
                   }`}
                 >
                   <Layers className="w-3.5 h-3.5" />
                   <span>Mass Search</span>
                   {massSearchApplied.length > 0 && (
-                    <span className="ml-1 px-1.5 py-0.2 bg-white text-amber-700 rounded-full text-[10px] font-extrabold">
+                    <span className="ml-1 px-1.5 py-0.2 bg-white text-blue-700 rounded text-xs font-medium tabular-nums">
                       {massSearchApplied.length}
                     </span>
                   )}
@@ -821,13 +804,13 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
               </div>
 
               {/* Layout Switcher (Auto / Table / Cards) */}
-              <div className="flex items-center p-1 bg-gray-200 dark:bg-gray-800 rounded-xl border border-gray-300 dark:border-gray-600 shrink-0">
+              <div className="flex items-center p-1 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shrink-0">
                 <button
                   type="button"
                   onClick={() => setBatchViewLayout('AUTO')}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer ${
                     batchViewLayout === 'AUTO'
-                      ? 'bg-white dark:bg-gray-700 text-emerald-600 dark:text-emerald-400 shadow-sm'
+                      ? 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-2xs'
                       : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
                   }`}
                   title="Tampilan Otomatis"
@@ -838,9 +821,9 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
                 <button
                   type="button"
                   onClick={() => setBatchViewLayout('TABLE')}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer ${
                     batchViewLayout === 'TABLE'
-                      ? 'bg-white dark:bg-gray-700 text-emerald-600 dark:text-emerald-400 shadow-sm'
+                      ? 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-2xs'
                       : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
                   }`}
                   title="Paksa Tampilan Tabel"
@@ -851,9 +834,9 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
                 <button
                   type="button"
                   onClick={() => setBatchViewLayout('CARDS')}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer ${
                     batchViewLayout === 'CARDS'
-                      ? 'bg-white dark:bg-gray-700 text-emerald-600 dark:text-emerald-400 shadow-sm'
+                      ? 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-2xs'
                       : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
                   }`}
                   title="Paksa Tampilan Kartu"
@@ -870,7 +853,7 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
                 <select 
                   value={searchBy}
                   onChange={(e) => setSearchBy(e.target.value as any)}
-                  className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 outline-none focus:ring-2 focus:ring-emerald-500 text-xs sm:text-sm h-11 font-medium shrink-0"
+                  className="px-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-200 outline-none focus:ring-2 focus:ring-blue-500 text-xs sm:text-sm h-10 font-medium shrink-0"
                 >
                   <option value="excelFilename">Excel Filename</option>
                   <option value="barcode">Nomor Resi / Barcode</option>
@@ -880,13 +863,13 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
                 </select>
                 
                 <div className="relative flex items-center flex-1 min-w-[160px] w-full">
-                  <Search className="absolute left-3.5 text-gray-400 w-4 h-4" />
+                  <Search className="absolute left-3 text-gray-400 w-4 h-4" />
                   <input 
                     type="text" 
                     placeholder={searchBy === 'barcode' ? "Cari nomor resi / barcode (misal: 004647886474)..." : "Cari data import batch..."}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 pr-9 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 outline-none focus:ring-2 focus:ring-emerald-500 text-xs sm:text-sm h-11 w-full font-mono placeholder:font-sans"
+                    className="pl-9 pr-9 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-200 outline-none focus:ring-2 focus:ring-blue-500 text-xs sm:text-sm h-10 w-full font-mono placeholder:font-sans"
                   />
                   {searchTerm && (
                     <button 
@@ -902,7 +885,7 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
                 
                 <button 
                   type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs sm:text-sm h-11 transition-all shadow-md shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-xs sm:text-sm h-10 transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <Search className="w-4 h-4" />
                   <span>Cari</span>
@@ -915,7 +898,7 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
                     fetchRecentData();
                   }}
                   title="Refresh / Reset Filter"
-                  className="p-2.5 border border-gray-300 dark:border-gray-600 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 transition-colors h-11 w-11 flex items-center justify-center cursor-pointer shrink-0"
+                  className="border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 transition-colors h-10 w-10 flex items-center justify-center cursor-pointer shrink-0"
                 >
                   <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                 </button>
@@ -925,21 +908,16 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
 
           {/* Mass Search Expandable Panel */}
           {searchMode === 'MASS' && (
-            <div className="w-full bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-2xl p-4 space-y-3">
+            <div className="w-full bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                  <span className="text-xs font-bold text-amber-900 dark:text-amber-300">
-                    Paste Daftar Barcode Vertikal (Atas ke Bawah):
+                <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                  Paste Daftar Barcode Vertikal (Atas ke Bawah)
+                </span>
+                {massSearchText.trim() && (
+                  <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 tabular-nums">
+                    {getParsedMassBarcodes(massSearchText).length} Barcode Terdeteksi
                   </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {massSearchText.trim() && (
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200">
-                      {getParsedMassBarcodes(massSearchText).length} Barcode Terdeteksi
-                    </span>
-                  )}
-                </div>
+                )}
               </div>
 
               <textarea
@@ -947,12 +925,12 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
                 onChange={(e) => setMassSearchText(e.target.value)}
                 placeholder="Contoh:&#10;JT12607971529&#10;004647886474&#10;SPXID048991283"
                 rows={4}
-                className="w-full p-3 text-xs sm:text-sm font-mono border border-amber-300 dark:border-amber-800 rounded-xl bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-3 text-xs sm:text-sm font-mono border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 outline-none focus:ring-2 focus:ring-blue-500"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] text-amber-700 dark:text-amber-400 italic">
-                  * Sistem akan otomatis mencocokkan dokumen import yang memuat salah satu barcode di atas.
+                <span className="text-xs text-gray-500 dark:text-gray-400">
+                  Sistem akan mencocokkan dokumen import yang memuat salah satu barcode di atas.
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -962,7 +940,7 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
                       setMassSearchApplied([]);
                       fetchRecentData();
                     }}
-                    className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                    className="h-8 px-3 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                   >
                     Reset
                   </button>
@@ -970,7 +948,7 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
                     type="button"
                     onClick={handleMassSearch}
                     disabled={loading || !massSearchText.trim()}
-                    className="px-4 py-1.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
+                    className="h-8 px-3.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums"
                   >
                     <Search className="w-3.5 h-3.5" />
                     <span>Cari Massal ({getParsedMassBarcodes(massSearchText).length})</span>
@@ -990,16 +968,16 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
       )}
 
       {/* RESULTS SECTION: TABLE & MOBILE CARDS */}
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden flex-1 flex flex-col">
+      <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden flex-1 flex flex-col">
         
         {loading ? (
           <div className="flex flex-col items-center justify-center p-12 sm:p-20 min-h-[300px]">
-            <RefreshCw className="w-8 h-8 animate-spin text-emerald-500 mb-3" />
-            <p className="text-sm text-gray-500 font-medium">Memuat data dari Firestore...</p>
+            <RefreshCw className="w-7 h-7 animate-spin text-blue-600 mb-3" />
+            <p className="text-sm text-gray-500 font-medium">Memuat data batch import...</p>
           </div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-12 sm:p-20 text-gray-400 min-h-[300px]">
-            <Database className="w-12 h-12 mb-3 opacity-20" />
+            <Database className="w-10 h-10 mb-3 opacity-25" />
             <p className="text-sm text-center">Tidak ada data batch import ditemukan.</p>
           </div>
         ) : (
@@ -1009,39 +987,39 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
               batchViewLayout === 'TABLE' ? 'block' : batchViewLayout === 'CARDS' ? 'hidden' : 'hidden md:block'
             }`}>
               <table className="w-full text-left text-sm whitespace-nowrap">
-                <thead className="bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 uppercase text-xs sticky top-0 z-10 border-b border-gray-200 dark:border-gray-700">
+                <thead className="bg-gray-50 dark:bg-gray-800/70 text-gray-500 dark:text-gray-400 text-xs sticky top-0 z-10 border-b border-gray-200 dark:border-gray-800">
                   <tr>
-                    <th className="px-4 py-3.5 font-bold w-16">No</th>
-                    <th className="px-4 py-3.5 font-bold">Excel Filename</th>
-                    <th className="px-4 py-3.5 font-bold">Batch ID</th>
-                    <th className="px-4 py-3.5 font-bold text-center">Jumlah Resi</th>
-                    <th className="px-4 py-3.5 font-bold">Staff Name</th>
-                    <th className="px-4 py-3.5 font-bold">Picker Name</th>
-                    <th className="px-4 py-3.5 font-bold">Timestamp</th>
-                    <th className="px-4 py-3.5 font-bold">Doc ID</th>
+                    <th className="px-4 py-3 font-medium w-16">No</th>
+                    <th className="px-4 py-3 font-medium">Excel Filename</th>
+                    <th className="px-4 py-3 font-medium">Batch ID</th>
+                    <th className="px-4 py-3 font-medium text-center">Jumlah Resi</th>
+                    <th className="px-4 py-3 font-medium">Staff Name</th>
+                    <th className="px-4 py-3 font-medium">Picker Name</th>
+                    <th className="px-4 py-3 font-medium">Timestamp</th>
+                    <th className="px-4 py-3 font-medium">Doc ID</th>
                     {isPrimaryAdmin && (
-                      <th className="px-4 py-3.5 font-bold text-right w-28">Aksi</th>
+                      <th className="px-4 py-3 font-medium text-right w-28">Aksi</th>
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-700 text-gray-700 dark:text-gray-200">
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-gray-700 dark:text-gray-200">
                   {items.map((item, idx) => {
                     const hasMatchedBarcode = searchTerm && searchBy === 'barcode' && Array.isArray(item.barcodes) && item.barcodes.some(b => (b || '').toString().toUpperCase().includes(searchTerm.trim().toUpperCase()));
 
                     return (
-                      <tr key={item.id} className={`hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors ${hasMatchedBarcode ? 'bg-amber-50/70 dark:bg-amber-900/20' : ''}`}>
-                        <td className="px-4 py-3.5 text-gray-400 font-mono text-xs">{idx + 1}</td>
-                        <td className="px-4 py-3.5 font-medium">
+                      <tr key={item.id} className={`hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors ${hasMatchedBarcode ? 'bg-amber-50/60 dark:bg-amber-900/15' : ''}`}>
+                        <td className="px-4 py-3 text-gray-400 font-mono text-xs tabular-nums">{idx + 1}</td>
+                        <td className="px-4 py-3 font-medium">
                           <div className="flex items-center gap-2">
-                            <span>{item.excelFilename || '-'}</span>
+                            <span className="text-gray-900 dark:text-gray-100">{item.excelFilename || '-'}</span>
                             {hasMatchedBarcode && (
-                              <span className="px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-[10px] font-bold rounded-full border border-amber-300 dark:border-amber-700 animate-pulse">
+                              <span className="px-2 py-0.5 bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-xs font-medium rounded-md border border-amber-200 dark:border-amber-800">
                                 Resi Cocok
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-xs text-emerald-600 dark:text-emerald-400 font-bold">
+                        <td className="px-4 py-3 font-mono text-xs text-gray-700 dark:text-gray-300 font-medium">
                           <div className="flex items-center gap-1.5">
                             <span>{item.batchId}</span>
                             <button
@@ -1049,49 +1027,49 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
                                 navigator.clipboard.writeText(item.batchId);
                                 showToast(`Batch ID ${item.batchId} disalin!`);
                               }}
-                              className="text-gray-400 hover:text-emerald-500 transition-colors cursor-pointer"
+                              className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors cursor-pointer"
                               title="Salin Batch ID"
                             >
                               <Copy size={12} />
                             </button>
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 text-center">
+                        <td className="px-4 py-3 text-center">
                           <button
                             onClick={() => openBarcodesModal(item)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-800/60 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors cursor-pointer tabular-nums"
                             title="Klik untuk melihat list resi barcode"
                           >
-                            <Eye className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                            <Eye className="w-3.5 h-3.5" />
                             <span>{item.barcodes?.length || item.jumlah || 0}</span>
                           </button>
                         </td>
-                        <td className="px-4 py-3.5 font-medium">{item.staffName || '-'}</td>
-                        <td className="px-4 py-3.5 font-medium text-emerald-600 dark:text-emerald-400">{pickerNames[item.id] || '-'}</td>
-                        <td className="px-4 py-3.5 text-xs text-gray-500 font-mono">{formatDate(item.timestamp)}</td>
-                        <td className="px-4 py-3.5 text-[11px] text-gray-400 font-mono select-all max-w-[120px] truncate" title={item.id}>
+                        <td className="px-4 py-3 font-medium">{item.staffName || '-'}</td>
+                        <td className="px-4 py-3 font-medium text-emerald-700 dark:text-emerald-400">{pickerNames[item.id] || '-'}</td>
+                        <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 font-mono tabular-nums">{formatDate(item.timestamp)}</td>
+                        <td className="px-4 py-3 text-xs text-gray-400 font-mono select-all max-w-[120px] truncate" title={item.id}>
                           {item.id}
                         </td>
                         {isPrimaryAdmin && (
-                          <td className="px-4 py-3.5 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex items-center justify-end gap-1">
                               <button 
                                 onClick={() => openBarcodesModal(item)}
-                                className="p-1.5 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors cursor-pointer"
-                                title="Lihat List Resi Barcode (Mata)"
+                                className="p-1.5 text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors cursor-pointer"
+                                title="Lihat List Resi Barcode"
                               >
                                 <Eye className="w-4 h-4" />
                               </button>
                               <button 
                                 onClick={() => openEditModal(item)}
-                                className="p-1.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors cursor-pointer"
+                                className="p-1.5 text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors cursor-pointer"
                                 title="Edit Document"
                               >
                                 <Pencil className="w-4 h-4" />
                               </button>
                               <button 
                                 onClick={() => handleDelete(item.id)}
-                                className="p-1.5 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
+                                className="p-1.5 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors cursor-pointer"
                                 title="Delete Document"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -1134,12 +1112,12 @@ export function AdminBatchImportsView({ currentAdmin }: AdminBatchImportsViewPro
             </div>
 
             {/* BOTTOM SUMMARY FOOTER */}
-            <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500 dark:text-gray-400 mt-auto">
+            <div className="px-4 py-3 border-t border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-900/60 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400 mt-auto tabular-nums">
               <span>
-                Menampilkan <strong className="text-gray-800 dark:text-gray-200">{items.length}</strong> data batch import {limitCount === 0 ? '(Semua Data)' : 'terbaru'}
+                Menampilkan <span className="font-medium text-gray-800 dark:text-gray-200">{items.length}</span> data batch import {limitCount === 0 ? '(Semua Data)' : 'terbaru'}
               </span>
               <span>
-                Total <strong className="text-emerald-600 dark:text-emerald-400">{stats.totalResi.toLocaleString('id-ID')}</strong> resi barcode
+                Total <span className="font-medium text-gray-800 dark:text-gray-200">{stats.totalResi.toLocaleString('id-ID')}</span> resi barcode
               </span>
             </div>
           </>

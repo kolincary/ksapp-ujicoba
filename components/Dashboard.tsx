@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { UserRole, ScannedItem, FailedItem } from '../types';
-import { ScanLine, Loader2, Settings, Search, Zap, CheckCircle2, Clock, Package, Monitor, User, AlertCircle, Menu, History, FileText, ArrowRight, X, ListOrdered, ArrowLeft, Wifi, WifiOff, CloudOff, CloudCog, Lock, Target, ChevronDown, ChevronUp, Calendar, AlertTriangle, RefreshCw, CheckSquare, Square, Trash2, ChevronRight, XCircle, Layers, Check, Save, Star, ShieldCheck, Truck, AlertOctagon } from 'lucide-react';
+import { ScanLine, Loader2, Settings, Search, Zap, CheckCircle2, Clock, Package, Monitor, User, AlertCircle, Menu, History, FileText, ArrowRight, X, ListOrdered, ArrowLeft, Wifi, WifiOff, CloudOff, CloudCog, Lock, Target, ChevronDown, ChevronUp, Calendar, AlertTriangle, RefreshCw, CheckSquare, Square, Trash2, ChevronRight, XCircle, Layers, Check, Save, Star, ShieldCheck, Truck, AlertOctagon, LayoutDashboard } from 'lucide-react';
 import { ScannerModal } from './ScannerModal';
 import { SettingsModal } from './SettingsModal';
 import { RunningTextBanner } from './RunningTextBanner';
@@ -35,7 +35,7 @@ interface DashboardProps {
 }
 
 // Expanded Views to support History per section AND Failed History
-type DashboardView = 'SCAN' | 'SCAN_HISTORY' | 'SCAN_2' | 'SCAN_2_HISTORY' | 'PENDING' | 'PENDING_HISTORY' | 'READY' | 'READY_HISTORY' | 'CANCEL' | 'CANCEL_HISTORY' | 'REPORT' | 'REPORT_HISTORY' | 'HISTORY' | 'FAILED_HISTORY' | 'BUNDLING' | 'BUNDLING_HISTORY' | 'LEADER_DASHBOARD' | 'LEADER_GLOBAL' | 'LEADER_ORDERS' | 'LEADER_SUMMARY' | 'LEADER_PENDING' | 'LEADER_PENDING_HISTORY' | 'SPECIAL_SCAN';
+type DashboardView = 'GUDANG_DASHBOARD' | 'SCAN' | 'SCAN_HISTORY' | 'SCAN_2' | 'SCAN_2_HISTORY' | 'PENDING' | 'PENDING_HISTORY' | 'READY' | 'READY_HISTORY' | 'CANCEL' | 'CANCEL_HISTORY' | 'REPORT' | 'REPORT_HISTORY' | 'HISTORY' | 'FAILED_HISTORY' | 'BUNDLING' | 'BUNDLING_HISTORY' | 'LEADER_DASHBOARD' | 'LEADER_GLOBAL' | 'LEADER_ORDERS' | 'LEADER_SUMMARY' | 'LEADER_PENDING' | 'LEADER_PENDING_HISTORY' | 'SPECIAL_SCAN';
 
 // Leader Profile Constants
 const LEADER_PROFILES = ['RICKY', 'AKMAL'] as const;
@@ -534,7 +534,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
    const [currentView, setCurrentView] = useState<DashboardView>(() => {
       const saved = localStorage.getItem(VIEW_STORAGE_KEY);
       if (saved) return saved as DashboardView;
-      return role === UserRole.GUDANG ? 'PENDING' : (role === UserRole.LEADER ? 'LEADER_DASHBOARD' : 'SCAN');
+      return role === UserRole.GUDANG ? 'GUDANG_DASHBOARD' : (role === UserRole.LEADER ? 'LEADER_DASHBOARD' : 'SCAN');
    });
 
    useEffect(() => {
@@ -3789,7 +3789,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
    const isHistoryView = currentView.endsWith('_HISTORY') || currentView === 'HISTORY';
    const isFailedView = currentView === 'FAILED_HISTORY';
-   const isMainView = ['SCAN', 'SCAN_2', 'PENDING', 'READY', 'REPORT', 'BUNDLING', 'CANCEL', 'LEADER_GLOBAL', 'LEADER_ORDERS', 'LEADER_DASHBOARD', 'LEADER_SUMMARY', 'LEADER_PENDING', 'SPECIAL_SCAN'].includes(currentView);
+   const isMainView = ['GUDANG_DASHBOARD', 'SCAN', 'SCAN_2', 'PENDING', 'READY', 'REPORT', 'BUNDLING', 'CANCEL', 'LEADER_GLOBAL', 'LEADER_ORDERS', 'LEADER_DASHBOARD', 'LEADER_SUMMARY', 'LEADER_PENDING', 'SPECIAL_SCAN'].includes(currentView);
 
    const todayItems = useMemo(() => {
       const startOfDay = new Date();
@@ -3862,6 +3862,59 @@ export const Dashboard: React.FC<DashboardProps> = ({
          })
          .sort((a, b) => b.count - a.count);
    }, [leaderOrdersData, role, todayDateIdentifier]);
+
+   const gudangStats = useMemo(() => {
+      if (role !== UserRole.GUDANG) return null;
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+      const startTs = startOfDay.getTime();
+
+      const classifyGudangMenu = (item: ScannedItem): 'PENDING' | 'READY' | 'CANCEL' | 'REPORT' | 'BUNDLING' | 'SCAN' => {
+         const ctx = item.menu_context;
+         const desc = item.description || '';
+         if (ctx === 'PENDING' || desc.includes('[PENDING]')) return 'PENDING';
+         if (ctx === 'READY' || desc.includes('[READY]')) return 'READY';
+         if (ctx === 'CANCEL' || desc.includes('[CANCEL]')) return 'CANCEL';
+         if (ctx === 'REPORT' || desc.includes('[REPORT]')) return 'REPORT';
+         if (ctx === 'BUNDLING' || desc.includes('[BUNDLING]')) return 'BUNDLING';
+         return 'SCAN';
+      };
+
+      const counts = {
+         PENDING: { today: 0, total: 0 },
+         READY: { today: 0, total: 0 },
+         CANCEL: { today: 0, total: 0 },
+         REPORT: { today: 0, total: 0 },
+         BUNDLING: { today: 0, total: 0 },
+         SCAN: { today: 0, total: 0 },
+      };
+
+      const staffSetToday = new Set<string>();
+      let todayTotal = 0;
+
+      items.forEach(item => {
+         const cat = classifyGudangMenu(item);
+         counts[cat].total += 1;
+         if (Number(item.timestamp) >= startTs) {
+            counts[cat].today += 1;
+            todayTotal += 1;
+            if (item.employee_name) staffSetToday.add(item.employee_name);
+         }
+      });
+
+      const recentItems = [...items]
+         .sort((a, b) => Number(b.timestamp) - Number(a.timestamp))
+         .slice(0, 6)
+         .map(item => ({ item, category: classifyGudangMenu(item) }));
+
+      return {
+         counts,
+         todayTotal,
+         allTotal: items.length,
+         staffTodayCount: staffSetToday.size,
+         recentItems,
+      };
+   }, [items, role, todayDateIdentifier]);
 
    // For assignment modal: sort by least load first
    const sortedPickersForAssignment = useMemo(() => {
@@ -3965,12 +4018,294 @@ export const Dashboard: React.FC<DashboardProps> = ({
       return null;
    }, [filteredList, isHistoryView]);
 
+   const renderGudangDashboard = () => {
+      const stats = gudangStats || {
+         counts: {
+            PENDING: { today: 0, total: 0 },
+            READY: { today: 0, total: 0 },
+            CANCEL: { today: 0, total: 0 },
+            REPORT: { today: 0, total: 0 },
+            BUNDLING: { today: 0, total: 0 },
+            SCAN: { today: 0, total: 0 },
+         },
+         todayTotal: 0,
+         allTotal: 0,
+         staffTodayCount: 0,
+         recentItems: [],
+      };
+
+      const flowTotal = stats.counts.READY.today + stats.counts.PENDING.today + stats.counts.CANCEL.today;
+      const pct = (val: number) => (flowTotal > 0 ? Math.round((val / flowTotal) * 100) : 0);
+
+      const menuCards: Array<{
+         view: DashboardView;
+         label: string;
+         desc: string;
+         today: number;
+         total: number;
+         icon: React.ReactNode;
+         tone: string;
+         disabled?: boolean;
+      }> = [
+         {
+            view: 'PENDING',
+            label: 'Pending Scans (LT3)',
+            desc: 'Resi tertunda di area gudang',
+            today: stats.counts.PENDING.today,
+            total: stats.counts.PENDING.total,
+            icon: <Clock size={18} />,
+            tone: 'amber',
+         },
+         {
+            view: 'READY',
+            label: 'Resi Ready (LT3)',
+            desc: 'Siap lanjut ke proses kirim',
+            today: stats.counts.READY.today,
+            total: stats.counts.READY.total,
+            icon: <CheckCircle2 size={18} />,
+            tone: 'emerald',
+         },
+         {
+            view: 'CANCEL',
+            label: 'Scan Cancel (LT3)',
+            desc: 'Resi batal yang dipisahkan',
+            today: stats.counts.CANCEL.today,
+            total: stats.counts.CANCEL.total,
+            icon: <XCircle size={18} />,
+            tone: 'rose',
+         },
+         {
+            view: 'REPORT',
+            label: 'Gudang Report',
+            desc: 'Laporan kendala & SKU gudang',
+            today: stats.counts.REPORT.today,
+            total: stats.counts.REPORT.total,
+            icon: <FileText size={18} />,
+            tone: 'blue',
+         },
+         {
+            view: 'BUNDLING',
+            label: 'Scan Bundling',
+            desc: 'Rekap paket bundling gudang',
+            today: stats.counts.BUNDLING.today,
+            total: stats.counts.BUNDLING.total,
+            icon: <Layers size={18} />,
+            tone: 'slate',
+         },
+         {
+            view: 'SCAN',
+            label: 'Potong Stok',
+            desc: 'Pengurangan stok otomatis',
+            today: stats.counts.SCAN.today,
+            total: stats.counts.SCAN.total,
+            icon: <ScanLine size={18} />,
+            tone: 'muted',
+            disabled: true,
+         },
+      ];
+
+      const badgeLabelMap: Record<string, { text: string; cls: string }> = {
+         PENDING: { text: 'Pending', cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/25 dark:text-amber-300 dark:border-amber-800/60' },
+         READY: { text: 'Ready', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/25 dark:text-emerald-300 dark:border-emerald-800/60' },
+         CANCEL: { text: 'Cancel', cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/25 dark:text-rose-300 dark:border-rose-800/60' },
+         REPORT: { text: 'Report', cls: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/25 dark:text-blue-300 dark:border-blue-800/60' },
+         BUNDLING: { text: 'Bundling', cls: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' },
+         SCAN: { text: 'Potong Stok', cls: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700' },
+      };
+
+      const cardCls = isTema2
+         ? 'pk-surface pk-border border rounded-2xl'
+         : 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-xs';
+
+      return (
+         <div className={`flex-1 overflow-y-auto p-4 sm:p-6 pb-10 no-scrollbar ${isTema2 ? '' : 'bg-gray-50 dark:bg-gray-950'}`}>
+            <div className="max-w-5xl mx-auto space-y-5">
+               {/* Ringkasan Utama */}
+               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 tabular-nums">
+                  <div className={`${cardCls} p-4`}>
+                     <p className={`text-xs font-medium ${isTema2 ? 'pk-muted' : 'text-gray-500 dark:text-gray-400'}`}>Scan Hari Ini</p>
+                     <p className={`mt-1.5 text-2xl font-semibold ${isTema2 ? 'pk-mono' : 'text-gray-900 dark:text-white'}`}>{stats.todayTotal.toLocaleString()}</p>
+                     <p className={`mt-1 text-xs ${isTema2 ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`}>{stats.staffTodayCount} petugas aktif</p>
+                  </div>
+                  <div className={`${cardCls} p-4`}>
+                     <p className={`text-xs font-medium ${isTema2 ? 'pk-muted' : 'text-gray-500 dark:text-gray-400'}`}>Pending Scans (LT3)</p>
+                     <p className="mt-1.5 text-2xl font-semibold text-amber-600 dark:text-amber-400">{stats.counts.PENDING.today.toLocaleString()}</p>
+                     <p className={`mt-1 text-xs ${isTema2 ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`}>Total tersimpan {stats.counts.PENDING.total.toLocaleString()}</p>
+                  </div>
+                  <div className={`${cardCls} p-4`}>
+                     <p className={`text-xs font-medium ${isTema2 ? 'pk-muted' : 'text-gray-500 dark:text-gray-400'}`}>Resi Ready (LT3)</p>
+                     <p className="mt-1.5 text-2xl font-semibold text-emerald-600 dark:text-emerald-400">{stats.counts.READY.today.toLocaleString()}</p>
+                     <p className={`mt-1 text-xs ${isTema2 ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`}>Total tersimpan {stats.counts.READY.total.toLocaleString()}</p>
+                  </div>
+                  <div className={`${cardCls} p-4`}>
+                     <p className={`text-xs font-medium ${isTema2 ? 'pk-muted' : 'text-gray-500 dark:text-gray-400'}`}>Scan Cancel (LT3)</p>
+                     <p className="mt-1.5 text-2xl font-semibold text-rose-600 dark:text-rose-400">{stats.counts.CANCEL.today.toLocaleString()}</p>
+                     <p className={`mt-1 text-xs ${isTema2 ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`}>Total tersimpan {stats.counts.CANCEL.total.toLocaleString()}</p>
+                  </div>
+               </div>
+
+               {/* Proporsi Alur LT3 Hari Ini */}
+               <div className={`${cardCls} p-4 sm:p-5`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                     <div>
+                        <h3 className={`text-sm font-semibold ${isTema2 ? '' : 'text-gray-900 dark:text-white'}`}>Proporsi Alur Resi LT3 (Hari Ini)</h3>
+                        <p className={`text-xs ${isTema2 ? 'pk-muted' : 'text-gray-500 dark:text-gray-400'}`}>Perbandingan resi Ready, Pending, dan Cancel hari ini</p>
+                     </div>
+                     <span className={`text-xs font-medium tabular-nums ${isTema2 ? 'pk-mono pk-muted' : 'text-gray-500 dark:text-gray-400'}`}>
+                        {flowTotal.toLocaleString()} resi LT3
+                     </span>
+                  </div>
+                  <div className={`h-2.5 w-full rounded-full overflow-hidden flex ${isTema2 ? 'bg-black/10 dark:bg-white/10' : 'bg-gray-100 dark:bg-gray-800'}`}>
+                     {flowTotal > 0 ? (
+                        <>
+                           {stats.counts.READY.today > 0 && (
+                              <div className="h-full bg-emerald-500" style={{ width: `${(stats.counts.READY.today / flowTotal) * 100}%` }} title={`Ready: ${stats.counts.READY.today}`} />
+                           )}
+                           {stats.counts.PENDING.today > 0 && (
+                              <div className="h-full bg-amber-500" style={{ width: `${(stats.counts.PENDING.today / flowTotal) * 100}%` }} title={`Pending: ${stats.counts.PENDING.today}`} />
+                           )}
+                           {stats.counts.CANCEL.today > 0 && (
+                              <div className="h-full bg-rose-500" style={{ width: `${(stats.counts.CANCEL.today / flowTotal) * 100}%` }} title={`Cancel: ${stats.counts.CANCEL.today}`} />
+                           )}
+                        </>
+                     ) : (
+                        <div className="h-full w-full bg-transparent" />
+                     )}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-4 text-xs tabular-nums">
+                     <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        <span className={isTema2 ? 'pk-muted' : 'text-gray-600 dark:text-gray-300'}>Ready {pct(stats.counts.READY.today)}%</span>
+                     </span>
+                     <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-amber-500" />
+                        <span className={isTema2 ? 'pk-muted' : 'text-gray-600 dark:text-gray-300'}>Pending {pct(stats.counts.PENDING.today)}%</span>
+                     </span>
+                     <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-rose-500" />
+                        <span className={isTema2 ? 'pk-muted' : 'text-gray-600 dark:text-gray-300'}>Cancel {pct(stats.counts.CANCEL.today)}%</span>
+                     </span>
+                  </div>
+               </div>
+
+               {/* Rekap per Menu & Pintasan */}
+               <div className={`${cardCls} p-4 sm:p-5`}>
+                  <div className="flex items-center justify-between mb-3">
+                     <h3 className={`text-sm font-semibold ${isTema2 ? '' : 'text-gray-900 dark:text-white'}`}>Rekap per Menu Gudang</h3>
+                     <span className={`text-xs ${isTema2 ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`}>Ketuk menu untuk buka</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 tabular-nums">
+                     {menuCards.map(card => {
+                        const iconBg =
+                           card.tone === 'amber' ? 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400' :
+                           card.tone === 'emerald' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' :
+                           card.tone === 'rose' ? 'bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400' :
+                           card.tone === 'blue' ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400' :
+                           card.tone === 'slate' ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' :
+                           'bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500';
+
+                        return (
+                           <button
+                              key={card.view}
+                              type="button"
+                              disabled={card.disabled}
+                              onClick={() => !card.disabled && setCurrentView(card.view)}
+                              className={`text-left p-3.5 rounded-xl border transition-colors flex items-start justify-between gap-3 ${
+                                 card.disabled
+                                    ? (isTema2 ? 'pk-border opacity-50 cursor-not-allowed' : 'border-gray-200 dark:border-gray-800 opacity-50 cursor-not-allowed bg-gray-50/50 dark:bg-gray-900/40')
+                                    : (isTema2 ? 'pk-border hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer' : 'border-gray-200 dark:border-gray-800 hover:border-emerald-300 dark:hover:border-emerald-700 hover:bg-gray-50/80 dark:hover:bg-gray-800/50 cursor-pointer')
+                              }`}
+                           >
+                              <div className="flex items-start gap-3 min-w-0">
+                                 <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${iconBg}`}>
+                                    {card.icon}
+                                 </div>
+                                 <div className="min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                       <span className={`text-sm font-medium truncate ${isTema2 ? '' : 'text-gray-900 dark:text-white'}`}>{card.label}</span>
+                                       {card.disabled && (
+                                          <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/20 dark:text-amber-300 dark:border-amber-800">
+                                             Coming Soon
+                                          </span>
+                                       )}
+                                    </div>
+                                    <p className={`text-xs mt-0.5 truncate ${isTema2 ? 'pk-muted' : 'text-gray-500 dark:text-gray-400'}`}>{card.desc}</p>
+                                 </div>
+                              </div>
+                              <div className="text-right shrink-0">
+                                 <p className={`text-base font-semibold ${isTema2 ? 'pk-mono' : 'text-gray-900 dark:text-white'}`}>{card.today.toLocaleString()}</p>
+                                 <p className={`text-[11px] ${isTema2 ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`}>total {card.total.toLocaleString()}</p>
+                              </div>
+                           </button>
+                        );
+                     })}
+                  </div>
+               </div>
+
+               {/* Aktivitas Scan Terbaru */}
+               <div className={`${cardCls} p-4 sm:p-5`}>
+                  <div className="flex items-center justify-between mb-3">
+                     <h3 className={`text-sm font-semibold ${isTema2 ? '' : 'text-gray-900 dark:text-white'}`}>Aktivitas Terbaru Gudang</h3>
+                     <span className={`text-xs tabular-nums ${isTema2 ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`}>Total {stats.allTotal.toLocaleString()} item</span>
+                  </div>
+                  {stats.recentItems.length === 0 ? (
+                     <div className={`py-8 text-center text-sm ${isTema2 ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`}>
+                        Belum ada aktivitas scan di profil gudang
+                     </div>
+                  ) : (
+                     <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                        {stats.recentItems.map(({ item, category }) => {
+                           const badge = badgeLabelMap[category] || badgeLabelMap.SCAN;
+                           const timeStr = new Date(Number(item.timestamp)).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                           return (
+                              <div key={item.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                                 <div className="flex items-center gap-2.5 min-w-0">
+                                    <span className={`px-2 py-0.5 rounded-md border font-medium shrink-0 ${badge.cls}`}>{badge.text}</span>
+                                    <span className="font-mono font-medium truncate">{item.barcode}</span>
+                                 </div>
+                                 <div className={`flex items-center gap-3 shrink-0 tabular-nums ${isTema2 ? 'pk-muted' : 'text-gray-500 dark:text-gray-400'}`}>
+                                    <span className="hidden sm:inline truncate max-w-[120px]">{item.employee_name || '-'}</span>
+                                    <span className={isTema2 ? 'pk-mono' : 'font-mono'}>{timeStr}</span>
+                                 </div>
+                              </div>
+                           );
+                        })}
+                     </div>
+                  )}
+               </div>
+            </div>
+         </div>
+      );
+   };
+
    const renderSidebar = () => {
+      const isGudangDashboardActive = currentView === 'GUDANG_DASHBOARD';
       const isScanActive = currentView === 'SCAN' || currentView === 'SCAN_HISTORY';
       const isScan2Active = currentView === 'SCAN_2' || currentView === 'SCAN_2_HISTORY';
       const isPendingActive = currentView === 'PENDING' || currentView === 'PENDING_HISTORY';
       const isReadyActive = currentView === 'READY' || currentView === 'READY_HISTORY';
+      const isCancelActive = currentView === 'CANCEL' || currentView === 'CANCEL_HISTORY';
       const isReportActive = currentView === 'REPORT' || currentView === 'REPORT_HISTORY';
+      const isBundlingActive = currentView === 'BUNDLING' || currentView === 'BUNDLING_HISTORY';
+
+      const gudangItemCls = (active: boolean, tone: 'default' | 'cancel' = 'default') => {
+         if (isTema2) {
+            if (active && tone === 'cancel') {
+               return 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 font-medium';
+            }
+            if (active) {
+               return 'bg-[#0E1B2E] text-white border border-[#0E1B2E] dark:bg-white/10 dark:text-white dark:border-[#F2B705]/50 font-medium';
+            }
+            return 'pk-muted border border-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.05] hover:text-[var(--text)]';
+         }
+         if (active && tone === 'cancel') {
+            return 'bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800/60 font-medium';
+         }
+         if (active) {
+            return 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/60 font-medium';
+         }
+         return 'text-gray-600 dark:text-gray-400 border border-transparent hover:bg-gray-50 dark:hover:bg-gray-900 hover:text-gray-900 dark:hover:text-gray-200';
+      };
 
       return (
          <>
@@ -3982,16 +4317,82 @@ export const Dashboard: React.FC<DashboardProps> = ({
             )}
 
             <div className={`
-        fixed inset-y-0 left-0 w-72 bg-white dark:bg-gray-950 z-[70] shadow-2xl transform transition-transform duration-300 ease-out border-r border-gray-100 dark:border-gray-800
+        fixed inset-y-0 left-0 w-72 z-[70] flex flex-col transform transition-transform duration-300 ease-out border-r
+        ${isTema2 ? 'pk-surface pk-border shadow-xl' : 'bg-white dark:bg-gray-950 border-gray-200 dark:border-gray-800 shadow-2xl'}
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
-               <div className={`h-32 ${theme.gradient} p-6 flex flex-col justify-end relative overflow-hidden`}>
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
-                  <h2 className="text-white text-2xl font-bold relative z-10">{isLeader ? 'Menu Leader' : 'Menu Gudang'}</h2>
-                  <p className="text-white/80 text-sm relative z-10">{employeeName}</p>
-               </div>
+               {isTema2 ? (
+                  <div className="bg-[#0E1B2E] text-white p-5 relative overflow-hidden border-b border-white/10 shrink-0">
+                     <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full opacity-15" viewBox="0 0 288 136" fill="none">
+                        <path d="M-12 96 C64 44 136 122 212 68 S278 36 308 18" stroke="#FFFFFF" strokeWidth="1.5" strokeDasharray="4 4" />
+                        <rect x="214" y="18" width="52" height="52" rx="10" stroke="#F2B705" strokeOpacity="0.45" strokeWidth="1.2" />
+                        <path d="M228 32 H252 M228 42 H246 M228 52 H240" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="1.4" strokeLinecap="round" />
+                     </svg>
+                     <div className="relative z-10 flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2.5">
+                           <MarkTema2 size={32} />
+                           <span className="text-xs font-medium text-[#C8D3E3]">Kalindo Scan</span>
+                        </div>
+                        <button
+                           type="button"
+                           onClick={() => setIsSidebarOpen(false)}
+                           aria-label="Tutup menu"
+                           className="w-8 h-8 rounded-lg border border-white/15 bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 transition-colors cursor-pointer"
+                        >
+                           <X size={16} />
+                        </button>
+                     </div>
+                     <h2 className="text-lg font-semibold text-white relative z-10">{isLeader ? 'Menu Leader' : 'Menu Gudang'}</h2>
+                     <div className="mt-1 flex items-center justify-between gap-2 relative z-10">
+                        <p className="pk-mono text-xs text-[#8FA0B8] truncate">{employeeName}</p>
+                        {isGudang && (
+                           <span className="pk-mono text-[11px] bg-white/10 border border-white/15 text-[#F2B705] px-2 py-0.5 rounded-md shrink-0 tabular-nums">
+                              {gudangStats?.todayTotal ?? 0} scan
+                           </span>
+                        )}
+                     </div>
+                  </div>
+               ) : (
+                  <div className={`${isLeader ? theme.gradient : 'bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-700 dark:from-emerald-950 dark:via-emerald-900 dark:to-teal-950'} p-5 relative overflow-hidden border-b border-emerald-800/20 shrink-0`}>
+                     <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full opacity-15" viewBox="0 0 288 136" fill="none">
+                        <defs>
+                           <pattern id="gudang_grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#FFFFFF" strokeWidth="0.8" />
+                           </pattern>
+                        </defs>
+                        <rect width="288" height="136" fill="url(#gudang_grid)" />
+                        <rect x="206" y="18" width="60" height="60" rx="12" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="1.2" />
+                        <path d="M222 48 L236 34 L250 48 M236 34 V62" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                     </svg>
+                     <div className="relative z-10 flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2.5">
+                           <div className="w-8 h-8 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center text-white">
+                              {isLeader ? <Users size={16} /> : <Package size={16} />}
+                           </div>
+                           <span className="text-xs font-medium text-white/90">Kalindo Scan</span>
+                        </div>
+                        <button
+                           type="button"
+                           onClick={() => setIsSidebarOpen(false)}
+                           aria-label="Tutup menu"
+                           className="w-8 h-8 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
+                        >
+                           <X size={16} />
+                        </button>
+                     </div>
+                     <h2 className="text-lg font-semibold text-white relative z-10">{isLeader ? 'Menu Leader' : 'Menu Gudang'}</h2>
+                     <div className="mt-1 flex items-center justify-between gap-2 relative z-10">
+                        <p className="text-xs text-white/85 truncate">{employeeName}</p>
+                        {isGudang && (
+                           <span className="text-[11px] font-medium bg-white/15 border border-white/25 text-white px-2 py-0.5 rounded-md shrink-0 tabular-nums">
+                              {gudangStats?.todayTotal ?? 0} hari ini
+                           </span>
+                        )}
+                     </div>
+                  </div>
+               )}
 
-               <div className="p-4 space-y-2">
+               <div className="flex-1 overflow-y-auto p-3 space-y-1">
                   {isLeader && (
                      <>
                         <button
@@ -4087,85 +4488,105 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   {isGudang && (
                      <>
                         <button
+                           onClick={() => { setCurrentView('GUDANG_DASHBOARD'); setIsSidebarOpen(false); }}
+                           className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${gudangItemCls(isGudangDashboardActive)}`}
+                        >
+                           <LayoutDashboard size={18} className={isTema2 && isGudangDashboardActive ? 'text-[#F2B705]' : ''} />
+                           <span>Dashboard</span>
+                        </button>
+
+                        <button
                            onClick={() => {
                               if (isGudang) return;
                               setCurrentView('SCAN');
                               setIsSidebarOpen(false);
                            }}
-                           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${isScanActive
-                              ? 'bg-emerald-50 text-emerald-600 dark:bg-gudang-900/40 dark:text-emerald-400'
-                              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900'
-                              } ${isGudang ? 'opacity-40 cursor-not-allowed select-none' : ''}`}
+                           className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors ${gudangItemCls(isScanActive)} opacity-45 cursor-not-allowed select-none`}
                         >
-                           <ScanLine size={20} />
-                           <div className="flex flex-col items-start leading-tight">
-                              <span className="font-medium">Potong Stok</span>
-                              {isGudang && <span className="text-[10px] font-bold text-red-500 uppercase tracking-wide">Coming Soon</span>}
-                           </div>
+                           <ScanLine size={18} />
+                           <span className="flex-1 text-left">Potong Stok</span>
+                           <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/20 dark:text-amber-300 dark:border-amber-800">
+                              Coming Soon
+                           </span>
                         </button>
 
                         <button
                            onClick={() => { setCurrentView('PENDING'); setIsSidebarOpen(false); }}
-                           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${isPendingActive
-                              ? 'bg-emerald-50 text-emerald-600 dark:bg-gudang-900/40 dark:text-emerald-400'
-                              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900'
-                              }`}
+                           className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${gudangItemCls(isPendingActive)}`}
                         >
-                           <Clock size={20} />
-                           <span className="font-medium">Pending Scans (LT3)</span>
+                           <Clock size={18} className={isTema2 && isPendingActive ? 'text-[#F2B705]' : ''} />
+                           <span className="flex-1 text-left">Pending Scans (LT3)</span>
+                           {(gudangStats?.counts.PENDING.today ?? 0) > 0 && (
+                              <span className={`text-xs tabular-nums ${isTema2 && isPendingActive ? 'text-[#F2B705]' : 'opacity-70'}`}>
+                                 {gudangStats?.counts.PENDING.today}
+                              </span>
+                           )}
                         </button>
 
                         <button
                            onClick={() => { setCurrentView('READY'); setIsSidebarOpen(false); }}
-                           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${isReadyActive
-                              ? 'bg-emerald-50 text-emerald-600 dark:bg-gudang-900/40 dark:text-emerald-400'
-                              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900'
-                              }`}
+                           className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${gudangItemCls(isReadyActive)}`}
                         >
-                           <CheckCircle2 size={20} />
-                           <span className="font-medium">Resi Ready (LT3)</span>
-                        </button>
-
-                        <button
-                           onClick={() => { setCurrentView('REPORT'); setIsSidebarOpen(false); }}
-                           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${isReportActive
-                              ? 'bg-emerald-50 text-emerald-600 dark:bg-gudang-900/40 dark:text-emerald-400'
-                              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900'
-                              }`}
-                        >
-                           <FileText size={20} />
-                           <span className="font-medium">Gudang Report</span>
-                        </button>
-
-                        <button
-                           onClick={() => { setCurrentView('BUNDLING'); setIsSidebarOpen(false); }}
-                           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${currentView === 'BUNDLING' || currentView === 'BUNDLING_HISTORY'
-                              ? 'bg-emerald-50 text-emerald-600 dark:bg-gudang-900/40 dark:text-emerald-400'
-                              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900'
-                              }`}
-                        >
-                           <Layers size={20} />
-                           <span className="font-medium">Scan Bundling</span>
+                           <CheckCircle2 size={18} className={isTema2 && isReadyActive ? 'text-[#F2B705]' : ''} />
+                           <span className="flex-1 text-left">Resi Ready (LT3)</span>
+                           {(gudangStats?.counts.READY.today ?? 0) > 0 && (
+                              <span className={`text-xs tabular-nums ${isTema2 && isReadyActive ? 'text-[#F2B705]' : 'opacity-70'}`}>
+                                 {gudangStats?.counts.READY.today}
+                              </span>
+                           )}
                         </button>
 
                         <button
                            onClick={() => { setCurrentView('CANCEL'); setIsSidebarOpen(false); }}
-                           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${currentView === 'CANCEL' || currentView === 'CANCEL_HISTORY'
-                              ? 'bg-rose-50 text-rose-600 dark:bg-rose-900/40 dark:text-rose-400'
-                              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900'
-                              }`}
+                           className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${gudangItemCls(isCancelActive, 'cancel')}`}
                         >
-                           <XCircle size={20} />
-                           <span className="font-medium">Scan Cancel (LT3)</span>
+                           <XCircle size={18} />
+                           <span className="flex-1 text-left">Scan Cancel (LT3)</span>
+                           {(gudangStats?.counts.CANCEL.today ?? 0) > 0 && (
+                              <span className="text-xs tabular-nums opacity-75">
+                                 {gudangStats?.counts.CANCEL.today}
+                              </span>
+                           )}
+                        </button>
+
+                        <button
+                           onClick={() => { setCurrentView('REPORT'); setIsSidebarOpen(false); }}
+                           className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${gudangItemCls(isReportActive)}`}
+                        >
+                           <FileText size={18} className={isTema2 && isReportActive ? 'text-[#F2B705]' : ''} />
+                           <span className="flex-1 text-left">Gudang Report</span>
+                           {(gudangStats?.counts.REPORT.today ?? 0) > 0 && (
+                              <span className={`text-xs tabular-nums ${isTema2 && isReportActive ? 'text-[#F2B705]' : 'opacity-70'}`}>
+                                 {gudangStats?.counts.REPORT.today}
+                              </span>
+                           )}
+                        </button>
+
+                        <button
+                           onClick={() => { setCurrentView('BUNDLING'); setIsSidebarOpen(false); }}
+                           className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${gudangItemCls(isBundlingActive)}`}
+                        >
+                           <Layers size={18} className={isTema2 && isBundlingActive ? 'text-[#F2B705]' : ''} />
+                           <span className="flex-1 text-left">Scan Bundling</span>
+                           {(gudangStats?.counts.BUNDLING.today ?? 0) > 0 && (
+                              <span className={`text-xs tabular-nums ${isTema2 && isBundlingActive ? 'text-[#F2B705]' : 'opacity-70'}`}>
+                                 {gudangStats?.counts.BUNDLING.today}
+                              </span>
+                           )}
                         </button>
                      </>
                   )}
                </div>
 
-               <div className="absolute bottom-8 left-0 right-0 px-6">
-                  <div className="bg-gray-50 dark:bg-gray-900 rounded-xl p-4 border border-gray-100 dark:border-gray-800">
-                     <p className="text-xs text-gray-500">System Version</p>
-                     <p className="text-sm font-bold text-gray-800 dark:text-gray-200">{isLeader ? 'LEADER SCAN' : 'v2.4 GUDANG'}</p>
+               <div className={`p-4 border-t shrink-0 ${isTema2 ? 'pk-border' : 'border-gray-100 dark:border-gray-800'}`}>
+                  <div className={`rounded-xl p-3 border flex items-center justify-between ${isTema2 ? 'pk-surface pk-border' : 'bg-gray-50 dark:bg-gray-900 border-gray-200/80 dark:border-gray-800'}`}>
+                     <div>
+                        <p className={`text-xs ${isTema2 ? 'pk-muted' : 'text-gray-500 dark:text-gray-400'}`}>System Version</p>
+                        <p className={`text-sm font-semibold ${isTema2 ? 'pk-mono' : 'text-gray-800 dark:text-gray-200'}`}>{isLeader ? 'LEADER SCAN' : 'v2.4 GUDANG'}</p>
+                     </div>
+                     <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${isTema2 ? 'pk-mono border-[#0E1B2E]/20 bg-[#0E1B2E]/5 dark:border-[#F2B705]/30 dark:bg-[#F2B705]/10 dark:text-[#F2B705]' : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/25 dark:text-emerald-300 dark:border-emerald-800'}`}>
+                        {isTema2 ? 'Tema 2' : 'Tema 1'}
+                     </span>
                   </div>
                </div>
             </div>
@@ -5046,6 +5467,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
    };
 
    const currentTitle = useMemo(() => {
+      if (currentView === 'GUDANG_DASHBOARD') return 'Dashboard Gudang';
       if (currentView === 'SCAN') return role === UserRole.GUDANG ? 'Potong Stok' : role;
       if (currentView === 'SCAN_2') return 'Scan Leader';
       if (currentView === 'LEADER_PENDING') return 'Pending Scan Leader (LT3)';
@@ -5094,6 +5516,32 @@ export const Dashboard: React.FC<DashboardProps> = ({
    }
 
    const renderBottomBar = () => {
+      const getScanBtnClass = () => {
+         if (isTema2) {
+            if (isGudang && (currentView === 'CANCEL' || currentView === 'CANCEL_HISTORY')) {
+               return 'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white border border-rose-500';
+            }
+            if (isGudang && (currentView === 'READY' || currentView === 'READY_HISTORY')) {
+               return 'bg-[#0E1B2E] hover:bg-[#162742] text-emerald-400 border border-emerald-400/40';
+            }
+            if (isGudang && (currentView === 'REPORT' || currentView === 'REPORT_HISTORY')) {
+               return 'bg-[#0E1B2E] hover:bg-[#162742] text-sky-400 border border-sky-400/40';
+            }
+            if (isGudang && (currentView === 'BUNDLING' || currentView === 'BUNDLING_HISTORY')) {
+               return 'bg-[#0E1B2E] hover:bg-[#162742] text-white border border-white/25';
+            }
+            return 'bg-[#0E1B2E] hover:bg-[#162742] text-[#F2B705] border border-[#F2B705]/40';
+         }
+         if (isGudang) {
+            if (currentView === 'CANCEL' || currentView === 'CANCEL_HISTORY') return 'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white';
+            if (currentView === 'PENDING' || currentView === 'PENDING_HISTORY') return 'bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white';
+            if (currentView === 'READY' || currentView === 'READY_HISTORY') return 'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white';
+            if (currentView === 'REPORT' || currentView === 'REPORT_HISTORY') return 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white';
+            if (currentView === 'BUNDLING' || currentView === 'BUNDLING_HISTORY') return 'bg-slate-700 hover:bg-slate-800 active:bg-slate-900 text-white';
+         }
+         return `${theme.btn} text-white`;
+      };
+
       const scanBtn = (
          <button
             key="scan-btn"
@@ -5101,18 +5549,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                setRecentScans([]);
                setIsCameraOpen(true);
             }}
-            className={`${theme.btn} text-white h-14 w-16 rounded-xl shadow-lg flex items-center justify-center transition-transform active:scale-90 shrink-0 z-50 flex h-14`}
+            aria-label={`Scan ${currentTitle}`}
+            title={`Scan ${currentTitle}`}
+            className={`${getScanBtnClass()} ${isTema2 ? 'pk-focus' : ''} h-14 w-16 rounded-xl shadow-sm flex items-center justify-center transition-transform active:scale-95 shrink-0 z-50 cursor-pointer`}
          >
-            <ScanLine size={24} strokeWidth={2.5} />
+            <ScanLine size={24} strokeWidth={2.2} />
          </button>
       );
 
       const searchInput = (
-         <form key="search-form" onSubmit={handleManualSubmit} className={`flex-1 relative h-14 flex items-center bg-gray-50 dark:bg-gray-700 rounded-xl overflow-hidden shadow-sm ${!allowManualInput ? 'opacity-70 cursor-not-allowed bg-gray-200 dark:bg-gray-800' : ''}`}>
+         <form key="search-form" onSubmit={handleManualSubmit} className={`flex-1 relative h-14 flex items-center rounded-xl overflow-hidden ${isTema2 ? 'pk-surface pk-border border' : 'bg-gray-50 dark:bg-gray-700 shadow-sm'} ${!allowManualInput ? 'opacity-70 cursor-not-allowed bg-gray-200 dark:bg-gray-800' : ''}`}>
             {!allowManualInput ? (
                <Lock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-red-500 z-10" />
             ) : (
-               <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
+               <Search size={18} className={`absolute left-3 top-1/2 -translate-y-1/2 ${isTema2 ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`} />
             )}
             <input
                type="text"
@@ -5122,13 +5572,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
                disabled={!allowManualInput}
                readOnly={!allowManualInput}
                tabIndex={!allowManualInput ? -1 : 0}
-               className={`w-full h-full bg-transparent text-gray-800 dark:text-gray-100 pl-10 pr-4 text-base font-medium focus:outline-none transition-all font-mono placeholder:font-sans placeholder:text-gray-400 dark:placeholder:text-gray-500 ${!allowManualInput ? 'cursor-not-allowed select-none pointer-events-none text-gray-400' : ''}`}
+               className={`w-full h-full bg-transparent pl-10 pr-4 text-base font-medium focus:outline-none transition-colors font-mono placeholder:font-sans ${isTema2 ? 'text-[var(--text)] placeholder:text-[var(--muted)]' : 'text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500'} ${!allowManualInput ? 'cursor-not-allowed select-none pointer-events-none text-gray-400' : ''}`}
             />
             {allowManualInput && (
                <button
                   type="submit"
                   disabled={isManualSubmitting}
-                  className="absolute right-0 top-0 h-full px-4 text-blue-600 dark:text-blue-400 font-bold text-sm hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className={`absolute right-0 top-0 h-full px-4 font-semibold text-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${isTema2 ? 'text-[#0E1B2E] dark:text-[#F2B705] hover:bg-black/5 dark:hover:bg-white/5' : 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20'}`}
                >
                   {isManualSubmitting ? (
                      <Loader2 size={16} className="animate-spin text-blue-500" />
@@ -5312,7 +5762,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                  <WifiOff size={16} className="text-white" />
                               </div>
                            )}
-                           {isMainView && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && (
+                           {isMainView && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && currentView !== 'GUDANG_DASHBOARD' && (
                               <button
                                  onClick={handleHistoryClick}
                                  aria-label="Riwayat"
@@ -5561,7 +6011,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         </div>
                      )}
 
-                     {isMainView && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && (
+                     {isMainView && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && currentView !== 'GUDANG_DASHBOARD' && (
                         <button
                            onClick={handleHistoryClick}
                            className="p-2 hover:bg-white/20 rounded-full transition-colors backdrop-blur-sm mr-1"
@@ -5605,6 +6055,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <div className="px-6 mb-4 relative z-10">
                <div className="flex flex-col gap-1">
                   <h1 className="text-3xl font-bold text-white leading-tight">
+                     {currentView === 'GUDANG_DASHBOARD' && 'Dashboard Gudang'}
                      {currentView === 'SCAN' ? (role === UserRole.GUDANG ? 'Potong Stok' : role) : ''}
                      {currentView === 'SCAN_2' && 'Scan Leader'}
                      {currentView === 'LEADER_PENDING' && 'Pending Scan Leader (LT3)'}
@@ -6194,11 +6645,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                </div>
             </div>
          )}
-         {currentView !== 'LEADER_DASHBOARD' && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_SUMMARY' && (isFailedView ? renderFailedList() : renderItemList("No items found", isHistoryView ? getHistoryTitle() : (currentView === 'SPECIAL_SCAN' ? "Special Scan" : (role === UserRole.GUDANG ? (currentView === 'SCAN' ? "Potong Stok List" : currentView === 'PENDING' ? "Pending Scans" : currentView === 'READY' ? "Resi Ready" : currentView === 'CANCEL' ? "Scan Cancel List" : currentView === 'BUNDLING' ? "Scan Bundling" : currentView === 'REPORT' ? "Gudang Report" : "Scan List") : (role === UserRole.LEADER && currentView === 'LEADER_PENDING' ? "Pending Scan Leader List" : "Scan List")))))}
+         {currentView === 'GUDANG_DASHBOARD' && isGudang && renderGudangDashboard()}
+         {currentView !== 'GUDANG_DASHBOARD' && currentView !== 'LEADER_DASHBOARD' && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_SUMMARY' && (isFailedView ? renderFailedList() : renderItemList("No items found", isHistoryView ? getHistoryTitle() : (currentView === 'SPECIAL_SCAN' ? "Special Scan" : (role === UserRole.GUDANG ? (currentView === 'SCAN' ? "Potong Stok List" : currentView === 'PENDING' ? "Pending Scans" : currentView === 'READY' ? "Resi Ready" : currentView === 'CANCEL' ? "Scan Cancel List" : currentView === 'BUNDLING' ? "Scan Bundling" : currentView === 'REPORT' ? "Gudang Report" : "Scan List") : (role === UserRole.LEADER && currentView === 'LEADER_PENDING' ? "Pending Scan Leader List" : "Scan List")))))}
 
-         {isMainView && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && currentView !== 'LEADER_SUMMARY' && (
-            <div className="fixed bottom-0 left-0 right-0 p-5 z-50 bg-gradient-to-t from-white via-white/90 to-transparent dark:from-gray-950 dark:via-gray-950/90 pt-10 transition-all flex justify-center pointer-events-none">
-               <div className="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)] border border-gray-100 dark:border-gray-700 p-2 flex gap-2 items-center transition-colors relative pointer-events-auto">
+         {isMainView && currentView !== 'GUDANG_DASHBOARD' && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && currentView !== 'LEADER_SUMMARY' && (
+            <div className={`fixed bottom-0 left-0 right-0 p-5 z-50 pt-10 transition-colors flex justify-center pointer-events-none ${isTema2 ? 'bg-gradient-to-t from-[var(--page)] via-[var(--page)]/90 to-transparent' : 'bg-gradient-to-t from-white via-white/90 to-transparent dark:from-gray-950 dark:via-gray-950/90'}`}>
+               <div className={`w-full max-w-md rounded-2xl p-2 flex gap-2 items-center transition-colors relative pointer-events-auto border ${isTema2 ? 'pk-surface pk-border shadow-lg' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)]'}`}>
                   {renderBottomBar()}
                </div>
             </div>

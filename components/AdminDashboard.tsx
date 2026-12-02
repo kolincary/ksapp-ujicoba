@@ -1453,9 +1453,9 @@ const SearchInput = ({ value, onChange, placeholder, className }: { value: strin
 // --- SIDEBAR COMPONENT (External) ---
 // --- SIDEBAR SECTION COMPONENT ---
 const SidebarSection = ({ title, children }: { title: string, children: React.ReactNode }) => (
-   <div className="mb-6">
-      <h3 className="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3 opacity-80">{title}</h3>
-      <div className="space-y-1">{children}</div>
+   <div className="mb-5 last:mb-2">
+      <h3 className="px-3 text-xs font-medium text-gray-400 dark:text-gray-500 mb-1.5">{title}</h3>
+      <div className="space-y-0.5">{children}</div>
    </div>
 );
 
@@ -1482,6 +1482,8 @@ const SidebarItem = React.memo(({ view, icon: Icon, label, requiredPerm, activeV
       }
    }, [activeView, view]);
 
+   const isActive = activeView === view;
+
    return (
       <a
          ref={ref}
@@ -1493,9 +1495,15 @@ const SidebarItem = React.memo(({ view, icon: Icon, label, requiredPerm, activeV
                onSelect(view);
             }
          }}
-         className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${activeView === view ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/20' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'}`}
+         className={`w-full h-9 flex items-center gap-2.5 px-3 rounded-lg text-[13px] transition-colors outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${
+            isActive
+               ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 font-medium'
+               : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100/80 dark:hover:bg-gray-800/70 hover:text-gray-900 dark:hover:text-gray-200'
+         }`}
       >
-         <Icon size={20} /> <span className="font-medium text-sm">{label}</span>
+         <Icon size={16} strokeWidth={1.75} className={`shrink-0 ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500'}`} />
+         <span className="truncate flex-1">{label}</span>
+         {isActive && <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0" />}
       </a>
    );
 });
@@ -14016,12 +14024,17 @@ if (filterPackingShift !== 'ALL') {
          
 
          {/* SIDEBAR */}
-         <aside className={`fixed xl:sticky top-0 h-screen z-50 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col transform transition-transform duration-300 ease-in-out ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} xl:translate-x-0 ${isMobileMenuOpen ? '' : 'hidden xl:flex'}`}>
-            <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0">
-               <h2 className="text-xl font-bold flex items-center gap-2"><div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white"><Shield size={18} /></div> Admin Panel</h2>
-               <button onClick={() => setIsMobileMenuOpen(false)} className="xl:hidden text-gray-500"><X size={24} /></button>
+         <aside className={`fixed xl:sticky top-0 h-screen z-50 w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col transform transition-transform duration-300 ease-in-out ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} xl:translate-x-0 ${isMobileMenuOpen ? '' : 'hidden xl:flex'}`}>
+            <div className="h-16 px-4 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center shrink-0">
+               <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-7 h-7 bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800/60 rounded-lg flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+                     <Shield size={15} />
+                  </div>
+                  <span className="text-base font-semibold text-gray-900 dark:text-white truncate">Admin Panel</span>
+               </div>
+               <button onClick={() => setIsMobileMenuOpen(false)} className="xl:hidden p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"><X size={18} /></button>
             </div>
-            <nav className="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-2">
+            <nav className="flex-1 px-3 py-4 overflow-y-auto custom-scrollbar">
 
                {/* 1. MENU UTAMA */}
                {(hasPermission('view_dashboard') || hasPermission('view_search_data')) && (
@@ -14136,19 +14149,22 @@ if (filterPackingShift !== 'ALL') {
                   </SidebarSection>
                )}
             </nav>
-            <div className="p-4 border-t border-gray-100 dark:border-gray-700 shrink-0">
-               <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 overflow-hidden">
-                     <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-300 font-bold shrink-0">{currentAdmin?.username.charAt(0).toUpperCase()}</div>
-                     <div className="overflow-hidden"><p className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase mb-0.5 leading-none">Logged In</p><p className="text-xs text-gray-700 dark:text-gray-200 truncate font-semibold">{currentAdmin?.username}</p></div>
+            <div className="p-3 border-t border-gray-200 dark:border-gray-800 shrink-0">
+               <div className="bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-800 rounded-lg px-3 py-2.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                     <div className="w-7 h-7 rounded-md bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800/60 flex items-center justify-center text-blue-700 dark:text-blue-300 text-xs font-semibold shrink-0">{currentAdmin?.username.charAt(0).toUpperCase()}</div>
+                     <div className="min-w-0">
+                        <p className="text-[11px] text-gray-400 dark:text-gray-500 leading-none mb-0.5">Admin aktif</p>
+                        <p className="text-xs text-gray-800 dark:text-gray-200 truncate font-medium">{currentAdmin?.username}</p>
+                     </div>
                   </div>
                   <button 
                      type="button" 
                      onClick={() => { const el = document.getElementById('admin-logout-dialog'); if (el) el.classList.remove('hidden'); }}
                      title="Keluar dari Admin"
-                     className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-100/60 dark:hover:bg-red-900/40 rounded-lg transition-colors cursor-pointer shrink-0"
+                     className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-md transition-colors cursor-pointer shrink-0 outline-none focus:outline-none"
                   >
-                     <LogOut size={16} />
+                     <LogOut size={15} />
                   </button>
                </div>
             </div>
@@ -25769,75 +25785,62 @@ if (filterPackingShift !== 'ALL') {
 
                         {/* CANCEL DATA VIEW */}
                         {activeView === 'CANCEL_DATA' && (
-                           <div className="w-full h-full min-h-full flex flex-col bg-white dark:bg-gray-800 overflow-y-auto">
-                              <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shrink-0">
-                                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 w-full">
-                                    <div className="flex items-center gap-3">
-                                       <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-200/60 dark:border-amber-800/60 shadow-sm">
-                                          <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6" />
+                           <div className="w-full h-full min-h-full flex flex-col bg-gray-50/40 dark:bg-gray-900 overflow-y-auto">
+                              <div className="px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0">
+                                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 w-full">
+                                    <div>
+                                       <div className="flex items-center gap-2.5 flex-wrap">
+                                          <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white">
+                                             Manajemen Data Cancel
+                                          </h2>
+                                          <span className="bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 text-xs font-medium px-2.5 py-0.5 rounded-md border border-amber-200 dark:border-amber-800 tabular-nums">
+                                             {cancelledOrders.length} Order
+                                          </span>
                                        </div>
-                                       <div>
-                                          <div className="flex items-center gap-2">
-                                             <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
-                                                Manajemen Data Cancel
-                                             </h2>
-                                             <span className="bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-black px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-800">
-                                                {cancelledOrders.length} Order
-                                             </span>
-                                          </div>
-                                          <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm mt-0.5 max-w-2xl">
-                                             Tambahkan barcode orderan yang sudah di-cancel. Ketika barcode ini di-scan di <strong>Sortir</strong> atau <strong>Packing</strong>, sistem akan menampilkan peringatan full-screen untuk memisahkan orderan ke tempat khusus.
-                                          </p>
-                                       </div>
+                                       <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm mt-1 max-w-2xl">
+                                          Catat barcode orderan batal. Saat barcode ini di-scan di <span className="font-medium text-gray-700 dark:text-gray-300">Sortir</span> atau <span className="font-medium text-gray-700 dark:text-gray-300">Packing</span>, sistem menampilkan peringatan untuk memisahkan paket ke area khusus.
+                                       </p>
                                     </div>
-                                    <div className="flex items-end gap-2.5 flex-wrap">
+                                    <div className="flex items-end gap-2 flex-wrap">
                                        <div className="shrink-0 w-full sm:w-auto">
-                                          <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Filter Tanggal</label>
-                                          <div 
-                                             /* clean click delegation */
-                                             className="relative cursor-pointer select-none"
-                                          >
-                                             <input
-                                                type="date"
-                                                value={cancelDateFilter}
-                                                onChange={(e) => setCancelDateFilter(e.target.value)}
-                                                onMouseDown={(e) => e.preventDefault()}
-                                                className="w-full sm:w-auto h-10 px-3.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer select-none shadow-2xs"
-                                                style={{ colorScheme: isDarkMode ? 'dark' : 'light', userSelect: 'none', WebkitUserSelect: 'none' }}
-                                             />
-                                          </div>
+                                          <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Filter Tanggal</label>
+                                          <input
+                                             type="date"
+                                             value={cancelDateFilter}
+                                             onChange={(e) => setCancelDateFilter(e.target.value)}
+                                             onMouseDown={(e) => e.preventDefault()}
+                                             className="w-full sm:w-auto h-9 px-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs sm:text-sm font-medium text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer select-none tabular-nums"
+                                             style={{ colorScheme: isDarkMode ? 'dark' : 'light', userSelect: 'none', WebkitUserSelect: 'none' }}
+                                          />
                                        </div>
 
                                        {/* Ginee Sync ON/OFF Control & Manual Sync */}
                                        <div className="flex items-center gap-2 flex-wrap">
-                                          {/* Status Badge */}
-                                          <div className={`flex items-center gap-2 px-3.5 h-10 rounded-xl text-xs font-bold border shadow-2xs select-none ${isGineeSyncActive ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'}`}>
-                                             <div className={`w-2.5 h-2.5 rounded-full ${isGineeSyncActive ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
-                                             <span>Ginee Sync: {isGineeSyncActive ? 'AKTIF (ON)' : 'NONAKTIF (OFF)'}</span>
+                                          <div className={`flex items-center gap-2 px-3 h-9 rounded-lg text-xs font-medium border select-none ${isGineeSyncActive ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'}`}>
+                                             <span className={`w-2 h-2 rounded-full ${isGineeSyncActive ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                                             <span>Ginee Sync: {isGineeSyncActive ? 'Aktif' : 'Nonaktif'}</span>
                                           </div>
 
-                                          {/* Toggle Button */}
                                           {isDevModeNew && (
                                              <button
-                                             onClick={handleToggleGineeSync}
-                                             disabled={isTogglingGineeSync}
-                                             className={`h-10 px-3.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs border ${isGineeSyncActive ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-700' : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700'} disabled:opacity-50`}
-                                             title={isGineeSyncActive ? 'Klik untuk mematikan sinkronisasi otomatis Ginee' : 'Klik untuk mengaktifkan sinkronisasi otomatis Ginee'}
-                                          >
-                                             {isTogglingGineeSync ? (
-                                                <Loader2 size={14} className="animate-spin" />
-                                             ) : (
-                                                <Power size={14} />
-                                             )}
-                                             <span>{isGineeSyncActive ? 'Matikan Sinkron' : 'Aktifkan Sinkron'}</span>
-                                          </button>
+                                                onClick={handleToggleGineeSync}
+                                                disabled={isTogglingGineeSync}
+                                                className={`h-9 px-3 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${isGineeSyncActive ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-600' : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'} disabled:opacity-50`}
+                                                title={isGineeSyncActive ? 'Klik untuk mematikan sinkronisasi otomatis Ginee' : 'Klik untuk mengaktifkan sinkronisasi otomatis Ginee'}
+                                             >
+                                                {isTogglingGineeSync ? (
+                                                   <Loader2 size={14} className="animate-spin" />
+                                                ) : (
+                                                   <Power size={14} />
+                                                )}
+                                                <span>{isGineeSyncActive ? 'Matikan Sinkron' : 'Aktifkan Sinkron'}</span>
+                                             </button>
                                           )}
 
-                                          {/* Manual Sync Button */}
                                           <button
                                              onClick={handleManualSyncGineeCancel}
                                              disabled={isSyncingGineeCancel}
-                                             className="h-10 px-3.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs border border-gray-300 dark:border-gray-600 disabled:opacity-50"
+                                             className="h-9 px-3 bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer border border-gray-200 dark:border-gray-700 disabled:opacity-50"
                                              title="Tarik & sinkronkan data cancel dari Ginee secara manual sekarang"
                                           >
                                              <RefreshCw size={14} className={isSyncingGineeCancel ? 'animate-spin' : ''} />
@@ -25851,90 +25854,124 @@ if (filterPackingShift !== 'ALL') {
                               <div className="flex-1 overflow-auto p-0">
                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-0 min-h-full">
                                     {/* Left Panel: Input Forms */}
-                                    <div className="p-6 border-b md:border-b-0 md:border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-                                       <h4 className="font-bold text-gray-800 dark:text-gray-100 mb-4 flex items-center gap-2 text-base">
-                                          <Plus size={18} className="text-orange-500" /> Tambah Barcode Cancel
+                                    <div className="p-5 sm:p-6 border-b md:border-b-0 md:border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+                                       <h4 className="font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2 text-sm sm:text-base">
+                                          <span className="w-6 h-6 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 flex items-center justify-center">
+                                             <Plus size={14} />
+                                          </span>
+                                          Tambah Barcode Cancel
                                        </h4>
                                        <div className="space-y-4">
                                           {/* Single Input */}
-                                          <div>
-                                             <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">Barcode / AWB / Order ID (Satuan)</label>
-                                             <input 
-                                                type="text" 
-                                                placeholder="Contoh: 11003209748764" 
-                                                value={newCancelBarcode} 
-                                                onChange={(e) => setNewCancelBarcode(e.target.value.toUpperCase())} 
-                                                className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-sm shadow-2xs transition-all" 
-                                                onKeyDown={(e) => e.key === 'Enter' && addCancelledOrder()} 
-                                             />
-                                          </div>
-                                          <button 
-                                             onClick={addCancelledOrder} 
-                                             disabled={!newCancelBarcode.trim() || isSavingCancelData} 
-                                             className="w-full px-6 py-3 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm active:scale-98"
-                                          >
-                                             {isSavingCancelData ? <Loader2 size={18} className="animate-spin" /> : <Plus size={18} />}
-                                             Tambah Satuan
-                                          </button>
-
-                                          {/* Divider */}
-                                          <div className="relative py-2">
-                                             <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200 dark:border-gray-700"></div></div>
-                                             <div className="relative flex justify-center"><span className="bg-white dark:bg-gray-800 px-3 text-xs font-extrabold text-gray-400 uppercase tracking-wider">Atau Input Massal</span></div>
+                                          <div className="p-4 rounded-xl bg-amber-50/40 dark:bg-amber-950/15 border border-amber-200/70 dark:border-amber-800/40 space-y-3">
+                                             <div>
+                                                <label className="block text-xs font-medium text-amber-900 dark:text-amber-200 mb-1.5">Barcode / AWB / Order ID (Satuan)</label>
+                                                <div className="relative">
+                                                   <input 
+                                                      type="text" 
+                                                      placeholder="Contoh: 11003209748764" 
+                                                      value={newCancelBarcode} 
+                                                      onChange={(e) => setNewCancelBarcode(e.target.value.toUpperCase())} 
+                                                      className="w-full h-10 pl-3.5 pr-9 bg-white dark:bg-gray-800 border border-amber-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono text-sm text-gray-900 dark:text-gray-100 transition-colors" 
+                                                      onKeyDown={(e) => e.key === 'Enter' && addCancelledOrder()} 
+                                                   />
+                                                   {newCancelBarcode && (
+                                                      <button
+                                                         type="button"
+                                                         onClick={() => setNewCancelBarcode('')}
+                                                         aria-label="Hapus barcode satuan"
+                                                         title="Hapus input"
+                                                         className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                                      >
+                                                         <X size={14} />
+                                                      </button>
+                                                   )}
+                                                </div>
+                                             </div>
+                                             <button 
+                                                onClick={addCancelledOrder} 
+                                                disabled={!newCancelBarcode.trim() || isSavingCancelData} 
+                                                className="w-full h-10 px-4 bg-amber-600 hover:bg-amber-700 disabled:bg-amber-200/60 dark:disabled:bg-gray-800 disabled:text-amber-800/50 dark:disabled:text-gray-500 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                                             >
+                                                {isSavingCancelData ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                                                Tambah Satuan
+                                             </button>
                                           </div>
 
                                           {/* Bulk Input */}
-                                          <div>
-                                             <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">Paste Banyak Barcode (Pisah Enter/Koma)</label>
-                                             <textarea
-                                                placeholder="Paste banyak barcode di sini...&#10;11003209748764&#10;11003209748765&#10;11003209748766"
-                                                value={bulkCancelBarcodes}
-                                                onChange={(e) => setBulkCancelBarcodes(e.target.value.toUpperCase())}
-                                                className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-sm resize-none shadow-2xs transition-all"
-                                                rows={5}
-                                             />
-                                             <p className="text-[10px] text-gray-400 mt-1 font-medium">Mendukung pemisah: Enter, koma (,), atau titik-koma (;)</p>
+                                          <div className="p-4 rounded-xl bg-blue-50/40 dark:bg-blue-950/15 border border-blue-200/70 dark:border-blue-800/40 space-y-3">
+                                             <div>
+                                                <div className="flex items-center justify-between gap-2 mb-1.5">
+                                                   <label className="text-xs font-medium text-blue-900 dark:text-blue-200">Paste Banyak Barcode (Pisah Enter / Koma)</label>
+                                                   {bulkCancelBarcodes && (
+                                                      <button
+                                                         type="button"
+                                                         onClick={() => setBulkCancelBarcodes('')}
+                                                         title="Bersihkan input massal"
+                                                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium text-rose-600 dark:text-rose-400 bg-white dark:bg-gray-800 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                                      >
+                                                         <X size={12} /> Clear
+                                                      </button>
+                                                   )}
+                                                </div>
+                                                <div className="relative">
+                                                   <textarea
+                                                      placeholder="Paste banyak barcode di sini...&#10;11003209748764&#10;11003209748765&#10;11003209748766"
+                                                      value={bulkCancelBarcodes}
+                                                      onChange={(e) => setBulkCancelBarcodes(e.target.value.toUpperCase())}
+                                                      className="w-full px-3.5 py-2.5 pr-9 bg-white dark:bg-gray-800 border border-blue-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm text-gray-900 dark:text-gray-100 resize-none transition-colors"
+                                                      rows={5}
+                                                   />
+                                                   {bulkCancelBarcodes && (
+                                                      <button
+                                                         type="button"
+                                                         onClick={() => setBulkCancelBarcodes('')}
+                                                         aria-label="Hapus barcode massal"
+                                                         title="Hapus semua"
+                                                         className="absolute right-2.5 top-2.5 p-1 rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                                      >
+                                                         <X size={14} />
+                                                      </button>
+                                                   )}
+                                                </div>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Mendukung pemisah: Enter, koma (,), atau titik-koma (;)</p>
+                                             </div>
+                                             <button 
+                                                onClick={addBulkCancelledOrders} 
+                                                disabled={!bulkCancelBarcodes.trim() || isSavingCancelData} 
+                                                className="w-full h-10 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-200/60 dark:disabled:bg-gray-800 disabled:text-blue-800/50 dark:disabled:text-gray-500 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer tabular-nums"
+                                             >
+                                                {isSavingCancelData ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+                                                Tambah Massal ({bulkCancelBarcodes.split(/[\n,;]+/).filter(l => l.trim()).length} barcode)
+                                             </button>
                                           </div>
-                                          <button 
-                                             onClick={addBulkCancelledOrders} 
-                                             disabled={!bulkCancelBarcodes.trim() || isSavingCancelData} 
-                                             className="w-full px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm active:scale-98"
-                                          >
-                                             {isSavingCancelData ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
-                                             Tambah Massal ({bulkCancelBarcodes.split(/[\n,;]+/).filter(l => l.trim()).length} barcode)
-                                          </button>
 
-                                          {/* Divider */}
-                                          <div className="relative py-2">
-                                             <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200 dark:border-gray-700"></div></div>
-                                             <div className="relative flex justify-center"><span className="bg-white dark:bg-gray-800 px-3 text-xs font-extrabold text-gray-400 uppercase tracking-wider">Alasan Cancel</span></div>
-                                          </div>
-
-                                          <div>
-                                             <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">Alasan/Instruksi Cancel</label>
+                                          {/* Alasan Cancel */}
+                                          <div className="p-4 rounded-xl bg-rose-50/30 dark:bg-rose-950/10 border border-rose-200/60 dark:border-rose-900/40">
+                                             <label className="block text-xs font-medium text-rose-900 dark:text-rose-200 mb-1.5">Alasan / Instruksi Cancel</label>
                                              <select
                                                 value={cancelReason}
                                                 onChange={(e) => setCancelReason(e.target.value)}
-                                                className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 appearance-none cursor-pointer text-sm font-medium shadow-2xs"
+                                                className="w-full h-10 px-3.5 bg-white dark:bg-gray-800 border border-rose-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer text-sm text-gray-800 dark:text-gray-200"
                                              >
-                                                <option value="Pisahkan barang ke RAK KHUSUS CANCEL!">• Pisahkan barang ke RAK KHUSUS CANCEL! (Default)</option>
-                                                <option value="Customer batal order">• Customer batal order</option>
-                                                <option value="Barang rusak/tidak sesuai">• Barang rusak/tidak sesuai</option>
-                                                <option value="Alamat tidak valid">• Alamat tidak valid</option>
-                                                <option value="Stok habis">• Stok habis</option>
-                                                <option value="Double order/duplikat">• Double order/duplikat</option>
-                                                <option value="Retur dari ekspedisi">• Retur dari ekspedisi</option>
+                                                <option value="Pisahkan barang ke RAK KHUSUS CANCEL!">Pisahkan barang ke RAK KHUSUS CANCEL! (Default)</option>
+                                                <option value="Customer batal order">Customer batal order</option>
+                                                <option value="Barang rusak/tidak sesuai">Barang rusak/tidak sesuai</option>
+                                                <option value="Alamat tidak valid">Alamat tidak valid</option>
+                                                <option value="Stok habis">Stok habis</option>
+                                                <option value="Double order/duplikat">Double order/duplikat</option>
+                                                <option value="Retur dari ekspedisi">Retur dari ekspedisi</option>
                                              </select>
                                           </div>
                                        </div>
-                                       <p className="text-xs text-gray-400 italic mt-4">*Barcode akan otomatis diubah ke huruf besar.</p>
+                                       <p className="text-xs text-gray-400 mt-4">Barcode otomatis diubah ke huruf besar saat disimpan.</p>
                                     </div>
 
                                     {/* Right Panel: List & Actions */}
-                                    <div className="flex flex-col bg-gray-50/70 dark:bg-gray-900/30 h-full">
-                                       <div className="p-4 border-b border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md flex flex-wrap justify-between items-center gap-3 sticky top-0 z-10">
-                                          <h4 className="font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2 shrink-0">
-                                             <Ban size={16} className="text-red-500" /> Daftar Cancel ({cancelledOrders.length})
+                                    <div className="flex flex-col bg-gray-50/60 dark:bg-gray-950/40 h-full">
+                                       <div className="p-4 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-10">
+                                          <h4 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 shrink-0 text-sm sm:text-base tabular-nums">
+                                             <Ban size={16} className="text-rose-500" /> Daftar Cancel ({cancelledOrders.length})
                                           </h4>
                                           <div className="flex items-center gap-2 flex-1 justify-end flex-wrap">
                                              {/* Search Barcode with Clear X Button */}
@@ -25953,18 +25990,18 @@ if (filterPackingShift !== 'ALL') {
                                                           const newState = !isCurrentlyOn;
                                                           setShowSecretMenu(newState);
                                                           localStorage.setItem('isDevModeNew', String(newState));
-                                                          setSuccessToast(newState ? '⚡ Dev Mode Unlocked! (Pengaturan Sinkron Ginee Terbuka)' : '🔒 Dev Mode Dimatikan');
+                                                          setSuccessToast(newState ? 'Dev Mode aktif (Pengaturan Sinkron Ginee terbuka)' : 'Dev Mode dimatikan');
                                                           return;
                                                        }
                                                        setCancelSearch(val);
                                                     }} 
-                                                   className="w-full pl-9 pr-8 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all font-mono" 
+                                                   className="w-full h-9 pl-9 pr-8 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors font-mono" 
                                                 />
                                                 {cancelSearch && (
                                                    <button 
                                                       onClick={() => setCancelSearch('')} 
-                                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-                                                      title="Clear search"
+                                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                                      title="Hapus pencarian"
                                                    >
                                                       <X size={14} />
                                                    </button>
@@ -25973,7 +26010,7 @@ if (filterPackingShift !== 'ALL') {
 
                                              {/* Select All Checkbox */}
                                              {cancelledOrders.length > 0 && (
-                                                <label className="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors shrink-0 shadow-2xs">
+                                                <label className="flex items-center gap-1.5 h-9 px-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors shrink-0">
                                                    <input
                                                       type="checkbox"
                                                       checked={(() => {
@@ -25989,9 +26026,9 @@ if (filterPackingShift !== 'ALL') {
                                                             setSelectedCancelIds(prev => prev.filter(id => !filteredIds.has(id)));
                                                          }
                                                       }}
-                                                      className="w-4 h-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500 cursor-pointer"
+                                                      className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                                                    />
-                                                   <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Semua</span>
+                                                   <span className="text-xs font-medium text-gray-700 dark:text-gray-300">Semua</span>
                                                 </label>
                                              )}
 
@@ -25999,7 +26036,7 @@ if (filterPackingShift !== 'ALL') {
                                              {selectedCancelIds.length > 0 && (
                                                 <button
                                                    onClick={() => setIsDeleteCancelModalOpen(true)}
-                                                   className="flex items-center gap-1.5 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shrink-0 shadow-sm active:scale-95"
+                                                   className="flex items-center gap-1.5 h-9 px-3 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer tabular-nums"
                                                 >
                                                    <Trash2 size={14} /> Hapus ({selectedCancelIds.length})
                                                 </button>
@@ -26024,26 +26061,26 @@ if (filterPackingShift !== 'ALL') {
                                                          setSuccessToast('File downloaded!');
                                                       }
                                                    }}
-                                                   className="flex items-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shrink-0 shadow-sm active:scale-95"
+                                                   className="flex items-center gap-1.5 h-9 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer"
                                                 >
                                                    <Copy size={14} /> Salin
                                                 </button>
                                              )}
-                                             {isLoadingCancelData && <Loader2 size={16} className="animate-spin text-orange-500" />}
+                                             {isLoadingCancelData && <Loader2 size={16} className="animate-spin text-blue-600" />}
                                           </div>
                                        </div>
 
                                        <div className="flex-1 overflow-y-auto p-4">
                                           {cancelledOrders.length === 0 ? (
                                              <div className="p-12 text-center text-gray-400 flex flex-col items-center justify-center">
-                                                <CheckCircle size={40} className="mb-3 opacity-30 text-emerald-500" />
-                                                <p className="text-sm font-bold text-gray-600 dark:text-gray-300">Belum Ada Data Cancel</p>
-                                                <p className="text-xs text-gray-400 mt-1">Gunakan form di sebelah kiri untuk menaikkan barcode cancel.</p>
+                                                <CheckCircle size={36} className="mb-3 opacity-30 text-emerald-500" />
+                                                <p className="text-sm font-medium text-gray-600 dark:text-gray-300">Belum Ada Data Cancel</p>
+                                                <p className="text-xs text-gray-400 mt-1">Gunakan form di sebelah kiri untuk menambahkan barcode cancel.</p>
                                              </div>
                                           ) : (
-                                             <div className="grid grid-cols-1 gap-2.5">
+                                             <div className="grid grid-cols-1 gap-2">
                                                 {cancelledOrders.filter(o => !cancelSearch || o.barcode.includes(cancelSearch.toUpperCase())).map((order) => (
-                                                   <div key={order.id} className={`flex items-center gap-3 p-3.5 bg-white dark:bg-gray-800 rounded-xl border group hover:border-orange-300 dark:hover:border-orange-700 transition-all shadow-2xs ${selectedCancelIds.includes(order.id) ? 'border-orange-400 dark:border-orange-600 bg-orange-50/70 dark:bg-orange-950/30' : 'border-gray-200 dark:border-gray-700'}`}>
+                                                   <div key={order.id} className={`flex items-center gap-3 px-3.5 py-3 bg-white dark:bg-gray-900 rounded-xl border transition-colors ${selectedCancelIds.includes(order.id) ? 'border-blue-400 dark:border-blue-600 bg-blue-50/50 dark:bg-blue-950/20' : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700'}`}>
                                                       <input
                                                          type="checkbox"
                                                          checked={selectedCancelIds.includes(order.id)}
@@ -26054,39 +26091,34 @@ if (filterPackingShift !== 'ALL') {
                                                                setSelectedCancelIds(prev => prev.filter(id => id !== order.id));
                                                             }
                                                          }}
-                                                         className="w-4 h-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500 shrink-0 cursor-pointer"
+                                                         className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 shrink-0 cursor-pointer"
                                                       />
                                                       <div className="flex items-center gap-3 flex-1 min-w-0">
-                                                         <div className="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-900/40 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold shrink-0 shadow-2xs">
-                                                            <Ban size={18} />
+                                                         <div className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/50 flex items-center justify-center shrink-0">
+                                                            <Ban size={15} />
                                                          </div>
                                                          <div className="min-w-0 flex-1">
-                                                            <p className="text-sm font-mono font-bold text-gray-900 dark:text-gray-100 truncate select-all">{order.barcode}</p>
-                                                            <div className="flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400 flex-wrap mt-0.5">
-                                                               <span className="inline-flex items-center gap-1 font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded-md border border-rose-200/80 dark:border-rose-900/60">
+                                                            <p className="text-sm font-mono font-medium text-gray-900 dark:text-gray-100 truncate select-all">{order.barcode}</p>
+                                                            <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 flex-wrap mt-1 tabular-nums">
+                                                               <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded-md border border-rose-200/80 dark:border-rose-900/60">
                                                                   <Clock size={11} />
-                                                                  <span>Waktu Batal:</span>
-                                                                  <span className="font-bold">{new Date(order.cancelled_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })} {new Date(order.cancelled_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })} WIB</span>
+                                                                  <span>{new Date(order.cancelled_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })} {new Date(order.cancelled_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })} WIB</span>
                                                                </span>
-                                                               <span>•</span>
-                                                               <span className="font-semibold text-indigo-600 dark:text-indigo-400">by {order.cancelled_by}</span>
+                                                               <span className="text-gray-600 dark:text-gray-300">oleh {order.cancelled_by}</span>
                                                                {order.reason && (
-                                                                  <>
-                                                                     <span>•</span>
-                                                                     <span className="truncate max-w-[180px] bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 px-1.5 py-0.5 rounded-md font-medium text-[10px]">
-                                                                        {order.reason}
-                                                                     </span>
-                                                                  </>
+                                                                  <span className="truncate max-w-[200px] bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50 px-2 py-0.5 rounded-md">
+                                                                     {order.reason}
+                                                                  </span>
                                                                )}
                                                             </div>
                                                          </div>
                                                       </div>
                                                       <button 
                                                          onClick={() => deleteCancelledOrder(order.id)} 
-                                                         className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors shrink-0"
+                                                         className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors shrink-0 cursor-pointer"
                                                          title="Hapus Order Cancel"
                                                       >
-                                                         <Trash2 size={16} />
+                                                         <Trash2 size={15} />
                                                       </button>
                                                    </div>
                                                 ))}
