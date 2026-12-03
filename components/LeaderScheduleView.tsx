@@ -18,7 +18,8 @@ import {
   X,
   Upload,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Pencil
 } from 'lucide-react';
 
 export type ScheduleTabKey = 'picker' | 'pendingan' | 'off_harian' | 'off_borongan';
@@ -110,6 +111,7 @@ const formatMonthLabel = (monthKey: string): string => {
 export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentAdmin }) => {
   const now = new Date();
   const currentMonthKey = formatMonthKey(now.getFullYear(), now.getMonth());
+  const todayDayKey: DayKey = (['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'] as DayKey[])[now.getDay()];
 
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthKey);
   const [activeTab, setActiveTab] = useState<ScheduleTabKey>('picker');
@@ -157,6 +159,7 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
   const [bulkOffPasteText, setBulkOffPasteText] = useState<string>('');
   const [isCopyingPrevMonth, setIsCopyingPrevMonth] = useState<boolean>(false);
   const [showCopyPrevMenu, setShowCopyPrevMenu] = useState<boolean>(false);
+  const [editingRow, setEditingRow] = useState<{ shift: ShiftKey; rowId: string; value: string } | null>(null);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -491,6 +494,44 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
 
   const handleDeleteEmployee = (shift: ShiftKey, rowId: string) => {
     updateShiftRows(shift, rows => rows.filter(r => r.id !== rowId));
+    if (editingRow?.rowId === rowId) {
+      setEditingRow(null);
+    }
+  };
+
+  const startEditEmployee = (shift: ShiftKey, row: EmployeeScheduleRow) => {
+    setEditingRow({ shift, rowId: row.id, value: row.name });
+  };
+
+  const cancelEditEmployee = () => {
+    setEditingRow(null);
+  };
+
+  const commitEditEmployee = () => {
+    if (!editingRow) return;
+    const nextName = editingRow.value.trim();
+    if (!nextName) {
+      showToast('Nama karyawan tidak boleh kosong.');
+      return;
+    }
+
+    const existing = activeTabData[editingRow.shift];
+    const currentRow = existing.find(r => r.id === editingRow.rowId);
+    if (currentRow && currentRow.name === nextName) {
+      setEditingRow(null);
+      return;
+    }
+
+    if (existing.some(r => r.id !== editingRow.rowId && r.name.toLowerCase() === nextName.toLowerCase())) {
+      showToast(`${nextName} sudah ada di Shift ${editingRow.shift === 'akmal' ? 'Akmal' : 'Rian'}.`);
+      return;
+    }
+
+    updateShiftRows(editingRow.shift, rows =>
+      rows.map(r => (r.id === editingRow.rowId ? { ...r, name: nextName } : r))
+    );
+    setEditingRow(null);
+    showToast(`Nama karyawan diperbarui menjadi ${nextName}.`);
   };
 
   const handleCopyFromPreviousMonth = async (
@@ -664,35 +705,44 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
       : availableSuggestions;
     const visibleDropdownItems = filteredSuggestions.slice(0, 40);
 
+    const todayShiftMasuk = rows.filter(r => r.days[todayDayKey] === 'MASUK').length;
+    const todayShiftOff = rows.filter(r => r.days[todayDayKey] === 'OFF').length;
+    const todayDayLabel = DAYS.find(d => d.key === todayDayKey)?.label || 'Hari ini';
+
     return (
       <div
         key={shift}
-        className={`bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 border-l-4 ${
-          isAkmal ? 'border-l-blue-500' : 'border-l-amber-500'
-        } rounded-xl flex flex-col`}
+        className={`bg-white dark:bg-gray-900 border rounded-xl flex flex-col shadow-2xs ${
+          isAkmal ? 'border-blue-200/90 dark:border-blue-900/60' : 'border-amber-200/90 dark:border-amber-900/60'
+        }`}
       >
         {/* Shift Header + Quick Add */}
-        <div className={`px-4 py-3.5 rounded-t-xl border-b border-gray-200 dark:border-gray-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
-          isAkmal ? 'bg-blue-50/40 dark:bg-blue-950/15' : 'bg-amber-50/40 dark:bg-amber-950/15'
+        <div className={`px-4 py-3.5 rounded-t-xl flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
+          isAkmal ? 'bg-blue-600 text-white' : 'bg-amber-600 text-white'
         }`}>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span className={`w-2.5 h-2.5 rounded-full ${isAkmal ? 'bg-blue-600' : 'bg-amber-500'} shrink-0`} />
-            <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white">
-              {shiftTitle}
-            </h3>
-            <span className={`px-2 py-0.5 rounded-md text-xs font-medium border tabular-nums ${
-              isAkmal
-                ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200/80 dark:border-blue-800/60'
-                : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60'
-            }`}>
-              {rows.length} karyawan
-            </span>
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="w-9 h-9 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center text-sm font-semibold text-white shrink-0">
+              {isAkmal ? 'A' : 'R'}
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm sm:text-base font-semibold text-white">
+                  {shiftTitle}
+                </h3>
+                <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-white/15 border border-white/20 text-white tabular-nums">
+                  {rows.length} karyawan
+                </span>
+              </div>
+              <p className="text-xs text-white/85 mt-0.5 tabular-nums">
+                {todayDayLabel}: {todayShiftMasuk} Masuk · {todayShiftOff} Off
+              </p>
+            </div>
 
             {availableSuggestions.length > 0 && (
               <button
                 type="button"
                 onClick={() => setShowQuickPick(prev => ({ ...prev, [shift]: !prev[shift] }))}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/15 border border-white/25 text-white hover:bg-white/25 transition-colors cursor-pointer"
               >
                 <Users size={12} />
                 <span>Pilih dari Daftar</span>
@@ -822,10 +872,10 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
               <button
                 type="submit"
                 disabled={!newNames[shift].trim()}
-                className={`h-9 px-3.5 rounded-lg text-white text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer disabled:cursor-not-allowed ${
+                className={`h-9 px-3.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs disabled:cursor-not-allowed ${
                   isAkmal
-                    ? 'bg-blue-600 hover:bg-blue-700 disabled:bg-blue-200/70 dark:disabled:bg-gray-800 disabled:text-blue-700/50 dark:disabled:text-gray-500'
-                    : 'bg-amber-600 hover:bg-amber-700 disabled:bg-amber-200/70 dark:disabled:bg-gray-800 disabled:text-amber-800/50 dark:disabled:text-gray-500'
+                    ? 'bg-white text-blue-700 hover:bg-blue-50 disabled:bg-white/95 disabled:text-blue-700/80'
+                    : 'bg-white text-amber-800 hover:bg-amber-50 disabled:bg-white/95 disabled:text-amber-800/80'
                 }`}
               >
                 <Plus size={14} />
@@ -840,7 +890,7 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
                   setBulkTargetShift(shift);
                   setIsBulkModalOpen(true);
                 }}
-                className="h-9 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="h-9 px-3 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <Upload size={13} />
                 <span>Paste Massal</span>
@@ -911,17 +961,22 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm border-collapse">
                 <thead>
-                  <tr className="bg-gray-50/50 dark:bg-gray-800/30 border-b border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400">
-                    <th className="py-2.5 px-4 font-medium w-48 sticky left-0 bg-gray-50 dark:bg-gray-900 z-10">
+                  <tr className="bg-gray-50/80 dark:bg-gray-800/40 border-b border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400">
+                    <th className="py-2.5 px-3 font-medium w-10 text-center text-gray-400">#</th>
+                    <th className="py-2.5 px-3 font-medium w-44 sticky left-0 bg-gray-50 dark:bg-gray-900 z-10">
                       Karyawan
                     </th>
                     {DAYS.map(d => {
                       const masukCount = rows.filter(r => r.days[d.key] === 'MASUK').length;
                       const offCount = rows.filter(r => r.days[d.key] === 'OFF').length;
+                      const isToday = d.key === todayDayKey;
                       return (
-                        <th key={d.key} className="py-2.5 px-2 font-medium text-center min-w-[96px]">
+                        <th key={d.key} className={`py-2.5 px-2 font-medium text-center min-w-[96px] ${isToday ? 'bg-blue-50/50 dark:bg-blue-950/20' : ''}`}>
                           <div className="flex flex-col items-center gap-1">
-                            <span className="text-gray-800 dark:text-gray-200">{d.label}</span>
+                            <span className={`inline-flex items-center gap-1 ${isToday ? 'text-blue-700 dark:text-blue-300 font-semibold' : 'text-gray-800 dark:text-gray-200'}`}>
+                              {d.label}
+                              {isToday && <span className="w-1.5 h-1.5 rounded-full bg-blue-600" title="Hari ini" />}
+                            </span>
                             <div className="flex items-center gap-1 text-[11px] tabular-nums">
                               <span className="text-emerald-700 dark:text-emerald-400 font-medium">{masukCount} M</span>
                               <span className="text-gray-300 dark:text-gray-600">/</span>
@@ -936,29 +991,88 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {rows.map(row => {
+                  {rows.map((row, rowIdx) => {
                     const rowOffCount = DAYS.filter(d => row.days[d.key] === 'OFF').length;
                     const rowMasukCount = 7 - rowOffCount;
                     return (
-                      <tr key={row.id} className="hover:bg-gray-50/60 dark:hover:bg-gray-800/30 transition-colors">
-                        <td className="py-2.5 px-4 font-medium text-gray-900 dark:text-gray-100 sticky left-0 bg-white dark:bg-gray-900 z-10">
-                          <span className="truncate block max-w-[180px]" title={row.name}>{row.name}</span>
+                      <tr key={row.id} className="even:bg-gray-50/40 dark:even:bg-gray-800/15 hover:bg-blue-50/30 dark:hover:bg-gray-800/35 transition-colors">
+                        <td className={`py-2.5 px-3 text-center text-xs text-gray-400 font-mono tabular-nums border-l-2 ${isAkmal ? 'border-l-blue-500' : 'border-l-amber-500'}`}>
+                          {rowIdx + 1}
+                        </td>
+                        <td className="py-2.5 px-3 font-medium text-gray-900 dark:text-gray-100 sticky left-0 bg-white dark:bg-gray-900 z-10">
+                          {editingRow?.shift === shift && editingRow.rowId === row.id ? (
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="text"
+                                autoFocus
+                                value={editingRow.value}
+                                onChange={e => setEditingRow(prev => prev ? { ...prev, value: e.target.value } : null)}
+                                onKeyDown={e => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    commitEditEmployee();
+                                  } else if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    cancelEditEmployee();
+                                  }
+                                }}
+                                className="w-32 px-2 py-1 text-xs font-medium text-gray-900 dark:text-white bg-white dark:bg-gray-800 border border-blue-500 rounded-md outline-none focus:ring-2 focus:ring-blue-500/20"
+                                placeholder="Nama karyawan..."
+                              />
+                              <button
+                                type="button"
+                                onClick={commitEditEmployee}
+                                title="Simpan nama"
+                                className="p-1 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded transition-colors cursor-pointer"
+                              >
+                                <Check size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={cancelEditEmployee}
+                                title="Batal"
+                                className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors cursor-pointer"
+                              >
+                                <X size={14} />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="group flex items-center justify-between gap-1.5 max-w-[180px]">
+                              <span
+                                className="truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                                title={`${row.name} (klik untuk edit)`}
+                                onClick={() => startEditEmployee(shift, row)}
+                              >
+                                {row.name}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => startEditEmployee(shift, row)}
+                                title={`Edit nama ${row.name}`}
+                                className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded opacity-70 group-hover:opacity-100 transition-all cursor-pointer flex-shrink-0"
+                              >
+                                <Pencil size={12} />
+                              </button>
+                            </div>
+                          )}
                         </td>
                         {DAYS.map(d => {
                           const isOff = row.days[d.key] === 'OFF';
+                          const isToday = d.key === todayDayKey;
                           return (
-                            <td key={d.key} className="py-2 px-1.5 text-center">
+                            <td key={d.key} className={`py-2 px-1.5 text-center ${isToday ? 'bg-blue-50/30 dark:bg-blue-950/10' : ''}`}>
                               <button
                                 type="button"
                                 onClick={() => handleToggleDay(shift, row.id, d.key)}
                                 title={`Klik untuk ubah ${row.name} (${d.label})`}
-                                className={`w-full h-8 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                                className={`w-full h-8 rounded-lg text-xs font-medium border transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                                   isOff
-                                    ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-900/50'
-                                    : 'bg-emerald-50/80 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                                    ? 'bg-rose-500 hover:bg-rose-600 text-white border-rose-600 shadow-2xs'
+                                    : 'bg-emerald-50/90 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200/90 dark:border-emerald-800/60 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/40'
                                 }`}
                               >
-                                {isOff ? 'Off' : 'Masuk'}
+                                <span className={`w-1.5 h-1.5 rounded-full ${isOff ? 'bg-white' : 'bg-emerald-500'}`} />
+                                <span>{isOff ? 'Off' : 'Masuk'}</span>
                               </button>
                             </td>
                           );
@@ -987,26 +1101,84 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
 
             {/* Mobile Card View */}
             <div className="md:hidden divide-y divide-gray-100 dark:divide-gray-800">
-              {rows.map(row => {
+              {rows.map((row, rowIdx) => {
                 const rowOffCount = DAYS.filter(d => row.days[d.key] === 'OFF').length;
                 const rowMasukCount = 7 - rowOffCount;
                 return (
                   <div key={row.id} className="p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{row.name}</p>
-                        <p className="text-xs text-gray-400 tabular-nums">
-                          {rowMasukCount} Masuk · {rowOffCount} Off
-                        </p>
+                      <div className="min-w-0 flex-1">
+                        {editingRow?.shift === shift && editingRow.rowId === row.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              autoFocus
+                              value={editingRow.value}
+                              onChange={e => setEditingRow(prev => prev ? { ...prev, value: e.target.value } : null)}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  commitEditEmployee();
+                                } else if (e.key === 'Escape') {
+                                  e.preventDefault();
+                                  cancelEditEmployee();
+                                }
+                              }}
+                              className="flex-1 min-w-0 px-2.5 py-1 text-sm font-medium text-gray-900 dark:text-white bg-white dark:bg-gray-800 border border-blue-500 rounded-md outline-none focus:ring-2 focus:ring-blue-500/20"
+                              placeholder="Nama karyawan..."
+                            />
+                            <button
+                              type="button"
+                              onClick={commitEditEmployee}
+                              title="Simpan nama"
+                              className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
+                            >
+                              <Check size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelEditEmployee}
+                              title="Batal"
+                              className="p-1.5 text-gray-400 hover:text-gray-600 rounded-md transition-colors cursor-pointer"
+                            >
+                              <X size={15} />
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <p
+                              className="text-sm font-medium text-gray-900 dark:text-white truncate cursor-pointer"
+                              onClick={() => startEditEmployee(shift, row)}
+                            >
+                              <span className="text-gray-400 font-mono text-xs mr-1.5">{rowIdx + 1}.</span>
+                              {row.name}
+                            </p>
+                            <p className="text-xs text-gray-400 tabular-nums">
+                              {rowMasukCount} Masuk · {rowOffCount} Off
+                            </p>
+                          </>
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteEmployee(shift, row.id)}
-                        className="p-1.5 text-gray-400 hover:text-red-600 rounded-md transition-colors cursor-pointer"
-                        title={`Hapus ${row.name}`}
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        {!(editingRow?.shift === shift && editingRow.rowId === row.id) && (
+                          <button
+                            type="button"
+                            onClick={() => startEditEmployee(shift, row)}
+                            className="p-1.5 text-gray-400 hover:text-blue-600 rounded-md transition-colors cursor-pointer"
+                            title={`Edit nama ${row.name}`}
+                          >
+                            <Pencil size={14} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEmployee(shift, row.id)}
+                          className="p-1.5 text-gray-400 hover:text-red-600 rounded-md transition-colors cursor-pointer"
+                          title={`Hapus ${row.name}`}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
                     </div>
                     <div className="grid grid-cols-7 gap-1">
                       {DAYS.map(d => {
@@ -1018,8 +1190,8 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
                             onClick={() => handleToggleDay(shift, row.id, d.key)}
                             className={`py-1.5 px-1 rounded-lg border text-center transition-colors cursor-pointer ${
                               isOff
-                                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/70'
-                                : 'bg-emerald-50/80 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60'
+                                ? 'bg-rose-500 text-white border-rose-600'
+                                : 'bg-emerald-50/90 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200/90 dark:border-emerald-800/60'
                             }`}
                           >
                             <span className="block text-[10px] opacity-80">{d.shortLabel}</span>
@@ -1216,21 +1388,35 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
             })}
           </div>
 
-          <div className="flex items-center p-1 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 self-start md:self-auto shrink-0">
-            {(['ALL', 'akmal', 'rian'] as const).map(s => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setShiftFilter(s)}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                  shiftFilter === s
-                    ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-2xs'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
-                }`}
-              >
-                {s === 'ALL' ? 'Semua Shift' : s === 'akmal' ? 'Shift Akmal' : 'Shift Rian'}
-              </button>
-            ))}
+          <div className="flex items-center p-1 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 self-start md:self-auto shrink-0 gap-1">
+            {(['ALL', 'akmal', 'rian'] as const).map(s => {
+              const isSelected = shiftFilter === s;
+              const activeCls =
+                s === 'akmal'
+                  ? 'bg-blue-600 text-white'
+                  : s === 'rian'
+                  ? 'bg-amber-600 text-white'
+                  : 'bg-gray-900 text-white dark:bg-white dark:text-gray-900';
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setShiftFilter(s)}
+                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                    isSelected
+                      ? activeCls
+                      : 'text-gray-600 dark:text-gray-300 hover:bg-white/70 dark:hover:bg-gray-700/70'
+                  }`}
+                >
+                  {s !== 'ALL' && (
+                    <span className={`w-1.5 h-1.5 rounded-full ${
+                      isSelected ? 'bg-white' : (s === 'akmal' ? 'bg-blue-600' : 'bg-amber-500')
+                    }`} />
+                  )}
+                  <span>{s === 'ALL' ? 'Semua Shift' : s === 'akmal' ? 'Shift Akmal' : 'Shift Rian'}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -1243,29 +1429,46 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
 
       {/* Daily Masuk / Off Strip (Senin - Minggu) */}
       <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-3.5 sm:p-4">
-        <div className="flex items-center justify-between mb-2.5">
-          <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
-            Rekap Harian — {TABS.find(t => t.key === activeTab)?.label} ({shiftFilter === 'ALL' ? 'Semua Shift' : shiftFilter === 'akmal' ? 'Shift Akmal' : 'Shift Rian'})
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-medium text-gray-700 dark:text-gray-200">
+              Rekap Harian — {TABS.find(t => t.key === activeTab)?.label} ({shiftFilter === 'ALL' ? 'Semua Shift' : shiftFilter === 'akmal' ? 'Shift Akmal' : 'Shift Rian'})
+            </span>
+            <span className="text-xs text-gray-400 dark:text-gray-500">· Klik sel Masuk / Off untuk mengubah jadwal</span>
+          </div>
           <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">Total {visibleRows.length} karyawan</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 tabular-nums">
-          {dailySummary.map(day => (
-            <div
-              key={day.key}
-              className="px-3 py-2.5 rounded-lg bg-gray-50/80 dark:bg-gray-800/50 border border-gray-200/80 dark:border-gray-800 flex items-center justify-between lg:flex-col lg:items-start lg:gap-1.5"
-            >
-              <span className="text-xs font-medium text-gray-800 dark:text-gray-200">{day.label}</span>
-              <div className="flex items-center gap-1.5 text-[11px]">
-                <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 font-medium">
-                  {day.masuk} Masuk
-                </span>
-                <span className="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/50 font-medium">
-                  {day.off} Off
-                </span>
+          {dailySummary.map(day => {
+            const isToday = day.key === todayDayKey;
+            return (
+              <div
+                key={day.key}
+                className={`px-3 py-2.5 rounded-lg border flex items-center justify-between lg:flex-col lg:items-start lg:gap-1.5 ${
+                  isToday
+                    ? 'bg-blue-50/60 dark:bg-blue-950/25 border-blue-300 dark:border-blue-800'
+                    : 'bg-gray-50/80 dark:bg-gray-800/50 border-gray-200/80 dark:border-gray-800'
+                }`}
+              >
+                <div className="flex items-center gap-1.5">
+                  <span className={`text-xs font-medium ${isToday ? 'text-blue-800 dark:text-blue-200' : 'text-gray-800 dark:text-gray-200'}`}>
+                    {day.label}
+                  </span>
+                  {isToday && (
+                    <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-blue-600 text-white">Hari ini</span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5 text-[11px]">
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 font-medium">
+                    {day.masuk} Masuk
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-rose-500 text-white font-medium">
+                    {day.off} Off
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -1282,13 +1485,8 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
         </div>
       )}
 
-      {/* Footer / Ruang Bawah */}
-      <div className="mt-2 pt-4 pb-4 border-t border-gray-200/80 dark:border-gray-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-400 dark:text-gray-500">
-        <span>
-          {TABS.find(t => t.key === activeTab)?.label} · {formatMonthLabel(selectedMonth)}
-        </span>
-        <span>Data tersimpan otomatis ke Supabase VPS (leader_off_schedules)</span>
-      </div>
+      {/* Ruang kosong bawah */}
+      <div className="h-8 sm:h-10 shrink-0" />
 
       {/* Bulk Staff & Massal Off Modal (devmodenew) - rendered in portal so backdrop covers full viewport */}
       {isBulkModalOpen && createPortal(
