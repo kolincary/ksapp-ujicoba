@@ -155,6 +155,8 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
   const [bulkOffDays, setBulkOffDays] = useState<DayKey[]>([]);
   const [bulkOffSelectedIds, setBulkOffSelectedIds] = useState<string[]>([]);
   const [bulkOffPasteText, setBulkOffPasteText] = useState<string>('');
+  const [isCopyingPrevMonth, setIsCopyingPrevMonth] = useState<boolean>(false);
+  const [showCopyPrevMenu, setShowCopyPrevMenu] = useState<boolean>(false);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -491,38 +493,126 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
     updateShiftRows(shift, rows => rows.filter(r => r.id !== rowId));
   };
 
-  const handleCopyFromPreviousMonth = () => {
+  const handleCopyFromPreviousMonth = async (
+    mode: 'NAMES_ONLY' | 'WITH_SCHEDULE' = 'WITH_SCHEDULE',
+    targetShift?: ShiftKey
+  ) => {
     const prevKey = getPrevMonthKey(selectedMonth);
-    const prevMonth = store[prevKey];
-    if (!prevMonth) {
-      showToast(`Belum ada data di ${formatMonthLabel(prevKey)}.`);
-      return;
-    }
-    const prevTab = prevMonth[activeTab];
-    if (!prevTab || (prevTab.akmal.length === 0 && prevTab.rian.length === 0)) {
-      showToast(`Tab ini kosong pada ${formatMonthLabel(prevKey)}.`);
-      return;
-    }
+    setShowCopyPrevMenu(false);
+    setIsCopyingPrevMonth(true);
 
-    const cloneRows = (rows: EmployeeScheduleRow[]) =>
-      rows.map(r => ({
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        name: r.name,
-        days: { ...r.days },
-      }));
+    try {
+      let prevMonth = store[prevKey];
+      const hasPrevInMemory =
+        prevMonth &&
+        prevMonth[activeTab] &&
+        (prevMonth[activeTab].akmal.length > 0 || prevMonth[activeTab].rian.length > 0);
 
-    const nextMonth: MonthScheduleData = {
-      ...monthData,
-      [activeTab]: {
-        akmal: cloneRows(prevTab.akmal),
-        rian: cloneRows(prevTab.rian),
-      },
-    };
-    const nextStore = { ...store, [selectedMonth]: nextMonth };
-    setStore(nextStore);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextStore));
-    setHasUnsavedChanges(true);
-    showToast(`Data disalin dari ${formatMonthLabel(prevKey)}.`);
+      if (!hasPrevInMemory) {
+        const { data, error } = await supabase
+          .from(TABLE_NAME)
+          .select('*')
+          .eq('month_key', prevKey)
+          .eq('tab_key', activeTab)
+          .order('created_at', { ascending: true });
+
+        if (error) throw error;
+
+        const fetchedTab: ShiftScheduleData = { akmal: [], rian: [] };
+        (data || []).forEach((r: any) => {
+          const s = r.shift_key as ShiftKey;
+          if (!fetchedTab[s]) return;
+          fetchedTab[s].push({
+            id: r.id,
+            name: r.staff_name,
+            days: {
+              senin: r.senin === 'OFF' ? 'OFF' : 'MASUK',
+              selasa: r.selasa === 'OFF' ? 'OFF' : 'MASUK',
+              rabu: r.rabu === 'OFF' ? 'OFF' : 'MASUK',
+              kamis: r.kamis === 'OFF' ? 'OFF' : 'MASUK',
+              jumat: r.jumat === 'OFF' ? 'OFF' : 'MASUK',
+              sabtu: r.sabtu === 'OFF' ? 'OFF' : 'MASUK',
+              minggu: r.minggu === 'OFF' ? 'OFF' : 'MASUK',
+            },
+          });
+        });
+
+        prevMonth = {
+          ...(prevMonth || createEmptyMonthData()),
+          [activeTab]: fetchedTab,
+        };
+      }
+
+      const prevTab = prevMonth?.[activeTab];
+      const sourceAkmal = prevTab?.akmal || [];
+      const sourceRian = prevTab?.rian || [];
+
+      if (targetShift) {
+        const src = targetShift === 'akmal' ? sourceAkmal : sourceRian;
+        if (src.length === 0) {
+          showToast(`Shift ${targetShift === 'akmal' ? 'Akmal' : 'Rian'} kosong pada ${formatMonthLabel(prevKey)}.`);
+          return;
+        }
+      } else if (sourceAkmal.length === 0 && sourceRian.length === 0) {
+        showToast(`Belum ada data di ${formatMonthLabel(prevKey)} untuk tab ini.`);
+        return;
+      }
+
+      const cloneRows = (srcRows: EmployeeScheduleRow[], existingRows: EmployeeScheduleRow[]) => {
+        const existingMap = new Map(existingRows.map(r => [r.name.toLowerCase(), r]));
+        const merged = [...existingRows];
+        let addedCount = 0;
+
+        srcRows.forEach((r, idx) => {
+          const key = r.name.toLowerCase();
+          if (!existingMap.has(key)) {
+            merged.push({
+              id: `${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+              name: r.name,
+              days: mode === 'WITH_SCHEDULE' ? { ...r.days } : createDefaultDays(),
+            });
+            addedCount += 1;
+          }
+        });
+        return { merged, addedCount };
+      };
+
+      const akmalRes =
+        !targetShift || targetShift === 'akmal'
+          ? cloneRows(sourceAkmal, monthData[activeTab].akmal)
+          : { merged: monthData[activeTab].akmal, addedCount: 0 };
+
+      const rianRes =
+        !targetShift || targetShift === 'rian'
+          ? cloneRows(sourceRian, monthData[activeTab].rian)
+          : { merged: monthData[activeTab].rian, addedCount: 0 };
+
+      const nextMonth: MonthScheduleData = {
+        ...monthData,
+        [activeTab]: {
+          akmal: akmalRes.merged,
+          rian: rianRes.merged,
+        },
+      };
+      const nextStore = { ...store, [selectedMonth]: nextMonth };
+      await persistStore(nextStore, true);
+
+      const totalAdded = akmalRes.addedCount + rianRes.addedCount;
+      if (totalAdded === 0) {
+        showToast(`Semua nama dari ${formatMonthLabel(prevKey)} sudah ada.`);
+      } else {
+        showToast(
+          mode === 'WITH_SCHEDULE'
+            ? `${totalAdded} staff + jadwal Masuk/Off diambil dari ${formatMonthLabel(prevKey)}.`
+            : `${totalAdded} nama staff (semua Masuk) diambil dari ${formatMonthLabel(prevKey)}.`
+        );
+      }
+    } catch (err) {
+      console.error('Error copying from previous month:', err);
+      showToast(`Gagal mengambil data dari ${formatMonthLabel(prevKey)}.`);
+    } finally {
+      setIsCopyingPrevMonth(false);
+    }
   };
 
   const handleCopyMonthSummary = () => {
@@ -778,18 +868,42 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
         )}
 
         {rows.length === 0 ? (
-          <div className="p-8 text-center flex flex-col items-center justify-center gap-2 text-gray-400">
+          <div className="p-8 text-center flex flex-col items-center justify-center gap-3 text-gray-400">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
               isAkmal ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-500' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-500'
             }`}>
               <UserPlus size={20} />
             </div>
-            <p className="text-sm text-gray-700 dark:text-gray-300 font-medium">
-              Belum ada karyawan di {shiftTitle}
-            </p>
-            <p className="text-xs text-gray-400 max-w-md">
-              Ketik nama di kolom kanan atas, pilih dari daftar karyawan, atau salin jadwal dari bulan sebelumnya.
-            </p>
+            <div>
+              <p className="text-sm text-gray-700 dark:text-gray-300 font-medium">
+                Belum ada karyawan di {shiftTitle} ({formatMonthLabel(selectedMonth)})
+              </p>
+              <p className="text-xs text-gray-400 max-w-md mt-1">
+                Ketik nama di kolom kanan atas, pilih dari daftar, atau ambil cepat dari bulan sebelumnya:
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
+              <button
+                type="button"
+                disabled={isCopyingPrevMonth}
+                onClick={() => handleCopyFromPreviousMonth('NAMES_ONLY', shift)}
+                className="h-8 px-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Copy size={12} />
+                <span>Ambil Nama dari {formatMonthLabel(getPrevMonthKey(selectedMonth))}</span>
+              </button>
+              <button
+                type="button"
+                disabled={isCopyingPrevMonth}
+                onClick={() => handleCopyFromPreviousMonth('WITH_SCHEDULE', shift)}
+                className={`h-8 px-3 rounded-lg text-xs font-medium text-white transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+                  isAkmal ? 'bg-blue-600 hover:bg-blue-700' : 'bg-amber-600 hover:bg-amber-700'
+                }`}
+              >
+                <Calendar size={12} />
+                <span>Ambil Nama + Jadwal Off ({formatMonthLabel(getPrevMonthKey(selectedMonth))})</span>
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -925,7 +1039,7 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
   };
 
   return (
-    <div className="p-4 sm:p-6 bg-gray-50/50 dark:bg-gray-950 min-h-full flex flex-col gap-4 sm:gap-5">
+    <div className="p-4 sm:p-6 pb-16 sm:pb-24 bg-gray-50/50 dark:bg-gray-950 min-h-full flex flex-col gap-4 sm:gap-5">
       {/* Toast */}
       {toastMsg && (
         <div className="fixed bottom-6 right-6 z-[110] bg-gray-900 text-white px-4 py-2.5 rounded-lg shadow-lg border border-gray-800 flex items-center gap-2 text-xs sm:text-sm font-medium">
@@ -989,15 +1103,50 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleCopyFromPreviousMonth}
-              title="Salin data tab aktif dari bulan sebelumnya"
-              className="h-9 px-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-1.5 cursor-pointer"
-            >
-              <Copy size={13} />
-              <span className="hidden sm:inline">Salin Bulan Lalu</span>
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                disabled={isCopyingPrevMonth}
+                onClick={() => setShowCopyPrevMenu(prev => !prev)}
+                onBlur={() => setTimeout(() => setShowCopyPrevMenu(false), 180)}
+                title="Ambil data staff atau jadwal dari bulan sebelumnya"
+                className="h-9 px-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {isCopyingPrevMonth ? <Loader2 size={13} className="animate-spin" /> : <Copy size={13} />}
+                <span>Ambil Bulan Lalu</span>
+                <ChevronDown size={12} className="text-gray-400" />
+              </button>
+
+              {showCopyPrevMenu && (
+                <div className="absolute right-0 top-full mt-1.5 w-72 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl z-40 overflow-hidden py-1">
+                  <div className="px-3 py-1.5 bg-gray-50 dark:bg-gray-800/70 border-b border-gray-100 dark:border-gray-800 text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                    Ambil dari {formatMonthLabel(getPrevMonthKey(selectedMonth))}
+                  </div>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleCopyFromPreviousMonth('NAMES_ONLY');
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
+                  >
+                    <p className="text-xs font-medium text-gray-900 dark:text-white">Ambil Nama Saja (Semua Masuk)</p>
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Salin daftar nama saja, semua hari direset ke Masuk</p>
+                  </button>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleCopyFromPreviousMonth('WITH_SCHEDULE');
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer border-t border-gray-100 dark:border-gray-800"
+                  >
+                    <p className="text-xs font-medium text-gray-900 dark:text-white">Ambil Nama + Jadwal Masuk/Off</p>
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Salin nama beserta pola hari Masuk & Off bulan lalu</p>
+                  </button>
+                </div>
+              )}
+            </div>
 
             <button
               type="button"
@@ -1132,6 +1281,14 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
           {(shiftFilter === 'ALL' || shiftFilter === 'rian') && renderShiftSection('rian')}
         </div>
       )}
+
+      {/* Footer / Ruang Bawah */}
+      <div className="mt-2 pt-4 pb-4 border-t border-gray-200/80 dark:border-gray-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-400 dark:text-gray-500">
+        <span>
+          {TABS.find(t => t.key === activeTab)?.label} · {formatMonthLabel(selectedMonth)}
+        </span>
+        <span>Data tersimpan otomatis ke Supabase VPS (leader_off_schedules)</span>
+      </div>
 
       {/* Bulk Staff & Massal Off Modal (devmodenew) - rendered in portal so backdrop covers full viewport */}
       {isBulkModalOpen && createPortal(
