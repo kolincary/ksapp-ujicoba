@@ -12,6 +12,7 @@ import { logDeletionAction } from '../services/deletionLogService';
 import { ProfileConfigView } from './ProfileConfigView';
 import { FirestoreManagerView } from './FirestoreManagerView';
 import { AdminBatchImportsView } from './AdminBatchImportsView';
+import { LeaderScheduleView } from './LeaderScheduleView';
 import { SupabaseManagerView } from './SupabaseManagerView';
 import { RunningTextManagerView } from './RunningTextManagerView';
 import { DataComparisonView } from './DataComparisonView';
@@ -164,6 +165,7 @@ const SIDEBAR_MENUS_LIST = [
   { id: 'CHECKER_DATA', label: 'Data Checker' },
   { id: 'LEADER_2_DATA', label: 'Rekap Leader' },
   { id: 'LEADER_PENDING_ADMIN', label: 'Pending Scan Leader (LT3)' },
+  { id: 'LEADER_SCHEDULE', label: 'Jadwal Off Picker' },
   { id: 'OJOL_DATA', label: 'Data Ojol' },
   { id: 'SCAN_ALL', label: 'Pindah Data' },
   { id: 'BATCH_DATA', label: 'Batch Management Old' },
@@ -243,6 +245,7 @@ const ADMIN_PERMISSIONS_LIST: AdminPermissionItem[] = [
    // 3. Data Leader
    { id: 'view_leader_2', label: 'Rekap Leader', category: 'Data Leader' },
    { id: 'view_leader_pending', label: 'Pending Leader (LT3)', category: 'Data Leader' },
+   { id: 'view_leader_schedule', label: 'Jadwal Off Picker', category: 'Data Leader' },
 
    // 4. Tools Admin
    { id: 'view_check_invoice', label: 'Cek Invoice', category: 'Tools Admin' },
@@ -319,6 +322,7 @@ const VIEW_PERMISSIONS: Partial<Record<AdminView, string | string[]>> = {
    'CHECKER_DATA': 'view_checker',
    'LEADER_2_DATA': 'view_leader_2',
    'LEADER_PENDING_ADMIN': ['view_leader_pending', 'view_leader_2'],
+   'LEADER_SCHEDULE': ['view_leader_schedule', 'view_leader_2'],
    'OJOL_DATA': 'view_ojol',
    'LOGISTIK_DATA': 'view_logistik',
    'SCAN_ALL': 'view_scan_all',
@@ -1727,6 +1731,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (activeView === 'TRACK_RESI') return 'Tracking Resi';
       if (activeView === 'LEADER_2_DATA') return 'Rekap Leader';
       if (activeView === 'LEADER_PENDING_ADMIN') return 'Pending Scan Leader (LT3)';
+      if (activeView === 'LEADER_SCHEDULE') return 'Jadwal Off Picker';
       if (activeView === 'PACKING_DATA') return 'Data Packing Copy';
       if (activeView === 'PACKING_2_DATA') return 'Data Packing';
       if (activeView === 'SORTIR_DATA') return 'Data Sortir';
@@ -14065,10 +14070,11 @@ if (filterPackingShift !== 'ALL') {
 
                
                 {/* DATA LEADER */}
-                {(hasPermission('view_leader_2') || hasPermission('view_leader_pending')) && (
+                {(hasPermission('view_leader_2') || hasPermission('view_leader_pending') || hasPermission('view_leader_schedule')) && (
                    <SidebarSection title="Data Leader">
                       <SidebarItem hiddenMenus={hiddenMenus} view="LEADER_2_DATA" icon={Users} label="Rekap Leader" requiredPerm="view_leader_2" activeView={activeView} hasPermission={hasPermission} onSelect={handleSidebarSelect} />
                       <SidebarItem hiddenMenus={hiddenMenus} view="LEADER_PENDING_ADMIN" icon={Clock} label="Pending Leader (LT3)" requiredPerm="view_leader_pending" activeView={activeView} hasPermission={hasPermission} onSelect={handleSidebarSelect} />
+                      <SidebarItem hiddenMenus={hiddenMenus} view="LEADER_SCHEDULE" icon={CalendarIcon} label="Jadwal Off Picker" requiredPerm="view_leader_schedule" activeView={activeView} hasPermission={hasPermission} onSelect={handleSidebarSelect} />
                    </SidebarSection>
                 )}
 
@@ -27006,6 +27012,13 @@ if (filterPackingShift !== 'ALL') {
                         {activeView === 'ADMIN_BATCH_IMPORTS' && (
                            <div className="w-full h-full bg-white dark:bg-gray-800 overflow-y-auto">
                               <AdminBatchImportsView currentAdmin={currentAdmin} />
+                           </div>
+                        )}
+
+                        {/* LEADER SCHEDULE (JADWAL OFF PICKER) VIEW */}
+                        {activeView === 'LEADER_SCHEDULE' && (
+                           <div className="w-full h-full bg-gray-50/40 dark:bg-gray-950 overflow-y-auto">
+                              <LeaderScheduleView currentAdmin={currentAdmin} />
                            </div>
                         )}
 
