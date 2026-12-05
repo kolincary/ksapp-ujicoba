@@ -47,27 +47,36 @@ const playPreview = (url: string) => {
    audio.play().catch(e => console.log(e));
 };
 
-const PositionOption = ({ pos, label, icon: Icon, currentPos, onClick, isWarm }: {
+const PositionOption = ({ pos, label, icon: Icon, currentPos, onClick, theme }: {
    pos: 'left' | 'center' | 'right',
    label: string,
    icon: any,
    currentPos: 'left' | 'center' | 'right',
    onClick: (pos: 'left' | 'center' | 'right') => void,
-   isWarm?: boolean
+   theme: LoginThemeVariant
 }) => {
    const isActive = currentPos === pos;
+   const isWarm = theme === 'tema_3';
+   const isNavy = theme === 'tema_2';
    const activeCls = isWarm
       ? 'bg-[#FFF5E8] border-[#F5A623] text-[#B45309] dark:bg-amber-950/40 dark:border-amber-400 dark:text-amber-300 shadow-2xs ring-1 ring-[#FDBA4B]/30'
-      : 'bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-950/50 dark:border-blue-400 dark:text-blue-300 shadow-2xs ring-1 ring-blue-500/20';
-   const activeIconCls = isWarm ? 'bg-[#F5A623] text-white' : 'bg-blue-600 text-white';
+      : isNavy
+         ? 'bg-[#0E1B2E]/[0.04] border-[#0E1B2E] text-[#0E1B2E] dark:bg-[#F2B705]/10 dark:border-[#F2B705] dark:text-[#F2B705] shadow-2xs ring-1 ring-[#0E1B2E]/15 dark:ring-[#F2B705]/30'
+         : 'bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-950/50 dark:border-blue-400 dark:text-blue-300 shadow-2xs ring-1 ring-blue-500/20';
+   const activeIconCls = isWarm
+      ? 'bg-[#F5A623] text-white'
+      : isNavy
+         ? 'bg-[#0E1B2E] text-[#F2B705] dark:bg-[#F2B705] dark:text-[#0E1B2E]'
+         : 'bg-blue-600 text-white';
+   const inactiveCls = isNavy
+      ? 'bg-[#F3F4F2]/80 dark:bg-[#22262C] border-[#D5D9DC] dark:border-[#323840] text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-[#272C33]'
+      : 'bg-slate-50/70 dark:bg-gray-800/80 border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800';
    return (
       <button
          type="button"
          onClick={() => onClick(pos)}
          className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-            isActive
-               ? activeCls
-               : 'bg-slate-50/70 dark:bg-gray-800/80 border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800'
+            isActive ? activeCls : inactiveCls
          }`}
       >
          <span className={`w-6 h-6 rounded-lg flex items-center justify-center ${isActive ? activeIconCls : 'bg-slate-200/70 dark:bg-gray-700 text-slate-500 dark:text-gray-400'}`}>
@@ -78,30 +87,40 @@ const PositionOption = ({ pos, label, icon: Icon, currentPos, onClick, isWarm }:
    );
 };
 
-const SpeedOption = ({ speed, label, icon: Icon, colorClass, currentSpeed, onClick, isWarm }: {
+const SpeedOption = ({ speed, label, icon: Icon, currentSpeed, onClick, theme }: {
    speed: 'SLOW' | 'NORMAL' | 'FAST' | 'TURBO',
    label: string,
    icon: any,
    colorClass?: string,
    currentSpeed: 'SLOW' | 'NORMAL' | 'FAST' | 'TURBO',
    onClick: (speed: 'SLOW' | 'NORMAL' | 'FAST' | 'TURBO') => void,
-   isWarm?: boolean
+   theme: LoginThemeVariant
 }) => {
    const isActive = currentSpeed === speed;
+   const isWarm = theme === 'tema_3';
+   const isNavy = theme === 'tema_2';
    const activeCls = isWarm
       ? 'bg-[#FFF5E8] border-[#F5A623] text-[#B45309] dark:bg-amber-950/40 dark:border-amber-400 dark:text-amber-300 shadow-2xs ring-1 ring-[#FDBA4B]/30'
-      : 'bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-950/50 dark:border-blue-400 dark:text-blue-300 shadow-2xs ring-1 ring-blue-500/20';
+      : isNavy
+         ? 'bg-[#0E1B2E]/[0.04] border-[#0E1B2E] text-[#0E1B2E] dark:bg-[#F2B705]/10 dark:border-[#F2B705] dark:text-[#F2B705] shadow-2xs ring-1 ring-[#0E1B2E]/15 dark:ring-[#F2B705]/30'
+         : 'bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-950/50 dark:border-blue-400 dark:text-blue-300 shadow-2xs ring-1 ring-blue-500/20';
+   const activeIconCls = isWarm
+      ? 'bg-[#F5A623] text-white'
+      : isNavy
+         ? 'bg-[#0E1B2E] text-[#F2B705] dark:bg-[#F2B705] dark:text-[#0E1B2E]'
+         : 'bg-blue-600 text-white';
+   const inactiveCls = isNavy
+      ? 'bg-[#F3F4F2]/80 dark:bg-[#22262C] border-[#D5D9DC] dark:border-[#323840] text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-[#272C33]'
+      : 'bg-slate-50/70 dark:bg-gray-800/80 border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800';
    return (
       <button
          type="button"
          onClick={() => onClick(speed)}
          className={`flex flex-col items-center justify-center gap-2 py-3 px-2.5 rounded-xl border transition-all cursor-pointer ${
-            isActive
-               ? activeCls
-               : 'bg-slate-50/70 dark:bg-gray-800/80 border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800'
+            isActive ? activeCls : inactiveCls
          }`}
       >
-         <span className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${isActive ? (isWarm ? 'bg-[#F5A623] text-white' : (colorClass || 'bg-blue-600 text-white')) : 'bg-slate-200/70 dark:bg-gray-700 text-slate-500 dark:text-gray-400'}`}>
+         <span className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${isActive ? activeIconCls : 'bg-slate-200/70 dark:bg-gray-700 text-slate-500 dark:text-gray-400'}`}>
             <Icon size={16} strokeWidth={1.75} />
          </span>
          <span className="text-xs font-semibold text-center leading-tight">{label}</span>
@@ -109,27 +128,42 @@ const SpeedOption = ({ speed, label, icon: Icon, colorClass, currentSpeed, onCli
    );
 };
 
-const SoundOption = ({ label, selected, onClick, url, onPlay }: {
+const SoundOption = ({ label, selected, onClick, url, onPlay, theme }: {
    label: string,
    selected: boolean,
    onClick: () => void,
    url: string,
    onPlay: (url: string) => void,
+   theme?: LoginThemeVariant,
    key?: any
-}) => (
-   <button
-      onClick={() => { onClick(); onPlay(url); }}
-      className={`flex items-center justify-between p-3 rounded-xl border transition-all active:scale-[0.98] ${selected
-         ? 'bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-900/30 dark:border-blue-400 dark:text-blue-300'
-         : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
-         }`}
-   >
-      <span className="text-sm font-bold">{label}</span>
-      <div className={`p-1.5 rounded-full ${selected ? 'bg-blue-200 dark:bg-blue-800' : 'bg-gray-100 dark:bg-gray-700'}`}>
-         <Play size={12} fill="currentColor" />
-      </div>
-   </button>
-);
+}) => {
+   const isWarm = theme === 'tema_3';
+   const isNavy = theme === 'tema_2';
+   const activeCls = isWarm
+      ? 'bg-[#FFF5E8] border-[#F5A623] text-[#B45309] dark:bg-amber-950/40 dark:border-amber-400 dark:text-amber-300'
+      : isNavy
+         ? 'bg-[#0E1B2E]/[0.05] border-[#0E1B2E] text-[#0E1B2E] dark:bg-[#F2B705]/10 dark:border-[#F2B705] dark:text-[#F2B705]'
+         : 'bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-900/30 dark:border-blue-400 dark:text-blue-300';
+   const playCls = isWarm
+      ? 'bg-[#FFE7C2] text-[#B45309] dark:bg-amber-900/50 dark:text-amber-300'
+      : isNavy
+         ? 'bg-[#0E1B2E] text-[#F2B705] dark:bg-[#F2B705] dark:text-[#0E1B2E]'
+         : 'bg-blue-200 dark:bg-blue-800';
+   return (
+      <button
+         onClick={() => { onClick(); onPlay(url); }}
+         className={`flex items-center justify-between p-3 rounded-xl border transition-all active:scale-[0.98] ${selected
+            ? activeCls
+            : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+            }`}
+      >
+         <span className="text-sm font-bold">{label}</span>
+         <div className={`p-1.5 rounded-full ${selected ? playCls : 'bg-gray-100 dark:bg-gray-700'}`}>
+            <Play size={12} fill="currentColor" />
+         </div>
+      </button>
+   );
+};
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
    isOpen, onClose, isDarkMode, toggleTheme, isSoundEnabled, toggleSound,
@@ -158,7 +192,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
    // Login Theme State (Tema 1 vs Tema 2 vs Tema 3)
    const [loginTheme, setLoginTheme] = useState<LoginThemeVariant>(() => getActiveLoginTheme());
    const isWarm = loginTheme === 'tema_3';
-   const activeToggleBg = isWarm ? 'bg-[#F5A623]' : 'bg-blue-600';
+   const isNavy = loginTheme === 'tema_2';
+   const activeToggleBg = isWarm
+      ? 'bg-[#F5A623]'
+      : isNavy
+         ? 'bg-[#0E1B2E] dark:bg-[#F2B705]'
+         : 'bg-blue-600';
+   const activeToggleKnob = isNavy ? 'bg-white dark:bg-[#0E1B2E]' : 'bg-white';
+   const cardSurfaceCls = isNavy
+      ? 'bg-white dark:bg-[#181B1F] border-[#D5D9DC]/90 dark:border-[#2B3036]'
+      : isWarm
+         ? 'bg-white dark:bg-gray-900 border-slate-200/80 dark:border-gray-800'
+         : 'bg-white dark:bg-gray-900 border-blue-100/90 dark:border-gray-800';
+   const navyBadgeCls = 'bg-[#0E1B2E] text-[#F2B705] border-[#0E1B2E] dark:bg-[#F2B705]/15 dark:text-[#F2B705] dark:border-[#F2B705]/30';
+   const navySubBadgeCls = 'bg-[#0E1B2E]/[0.06] text-[#0E1B2E] border-[#0E1B2E]/15 dark:bg-[#F2B705]/15 dark:text-[#F2B705] dark:border-[#F2B705]/30';
    const [isSavingTheme, setIsSavingTheme] = useState(false);
 
    // Secret Dev Mode Toggle Counters
@@ -743,17 +790,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         - Full screen on Mobile
         - WIDER on Desktop
       */}
-         <div className={`bg-white dark:bg-gray-900 w-full h-full md:h-auto md:max-h-[88vh] ${view === 'CHANGE_PIN' ? 'md:max-w-4xl' : 'md:max-w-2xl'} rounded-none md:rounded-2xl shadow-2xl relative z-10 overflow-hidden md:border border-gray-200 dark:border-gray-800 animate-[slideUp_0.3s_ease-out] flex flex-col transition-all duration-300 my-auto`}>
+         <div className={`${isNavy ? 'bg-white dark:bg-[#181B1F] md:border-[#D5D9DC] dark:border-[#2B3036]' : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800'} w-full h-full md:h-auto md:max-h-[88vh] ${view === 'CHANGE_PIN' ? 'md:max-w-4xl' : 'md:max-w-2xl'} rounded-none md:rounded-2xl shadow-2xl relative z-10 overflow-hidden md:border animate-[slideUp_0.3s_ease-out] flex flex-col transition-all duration-300 my-auto`}>
 
             {view === 'MAIN' && (
                <div className="flex flex-col h-full md:max-h-[88vh] min-h-0">
                   {/* Header */}
-                  <div className="flex justify-between items-center px-5 py-3.5 sm:px-6 sm:py-4 bg-white dark:bg-gray-900 border-b border-slate-200/80 dark:border-gray-800 shrink-0">
+                  <div className={`flex justify-between items-center px-5 py-3.5 sm:px-6 sm:py-4 shrink-0 border-b ${
+                     isNavy
+                        ? 'bg-white dark:bg-[#181B1F] border-[#D5D9DC]/80 dark:border-[#2B3036]'
+                        : isWarm
+                           ? 'bg-white dark:bg-gray-900 border-slate-200/80 dark:border-gray-800'
+                           : 'bg-white dark:bg-gray-900 border-blue-100/90 dark:border-gray-800'
+                  }`}>
                      <div className="flex items-center gap-2.5">
                         <span className={`w-8 h-8 rounded-xl border flex items-center justify-center ${
                            isWarm
                               ? 'bg-[#FFE7C2] text-[#F5A623] border-[#FDBA4B]/40 dark:bg-amber-950/50 dark:text-amber-400 dark:border-amber-900/50'
-                              : 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border-blue-100 dark:border-blue-900/50'
+                              : isNavy
+                                 ? navyBadgeCls
+                                 : 'bg-blue-600 text-white border-blue-600 dark:bg-blue-950/50 dark:text-blue-400 dark:border-blue-900/50'
                         }`}>
                            <Monitor size={17} strokeWidth={1.75} />
                         </span>
@@ -762,21 +817,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                      <button
                         type="button"
                         onClick={handleClose}
-                        className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-gray-800 hover:bg-slate-200 dark:hover:bg-gray-700 flex items-center justify-center transition-colors cursor-pointer"
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+                           isNavy
+                              ? 'bg-[#F3F4F2] dark:bg-[#22262C] hover:bg-[#E7E9E6] dark:hover:bg-[#2C3138]'
+                              : 'bg-slate-100 dark:bg-gray-800 hover:bg-slate-200 dark:hover:bg-gray-700'
+                        }`}
                         aria-label="Tutup pengaturan"
                      >
                         <X size={18} strokeWidth={1.5} className="text-slate-500 dark:text-gray-400" />
                      </button>
                   </div>
 
-                  <div className={`p-4 sm:p-5 overflow-y-auto flex-1 custom-scrollbar min-h-0 space-y-4 ${isWarm ? 'bg-[#FFF5E8]/70 dark:bg-[#16141A]' : 'bg-slate-50/80 dark:bg-gray-950/60'}`}>
+                  <div className={`p-4 sm:p-5 overflow-y-auto flex-1 custom-scrollbar min-h-0 space-y-4 ${
+                     isWarm
+                        ? 'bg-[#FFF5E8]/70 dark:bg-[#16141A]'
+                        : isNavy
+                           ? 'bg-[#F3F4F2] dark:bg-[#0F1114]'
+                           : 'bg-[#EFF6FF]/85 dark:bg-gray-950/80'
+                  }`}>
                      {/* Account Card */}
-                     <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-slate-200/80 dark:border-gray-800 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                     <div className={`${cardSurfaceCls} rounded-2xl p-4 border shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3`}>
                         <div className="flex items-center gap-3.5 min-w-0">
                            <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${
                               isWarm
                                  ? 'bg-[#FFE7C2] border-[#FDBA4B]/40 text-[#F5A623] dark:bg-amber-950/40 dark:border-amber-900/50 dark:text-amber-400'
-                                 : 'bg-blue-50 dark:bg-blue-950/40 border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400'
+                                 : isNavy
+                                    ? navyBadgeCls
+                                    : 'bg-blue-50 dark:bg-blue-950/40 border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400'
                            }`}>
                               <Monitor size={20} strokeWidth={1.75} />
                            </div>
@@ -794,7 +861,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               className={`h-9 px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer ${
                                  isWarm
                                     ? 'bg-[#FFF5E8] border-[#FDBA4B]/60 hover:bg-[#FFE7C2] text-[#B45309] dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-300'
-                                    : 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-200/80 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300'
+                                    : isNavy
+                                       ? 'bg-[#0E1B2E] border-[#0E1B2E] hover:bg-[#162742] text-[#F2B705] dark:bg-[#F2B705]/15 dark:border-[#F2B705]/40 dark:hover:bg-[#F2B705]/25 dark:text-[#F2B705]'
+                                       : 'bg-blue-50/90 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300'
                               }`}
                            >
                               <Lock size={14} strokeWidth={1.75} />
@@ -810,10 +879,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                            <button
                               type="button"
                               onClick={toggleContinuousScan}
-                              className="w-full flex items-center justify-between gap-3 p-3.5 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs hover:border-slate-300 dark:hover:border-gray-700 transition-all text-left cursor-pointer"
+                              className={`w-full flex items-center justify-between gap-3 p-3.5 ${cardSurfaceCls} border rounded-2xl shadow-2xs hover:border-slate-300 dark:hover:border-gray-700 transition-all text-left cursor-pointer`}
                            >
                               <div className="flex items-center gap-3 min-w-0">
-                                 <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${isContinuousScan ? 'bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900/50' : 'bg-slate-100 text-slate-500 border-slate-200/60 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'}`}>
+                                 <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
+                                    isContinuousScan
+                                       ? (isWarm
+                                          ? 'bg-[#FFE7C2] text-[#B45309] border-[#FDBA4B]/40 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/50'
+                                          : isNavy
+                                             ? navyBadgeCls
+                                             : 'bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900/50')
+                                       : 'bg-slate-100 text-slate-500 border-slate-200/60 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'
+                                 }`}>
                                     <Infinity size={18} strokeWidth={1.75} />
                                  </span>
                                  <div className="min-w-0">
@@ -822,7 +899,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                  </div>
                               </div>
                               <div className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${isContinuousScan ? activeToggleBg : 'bg-slate-200 dark:bg-gray-700'}`}>
-                                 <div className={`w-5 h-5 bg-white rounded-full shadow-xs transition-transform ${isContinuousScan ? 'translate-x-5' : 'translate-x-0'}`} />
+                                 <div className={`w-5 h-5 ${isContinuousScan ? activeToggleKnob : 'bg-white'} rounded-full shadow-xs transition-transform ${isContinuousScan ? 'translate-x-5' : 'translate-x-0'}`} />
                               </div>
                            </button>
                         )}
@@ -831,10 +908,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <button
                            type="button"
                            onClick={toggleTheme}
-                           className="w-full flex items-center justify-between gap-3 p-3.5 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs hover:border-slate-300 dark:hover:border-gray-700 transition-all text-left cursor-pointer"
+                           className={`w-full flex items-center justify-between gap-3 p-3.5 ${cardSurfaceCls} border rounded-2xl shadow-2xs hover:border-slate-300 dark:hover:border-gray-700 transition-all text-left cursor-pointer`}
                         >
                            <div className="flex items-center gap-3 min-w-0">
-                              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${isDarkMode ? 'bg-indigo-50 text-indigo-600 border-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-900/50' : 'bg-amber-50 text-amber-600 border-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/50'}`}>
+                              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
+                                 isDarkMode
+                                    ? (isNavy
+                                       ? navyBadgeCls
+                                       : 'bg-indigo-50 text-indigo-600 border-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-900/50')
+                                    : (isNavy
+                                       ? 'bg-[#FEF3C7] text-[#B45309] border-[#F2B705]/30'
+                                       : isWarm
+                                          ? 'bg-amber-50 text-amber-600 border-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/50'
+                                          : 'bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900/50')
+                              }`}>
                                  {isDarkMode ? <Moon size={18} strokeWidth={1.75} /> : <Sun size={18} strokeWidth={1.75} />}
                               </span>
                               <div className="min-w-0">
@@ -843,7 +930,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               </div>
                            </div>
                            <div className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${isDarkMode ? activeToggleBg : 'bg-slate-200 dark:bg-gray-700'}`}>
-                              <div className={`w-5 h-5 bg-white rounded-full shadow-xs transition-transform ${isDarkMode ? 'translate-x-5' : 'translate-x-0'}`} />
+                              <div className={`w-5 h-5 ${isDarkMode ? activeToggleKnob : 'bg-white'} rounded-full shadow-xs transition-transform ${isDarkMode ? 'translate-x-5' : 'translate-x-0'}`} />
                            </div>
                         </button>
 
@@ -851,7 +938,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <button
                            type="button"
                            onClick={toggleSound}
-                           className="w-full flex items-center justify-between gap-3 p-3.5 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs hover:border-slate-300 dark:hover:border-gray-700 transition-all text-left cursor-pointer"
+                           className={`w-full flex items-center justify-between gap-3 p-3.5 ${cardSurfaceCls} border rounded-2xl shadow-2xs hover:border-slate-300 dark:hover:border-gray-700 transition-all text-left cursor-pointer`}
                         >
                            <div className="flex items-center gap-3 min-w-0">
                               <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${isSoundEnabled ? 'bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50' : 'bg-slate-100 text-slate-500 border-slate-200/60 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'}`}>
@@ -863,7 +950,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               </div>
                            </div>
                            <div className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${isSoundEnabled ? activeToggleBg : 'bg-slate-200 dark:bg-gray-700'}`}>
-                              <div className={`w-5 h-5 bg-white rounded-full shadow-xs transition-transform ${isSoundEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                              <div className={`w-5 h-5 ${isSoundEnabled ? activeToggleKnob : 'bg-white'} rounded-full shadow-xs transition-transform ${isSoundEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
                            </div>
                         </button>
 
@@ -872,10 +959,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                            <button
                               type="button"
                               onClick={() => setView('SOUND_SETTINGS')}
-                              className="w-full flex items-center justify-between gap-3 p-3.5 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs hover:border-blue-300 dark:hover:border-blue-700 transition-all text-left cursor-pointer group"
+                              className={`w-full flex items-center justify-between gap-3 p-3.5 ${cardSurfaceCls} border rounded-2xl shadow-2xs ${
+                                 isNavy
+                                    ? 'hover:border-[#0E1B2E]/50 dark:hover:border-[#F2B705]/50'
+                                    : isWarm
+                                       ? 'hover:border-[#F5A623]/60 dark:hover:border-amber-600'
+                                       : 'hover:border-blue-300 dark:hover:border-blue-700'
+                              } transition-all text-left cursor-pointer group`}
                            >
                               <div className="flex items-center gap-3 min-w-0">
-                                 <span className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900/50 flex items-center justify-center shrink-0">
+                                 <span className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                                    isNavy
+                                       ? navySubBadgeCls
+                                       : 'bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900/50'
+                                 }`}>
                                     <Music size={18} strokeWidth={1.75} />
                                  </span>
                                  <div className="min-w-0">
@@ -883,7 +980,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     <p className="text-xs text-slate-500 dark:text-gray-400 truncate">Atur nada sukses & error</p>
                                  </div>
                               </div>
-                              <ChevronRight size={18} strokeWidth={1.75} className="text-slate-400 group-hover:text-blue-600 shrink-0 transition-colors" />
+                              <ChevronRight size={18} strokeWidth={1.75} className={`text-slate-400 shrink-0 transition-colors ${isNavy ? 'group-hover:text-[#0E1B2E] dark:group-hover:text-[#F2B705]' : isWarm ? 'group-hover:text-[#F5A623]' : 'group-hover:text-blue-600'}`} />
                            </button>
                         )}
 
@@ -891,10 +988,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <button
                            type="button"
                            onClick={toggleVibration}
-                           className={`w-full flex items-center justify-between gap-2.5 p-3.5 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs hover:border-slate-300 dark:hover:border-gray-700 transition-all text-left cursor-pointer ${!toggleContinuousScan ? '' : ''}`}
+                           className={`w-full flex items-center justify-between gap-2.5 p-3.5 ${cardSurfaceCls} border rounded-2xl shadow-2xs hover:border-slate-300 dark:hover:border-gray-700 transition-all text-left cursor-pointer`}
                         >
                            <div className="flex items-center gap-3 min-w-0">
-                              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${isVibrationEnabled ? 'bg-amber-50 text-amber-600 border-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/50' : 'bg-slate-100 text-slate-500 border-slate-200/60 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'}`}>
+                              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
+                                 isVibrationEnabled
+                                    ? (isNavy
+                                       ? 'bg-[#FEF3C7] text-[#B45309] border-[#F2B705]/30 dark:bg-[#F2B705]/15 dark:text-[#F2B705] dark:border-[#F2B705]/30'
+                                       : isWarm
+                                          ? 'bg-amber-50 text-amber-600 border-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/50'
+                                          : 'bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900/50')
+                                    : 'bg-slate-100 text-slate-500 border-slate-200/60 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'
+                              }`}>
                                  <Smartphone size={18} strokeWidth={1.75} />
                               </span>
                               <div className="min-w-0">
@@ -916,23 +1021,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                           alert("Perangkat tidak mendukung fitur getar");
                                        }
                                     }}
-                                    className="px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800 hover:bg-amber-100 text-amber-700 dark:text-amber-300 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                                    className={`px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
+                                       isNavy
+                                          ? 'bg-[#FEF3C7] dark:bg-[#F2B705]/15 border-[#F2B705]/40 hover:bg-[#FDE68A] text-[#92400E] dark:text-[#F2B705]'
+                                          : isWarm
+                                             ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200/80 dark:border-amber-800 hover:bg-amber-100 text-amber-700 dark:text-amber-300'
+                                             : 'bg-blue-50 dark:bg-blue-950/50 border-blue-200/80 dark:border-blue-800 hover:bg-blue-100 text-blue-700 dark:text-blue-300'
+                                    }`}
                                     title="Klik untuk tes getar"
                                  >
                                     Tes
                                  </span>
                               )}
                               <div className={`w-11 h-6 rounded-full p-0.5 transition-colors ${isVibrationEnabled ? activeToggleBg : 'bg-slate-200 dark:bg-gray-700'}`}>
-                                 <div className={`w-5 h-5 bg-white rounded-full shadow-xs transition-transform ${isVibrationEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                                 <div className={`w-5 h-5 ${isVibrationEnabled ? activeToggleKnob : 'bg-white'} rounded-full shadow-xs transition-transform ${isVibrationEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
                               </div>
                            </div>
                         </button>
                      </div>
 
                      {/* Kecepatan Scanner */}
-                     <div className="p-4 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs space-y-3">
+                     <div className={`p-4 ${cardSurfaceCls} border rounded-2xl shadow-2xs space-y-3`}>
                         <div className="flex items-center gap-3">
-                           <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                           <span className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                              isNavy
+                                 ? navySubBadgeCls
+                                 : 'bg-blue-50 dark:bg-blue-950/40 border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400'
+                           }`}>
                               <Gauge size={18} strokeWidth={1.75} />
                            </span>
                            <div>
@@ -941,18 +1056,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                            </div>
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                           <SpeedOption speed="SLOW" label="Lambat (Akurat)" icon={CheckSquare} colorClass="bg-emerald-600 text-white" currentSpeed={scanSpeed} onClick={setScanSpeed} isWarm={isWarm} />
-                           <SpeedOption speed="NORMAL" label="Normal (Stabil)" icon={ScanLine} colorClass="bg-blue-600 text-white" currentSpeed={scanSpeed} onClick={setScanSpeed} isWarm={isWarm} />
-                           <SpeedOption speed="FAST" label="Cepat (Responsif)" icon={Zap} colorClass="bg-amber-500 text-white" currentSpeed={scanSpeed} onClick={setScanSpeed} isWarm={isWarm} />
-                           <SpeedOption speed="TURBO" label="Kilat (Balap)" icon={Infinity} colorClass="bg-rose-600 text-white" currentSpeed={scanSpeed} onClick={setScanSpeed} isWarm={isWarm} />
+                           <SpeedOption speed="SLOW" label="Lambat (Akurat)" icon={CheckSquare} currentSpeed={scanSpeed} onClick={setScanSpeed} theme={loginTheme} />
+                           <SpeedOption speed="NORMAL" label="Normal (Stabil)" icon={ScanLine} currentSpeed={scanSpeed} onClick={setScanSpeed} theme={loginTheme} />
+                           <SpeedOption speed="FAST" label="Cepat (Responsif)" icon={Zap} currentSpeed={scanSpeed} onClick={setScanSpeed} theme={loginTheme} />
+                           <SpeedOption speed="TURBO" label="Kilat (Balap)" icon={Infinity} currentSpeed={scanSpeed} onClick={setScanSpeed} theme={loginTheme} />
                         </div>
                      </div>
 
                      {/* Posisi Tombol Scan */}
                      {setScanButtonPosition && (
-                        <div className="p-4 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs space-y-3">
+                        <div className={`p-4 ${cardSurfaceCls} border rounded-2xl shadow-2xs space-y-3`}>
                            <div className="flex items-center gap-3">
-                              <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-gray-800 border border-slate-200/60 dark:border-gray-700 text-slate-600 dark:text-gray-300 flex items-center justify-center shrink-0">
+                              <span className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                                 isNavy
+                                    ? navySubBadgeCls
+                                    : isWarm
+                                       ? 'bg-slate-100 dark:bg-gray-800 border-slate-200/60 dark:border-gray-700 text-slate-600 dark:text-gray-300'
+                                       : 'bg-blue-50 dark:bg-blue-950/40 border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400'
+                              }`}>
                                  <AlignLeft size={18} strokeWidth={1.75} />
                               </span>
                               <div>
@@ -961,18 +1082,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               </div>
                            </div>
                            <div className="grid grid-cols-3 gap-2.5">
-                              <PositionOption pos="left" label="Kiri" icon={AlignLeft} currentPos={scanButtonPosition as any} onClick={setScanButtonPosition} isWarm={isWarm} />
-                              <PositionOption pos="center" label="Tengah" icon={AlignCenter} currentPos={scanButtonPosition as any} onClick={setScanButtonPosition} isWarm={isWarm} />
-                              <PositionOption pos="right" label="Kanan" icon={AlignRight} currentPos={scanButtonPosition as any} onClick={setScanButtonPosition} isWarm={isWarm} />
+                              <PositionOption pos="left" label="Kiri" icon={AlignLeft} currentPos={scanButtonPosition as any} onClick={setScanButtonPosition} theme={loginTheme} />
+                              <PositionOption pos="center" label="Tengah" icon={AlignCenter} currentPos={scanButtonPosition as any} onClick={setScanButtonPosition} theme={loginTheme} />
+                              <PositionOption pos="right" label="Kanan" icon={AlignRight} currentPos={scanButtonPosition as any} onClick={setScanButtonPosition} theme={loginTheme} />
                            </div>
                         </div>
                      )}
 
                      {/* Tema Desain Form Login */}
-                     <div className="p-4 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs space-y-3">
+                     <div className={`p-4 ${cardSurfaceCls} border rounded-2xl shadow-2xs space-y-3`}>
                         <div className="flex items-center justify-between">
                            <div className="flex items-center gap-3">
-                              <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                              <span className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                                 isNavy
+                                    ? navySubBadgeCls
+                                    : 'bg-blue-50 dark:bg-blue-950/40 border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400'
+                              }`}>
                                  <Palette size={18} strokeWidth={1.75} />
                               </span>
                               <div>
@@ -981,7 +1106,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               </div>
                            </div>
                            {isSavingTheme && (
-                              <span className="text-xs text-blue-600 dark:text-blue-400 font-medium flex items-center gap-1">
+                              <span className={`text-xs font-medium flex items-center gap-1 ${isNavy ? 'text-[#0E1B2E] dark:text-[#F2B705]' : isWarm ? 'text-[#B45309] dark:text-amber-400' : 'text-blue-600 dark:text-blue-400'}`}>
                                  <Loader2 size={12} className="animate-spin" /> Menyimpan...
                               </span>
                            )}
@@ -993,7 +1118,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               className={`relative flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                                  loginTheme === 'tema_1'
                                     ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-500 dark:border-blue-400 ring-1 ring-blue-500/20'
-                                    : 'bg-slate-50/70 dark:bg-gray-800/60 border-slate-200 dark:border-gray-700 hover:bg-white dark:hover:bg-gray-800'
+                                    : isNavy
+                                       ? 'bg-[#F3F4F2]/80 dark:bg-[#22262C] border-[#D5D9DC] dark:border-[#323840] hover:bg-white dark:hover:bg-[#272C33]'
+                                       : 'bg-slate-50/70 dark:bg-gray-800/60 border-slate-200 dark:border-gray-700 hover:bg-white dark:hover:bg-gray-800'
                               }`}
                            >
                               <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
@@ -1022,8 +1149,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               onClick={() => handleSelectLoginTheme('tema_2')}
                               className={`relative flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                                  loginTheme === 'tema_2'
-                                    ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-500 dark:border-blue-400 ring-1 ring-blue-500/20'
-                                    : 'bg-slate-50/70 dark:bg-gray-800/60 border-slate-200 dark:border-gray-700 hover:bg-white dark:hover:bg-gray-800'
+                                    ? 'bg-[#0E1B2E]/[0.04] dark:bg-[#F2B705]/10 border-[#0E1B2E] dark:border-[#F2B705] ring-1 ring-[#0E1B2E]/20 dark:ring-[#F2B705]/30'
+                                    : isNavy
+                                       ? 'bg-[#F3F4F2]/80 dark:bg-[#22262C] border-[#D5D9DC] dark:border-[#323840] hover:bg-white dark:hover:bg-[#272C33]'
+                                       : 'bg-slate-50/70 dark:bg-gray-800/60 border-slate-200 dark:border-gray-700 hover:bg-white dark:hover:bg-gray-800'
                               }`}
                            >
                               <div className="w-9 h-9 rounded-xl bg-[#0E1B2E] text-[#F2B705] border border-amber-500/30 flex items-center justify-center shrink-0">
@@ -1041,7 +1170,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                  </p>
                               </div>
                               {loginTheme === 'tema_2' && (
-                                 <div className="absolute top-3.5 right-3.5 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center">
+                                 <div className="absolute top-3.5 right-3.5 w-5 h-5 rounded-full bg-[#0E1B2E] text-[#F2B705] dark:bg-[#F2B705] dark:text-[#0E1B2E] flex items-center justify-center">
                                     <Check size={12} strokeWidth={2.5} />
                                  </div>
                               )}
@@ -1053,7 +1182,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               className={`relative flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                                  loginTheme === 'tema_3'
                                     ? 'bg-[#FFF5E8] dark:bg-amber-950/30 border-[#F5A623] dark:border-amber-400 ring-1 ring-[#FDBA4B]/40'
-                                    : 'bg-slate-50/70 dark:bg-gray-800/60 border-slate-200 dark:border-gray-700 hover:bg-white dark:hover:bg-gray-800'
+                                    : isNavy
+                                       ? 'bg-[#F3F4F2]/80 dark:bg-[#22262C] border-[#D5D9DC] dark:border-[#323840] hover:bg-white dark:hover:bg-[#272C33]'
+                                       : 'bg-slate-50/70 dark:bg-gray-800/60 border-slate-200 dark:border-gray-700 hover:bg-white dark:hover:bg-gray-800'
                               }`}
                            >
                               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] flex items-center justify-center shrink-0 shadow-2xs">
@@ -1084,10 +1215,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <button
                            type="button"
                            onClick={() => setView('SUPABASE_CONFIG')}
-                           className="w-full flex items-center justify-between gap-4 p-4 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs hover:border-blue-500 transition-colors cursor-pointer text-left"
+                           className={`w-full flex items-center justify-between gap-4 p-4 ${cardSurfaceCls} border rounded-2xl shadow-2xs ${isNavy ? 'hover:border-[#0E1B2E] dark:hover:border-[#F2B705]' : isWarm ? 'hover:border-[#F5A623]' : 'hover:border-blue-500'} transition-colors cursor-pointer text-left`}
                         >
                            <div className="flex items-center gap-3">
-                              <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isNavy ? navySubBadgeCls : isWarm ? 'bg-[#FFE7C2] text-[#B45309]' : 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'}`}>
                                  <ShieldCheck size={18} strokeWidth={1.75} />
                               </span>
                               <div>
@@ -1148,6 +1279,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                        selected={successSoundKey === key}
                                        onClick={() => setSuccessSoundKey(key)}
                                        onPlay={playPreview}
+                                       theme={loginTheme}
                                     />
                                  ))}
                               </div>
@@ -1164,6 +1296,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                        selected={errorSoundKey === key}
                                        onClick={() => setErrorSoundKey(key)}
                                        onPlay={playPreview}
+                                       theme={loginTheme}
                                     />
                                  ))}
                               </div>

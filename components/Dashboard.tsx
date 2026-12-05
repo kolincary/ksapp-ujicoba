@@ -5463,7 +5463,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                </div>
             </div>
 
-            <div className={isTema3 ? "max-w-6xl mx-auto w-full" : "max-w-5xl mx-auto w-full"}>
+            <div className="max-w-6xl mx-auto w-full">
                {isHistoryView ? renderHistoryGroups() : (
                   filteredList.length === 0 ? renderEmptyState() : (
                      <>
@@ -5735,12 +5735,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
          : currentTitle;
 
       return (
-         <header className="relative z-10 shrink-0 overflow-hidden rounded-b-[1.75rem] bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] shadow-[0_10px_28px_rgba(253,186,75,0.22)] dark:from-[#3A2B18] dark:to-[#241B10] dark:text-[#FFF5E8] lg:rounded-b-[2.5rem]">
-            {/* Warehouse thermal-label & scanner scene on desktop (left of KPI card) & mobile (top-right beside title) */}
+         <header className="relative z-10 shrink-0 overflow-hidden rounded-b-[1.75rem] bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] shadow-[0_10px_28px_rgba(253,186,75,0.22)] dark:from-[#3A2B18] dark:to-[#241B10] dark:text-[#FFF5E8] lg:min-h-[324px] lg:rounded-b-[2.5rem]">
+            {/* Warehouse thermal-label & scanner scene on desktop (right side) & mobile (top-right beside title) */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
                <WarehouseLabelScene className="md:hidden absolute top-11 -right-2 w-[10.5rem] opacity-95" />
-               <WarehouseLabelScene className="hidden md:block absolute -bottom-3 md:right-[368px] lg:right-[395px] xl:right-[420px] w-[15.5rem] lg:w-[17.5rem] opacity-95" />
-               <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#FFC962]/70 via-transparent to-transparent dark:from-[#3A2B18]/80" />
+               <WarehouseLabelScene className="hidden md:block absolute -bottom-4 right-[2%] w-[19rem] lg:right-[4%] lg:w-[22.5rem] opacity-95" />
+               <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#FFC962]/75 via-transparent to-transparent dark:from-[#3A2B18]/80" />
             </div>
             <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-5 pt-3.5 sm:pb-6 sm:pt-4 lg:px-8 lg:pb-7 lg:pt-5">
                {/* Bar atas di dalam header kuning full */}
@@ -5781,13 +5781,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                </div>
 
-               {/* Konten Hero + Thermal Shipping-Slip KPI */}
-               <div className="mt-4 flex flex-col gap-4 sm:mt-5 md:flex-row md:items-end md:justify-between md:gap-8">
+               {/* Konten Hero + Thermal Shipping-Slip KPI (selaras lebar & tinggi Tema 1 & 2) */}
+               <div className="mt-4 sm:mt-5">
                   <div className="min-w-0 pr-36 md:pr-0">
                      <p className="text-xs font-semibold text-[#14142B]/80 dark:text-[#FFF5E8]/80 sm:text-sm leading-snug">{currentSubtitle}</p>
                      <p className="pk-mono text-[11px] font-medium text-[#14142B]/65 dark:text-[#FFF5E8]/65 sm:text-xs mt-0.5">{todayDate}</p>
-                     <h1 className="mt-1 text-[2rem] font-extrabold leading-tight tracking-tight sm:text-[2.5rem]">{title}</h1>
-                     <div className="mt-2 inline-flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-[#14142B]/12 bg-[#FFFDF9]/55 px-3 py-1.5 dark:border-white/10 dark:bg-white/10">
+                     <h1 className="mt-1 text-[2rem] font-extrabold leading-tight tracking-tight sm:text-3xl">{title}</h1>
+                     <div className="mt-2.5 inline-flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-[#14142B]/12 bg-[#FFFDF9]/55 px-3 py-1.5 dark:border-white/10 dark:bg-white/10">
                         <span className="inline-flex items-center gap-1.5 text-xs font-bold">
                            <User size={13} /> {employeeName || role}
                         </span>
@@ -5801,22 +5801,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
 
                   {showStats && (
-                     <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-[#14142B]/12 bg-[#FFFDF9] text-[#14142B] shadow-[0_8px_20px_rgba(146,84,12,0.12)] dark:border-white/10 dark:bg-[#1F1D26] dark:text-[#FFF5E8] md:w-[340px] lg:w-[360px] md:shrink-0">
-                        <div className="px-4 py-3.5">
+                     <div className="mt-3 sm:mt-4 grid grid-cols-2 lg:max-w-md overflow-hidden rounded-2xl border border-[#14142B]/12 bg-[#FFFDF9] text-[#14142B] shadow-[0_8px_20px_rgba(146,84,12,0.12)] dark:border-white/10 dark:bg-[#1F1D26] dark:text-[#FFF5E8]">
+                        <div className="px-4 py-3">
                            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#047857] dark:text-[#6EE7B7]">
                               <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                               Berhasil
                            </p>
                            <p className="mt-1.5 flex items-baseline gap-1.5">
-                              <span className="text-3xl font-extrabold leading-none tabular-nums">{successCount}</span>
+                              <span className="text-2xl sm:text-3xl font-extrabold leading-none tabular-nums">{successCount}</span>
                               <span className="pk-muted text-xs font-medium">label</span>
                            </p>
                         </div>
                         {showPendingCell ? (
-                           <div className="border-l border-dashed border-[#E2D6C3] px-4 py-3.5 dark:border-white/15">
+                           <div className="border-l border-dashed border-[#E2D6C3] px-4 py-3 dark:border-white/15">
                               <p className="text-[11px] font-bold uppercase tracking-wider text-[#9A4700] dark:text-[#FDBA4B]">Pending</p>
                               <p className="mt-1.5 flex items-baseline gap-1.5">
-                                 <span className="text-3xl font-extrabold leading-none tabular-nums">{pendingShown}</span>
+                                 <span className="text-2xl sm:text-3xl font-extrabold leading-none tabular-nums">{pendingShown}</span>
                                  <span className="pk-muted text-xs font-medium">item</span>
                               </p>
                            </div>
@@ -5824,13 +5824,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
                            <button
                               type="button"
                               onClick={() => setCurrentView('FAILED_HISTORY')}
-                              className="pk-focus border-l border-dashed border-[#E2D6C3] px-4 py-3.5 text-left transition-colors hover:bg-[#FFF5E8]/60 dark:border-white/15 dark:hover:bg-white/5 cursor-pointer"
+                              className="pk-focus border-l border-dashed border-[#E2D6C3] px-4 py-3 text-left transition-colors hover:bg-[#FFF5E8]/60 dark:border-white/15 dark:hover:bg-white/5 cursor-pointer"
                            >
                               <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#B91C1C] dark:text-[#FCA5A5]">
                                  Gagal <ChevronRight size={13} />
                               </p>
                               <p className="mt-1.5 flex items-baseline gap-1.5">
-                                 <span className="text-3xl font-extrabold leading-none tabular-nums">{failedCount}</span>
+                                 <span className="text-2xl sm:text-3xl font-extrabold leading-none tabular-nums">{failedCount}</span>
                                  <span className="pk-muted text-xs font-medium">scan</span>
                               </p>
                            </button>
@@ -6049,7 +6049,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
               .pk-field::placeholder{color:var(--muted)}
               .pk-focus:focus-visible,.pk-field:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
               .pk-mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace}
-              @media (min-width:1024px){html{font-size:clamp(14px,min(2.2vh,1.1vw),17px)}}
             `}</style>
          )}
          <RunningTextBanner role={role} />
@@ -6143,7 +6142,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
          {/* Header Area */}
          {isTema3 ? renderTema3Header() : isCleanTheme ? (
-            <header className={`relative overflow-hidden rounded-b-[1.75rem] lg:rounded-b-[2.25rem] z-10 shrink-0 ${isTema3
+            <header className={`relative overflow-hidden rounded-b-[1.75rem] lg:rounded-b-[2.5rem] lg:min-h-[324px] z-10 shrink-0 ${isTema3
                   ? 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] dark:from-[#3A2B18] dark:to-[#241B10] text-[#14142B] dark:text-[#FFF5E8] shadow-[0_14px_32px_rgba(253,186,75,0.28)] dark:shadow-[0_14px_32px_rgba(0,0,0,0.4)]'
                   : 'bg-[#0E1B2E] text-white shadow-lg'
                }`}>
@@ -6412,7 +6411,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                </div>
             </header>
          ) : (
-            <div className={`${theme.gradient} pt-safe-top pb-8 rounded-b-[2.5rem] md:rounded-b-[3rem] shadow-xl shadow-gray-200 dark:shadow-none z-10 flex flex-col relative overflow-hidden shrink-0 transition-all duration-500`}>
+            <div className={`${theme.gradient} pt-safe-top pb-5 sm:pb-6 lg:pb-7 rounded-b-[1.75rem] lg:rounded-b-[2.5rem] lg:min-h-[324px] shadow-xl shadow-gray-200 dark:shadow-none z-10 flex flex-col relative overflow-hidden shrink-0 transition-all duration-500`}>
 
                {/* Role WebP Background Asset - Full Width Left to Right */}
                {ROLE_BG_IMAGES[role] && (
@@ -6430,7 +6429,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                )}
 
-               <div className="px-6 pt-8 flex justify-between items-start text-white mb-6 relative z-10">
+               <div className="mx-auto w-full max-w-6xl px-4 pt-4 lg:px-8 lg:pt-5 flex justify-between items-start text-white mb-4 sm:mb-5 relative z-10">
 
                   <div className="flex items-center gap-2 mt-2">
                      {hasSidebar ? (
@@ -6496,7 +6495,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                </div>
 
-               <div className="px-6 mb-4 relative z-10">
+               <div className="mx-auto w-full max-w-6xl px-4 lg:px-8 mb-1 relative z-10">
                   <div className="flex flex-col gap-1">
                      <h1 className="text-3xl font-bold text-white leading-tight">
                         {currentView === 'GUDANG_DASHBOARD' && 'Dashboard Gudang'}
