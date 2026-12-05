@@ -19,7 +19,8 @@ import {
   Upload,
   ChevronDown,
   ChevronUp,
-  Pencil
+  Pencil,
+  Search
 } from 'lucide-react';
 
 export type ScheduleTabKey = 'picker' | 'pendingan' | 'off_harian' | 'off_borongan';
@@ -136,6 +137,8 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
   // Per-shift quick add input & quick-pick drawer
   const [newNames, setNewNames] = useState<Record<ShiftKey, string>>({ akmal: '', rian: '' });
   const [showQuickPick, setShowQuickPick] = useState<Record<ShiftKey, boolean>>({ akmal: false, rian: false });
+  const [quickPickSearch, setQuickPickSearch] = useState<Record<ShiftKey, string>>({ akmal: '', rian: '' });
+  const [quickPickSelected, setQuickPickSelected] = useState<Record<ShiftKey, string[]>>({ akmal: [], rian: [] });
   const [openDropdownShift, setOpenDropdownShift] = useState<ShiftKey | null>(null);
   const [highlightedIdx, setHighlightedIdx] = useState<number>(0);
   const dropdownListRef = React.useRef<HTMLDivElement | null>(null);
@@ -411,6 +414,32 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
     if (!explicitName) {
       setNewNames(prev => ({ ...prev, [shift]: '' }));
     }
+  };
+
+  const handleAddMultipleEmployees = (shift: ShiftKey, names: string[]) => {
+    if (names.length === 0) return;
+    const existingSet = new Set(activeTabData[shift].map(r => r.name.toLowerCase()));
+    const toAdd: EmployeeScheduleRow[] = [];
+
+    for (const raw of names) {
+      const clean = raw.trim();
+      if (!clean || existingSet.has(clean.toLowerCase())) continue;
+      existingSet.add(clean.toLowerCase());
+      toAdd.push({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: clean,
+        days: createDefaultDays(),
+      });
+    }
+
+    if (toAdd.length === 0) {
+      showToast(`Semua nama yang dipilih sudah ada di Shift ${shift === 'akmal' ? 'Akmal' : 'Rian'}.`);
+      return;
+    }
+
+    updateShiftRows(shift, rows => [...rows, ...toAdd]);
+    setQuickPickSelected(prev => ({ ...prev, [shift]: [] }));
+    showToast(`${toAdd.length} karyawan ditambahkan ke Shift ${shift === 'akmal' ? 'Akmal' : 'Rian'}.`);
   };
 
   const parsedBulkNames = useMemo(() => {
@@ -899,23 +928,170 @@ export const LeaderScheduleView: React.FC<LeaderScheduleViewProps> = ({ currentA
           </div>
         </div>
 
-        {/* Quick-pick employee chips */}
-        {showQuickPick[shift] && availableSuggestions.length > 0 && (
-          <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/20 flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-gray-500 dark:text-gray-400 mr-1">Klik untuk tambah ke {shiftTitle}:</span>
-            {availableSuggestions.slice(0, 30).map(name => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => handleAddEmployee(shift, name)}
-                className="px-2.5 py-1 rounded-md text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:border-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors cursor-pointer flex items-center gap-1"
-              >
-                <Plus size={11} />
-                <span>{name}</span>
-              </button>
-            ))}
-          </div>
-        )}
+        {/* Structured Quick-Pick Panel */}
+        {showQuickPick[shift] && (() => {
+          const q = quickPickSearch[shift].trim().toLowerCase();
+          const filteredQuick = q
+            ? availableSuggestions.filter(name => name.toLowerCase().includes(q))
+            : availableSuggestions;
+          const selectedList = quickPickSelected[shift];
+          const selectedSet = new Set(selectedList);
+
+          const toggleQuickPick = (name: string) => {
+            setQuickPickSelected(prev => {
+              const cur = prev[shift];
+              const exists = cur.includes(name);
+              return {
+                ...prev,
+                [shift]: exists ? cur.filter(n => n !== name) : [...cur, name],
+              };
+            });
+          };
+
+          return (
+            <div className="border-b border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-900/60">
+              {/* Top Toolbar */}
+              <div className="px-4 py-3 border-b border-gray-200/80 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium text-gray-800 dark:text-gray-200">
+                    Daftar karyawan untuk {shiftTitle}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-200/80 dark:bg-gray-800 text-gray-600 dark:text-gray-300 tabular-nums">
+                    {filteredQuick.length} tersedia
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 flex-1 sm:flex-initial sm:w-64">
+                  <div className="relative flex-1">
+                    <Search size={14} strokeWidth={1.5} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={quickPickSearch[shift]}
+                      onChange={e => setQuickPickSearch(prev => ({ ...prev, [shift]: e.target.value }))}
+                      placeholder="Cari nama"
+                      className="w-full h-8 pl-8 pr-7 rounded-lg text-xs bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-100 placeholder:text-gray-400 outline-none focus:border-gray-400 dark:focus:border-gray-500"
+                    />
+                    {quickPickSearch[shift] && (
+                      <button
+                        type="button"
+                        onClick={() => setQuickPickSearch(prev => ({ ...prev, [shift]: '' }))}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                        aria-label="Hapus pencarian"
+                      >
+                        <X size={13} strokeWidth={1.5} />
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowQuickPick(prev => ({ ...prev, [shift]: false }))}
+                    className="h-8 px-2.5 rounded-lg text-xs font-medium text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-200/60 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable Grid */}
+              <div className="p-4 max-h-56 overflow-y-auto">
+                {availableSuggestions.length === 0 ? (
+                  <p className="text-xs text-gray-500 dark:text-gray-400 py-4 text-center">
+                    Semua karyawan dari daftar sudah masuk ke {shiftTitle}
+                  </p>
+                ) : filteredQuick.length === 0 ? (
+                  <p className="text-xs text-gray-500 dark:text-gray-400 py-4 text-center">
+                    Tidak ada nama yang cocok dengan "{quickPickSearch[shift]}"
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                    {filteredQuick.map(name => {
+                      const isChecked = selectedSet.has(name);
+                      return (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() => toggleQuickPick(name)}
+                          className={`h-9 px-3 rounded-lg border text-left text-xs font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                            isChecked
+                              ? isAkmal
+                                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 text-blue-800 dark:text-blue-200'
+                                : 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 text-amber-900 dark:text-amber-200'
+                              : 'bg-white dark:bg-gray-800/80 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800'
+                          }`}
+                          title={name}
+                        >
+                          <span className="truncate">{name}</span>
+                          <span
+                            className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border transition-colors ${
+                              isChecked
+                                ? isAkmal
+                                  ? 'bg-blue-600 border-blue-600 text-white'
+                                  : 'bg-amber-600 border-amber-600 text-white'
+                                : 'border-gray-300 dark:border-gray-600 bg-transparent'
+                            }`}
+                          >
+                            {isChecked && <Check size={11} strokeWidth={2.5} />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Footer Action Bar */}
+              <div className="px-4 py-2.5 border-t border-gray-200/80 dark:border-gray-800 bg-white/70 dark:bg-gray-900/80 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3 text-xs">
+                  <span className="text-gray-500 dark:text-gray-400 tabular-nums">
+                    {selectedList.length > 0
+                      ? `${selectedList.length} karyawan dipilih`
+                      : 'Klik nama untuk memilih'}
+                  </span>
+                  {filteredQuick.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allSelected = filteredQuick.every(n => selectedSet.has(n));
+                        setQuickPickSelected(prev => ({
+                          ...prev,
+                          [shift]: allSelected ? [] : Array.from(new Set([...prev[shift], ...filteredQuick])),
+                        }));
+                      }}
+                      className={`font-medium cursor-pointer hover:underline ${
+                        isAkmal ? 'text-blue-600 dark:text-blue-400' : 'text-amber-700 dark:text-amber-400'
+                      }`}
+                    >
+                      {filteredQuick.every(n => selectedSet.has(n)) ? 'Batal pilih semua' : 'Pilih semua'}
+                    </button>
+                  )}
+                  {selectedList.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setQuickPickSelected(prev => ({ ...prev, [shift]: [] }))}
+                      className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={selectedList.length === 0}
+                  onClick={() => handleAddMultipleEmployees(shift, selectedList)}
+                  className={`h-8 px-3.5 rounded-lg text-xs font-medium text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                    isAkmal
+                      ? 'bg-blue-600 hover:bg-blue-700'
+                      : 'bg-amber-600 hover:bg-amber-700'
+                  }`}
+                >
+                  <Plus size={14} strokeWidth={1.75} />
+                  <span>Tambahkan{selectedList.length > 0 ? ` (${selectedList.length})` : ''}</span>
+                </button>
+              </div>
+            </div>
+          );
+        })()}
 
         {rows.length === 0 ? (
           <div className="p-8 text-center flex flex-col items-center justify-center gap-3 text-gray-400">

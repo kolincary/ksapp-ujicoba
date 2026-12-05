@@ -1515,6 +1515,58 @@ const SidebarItem = React.memo(({ view, icon: Icon, label, requiredPerm, activeV
 
 
 const STAFF_NAMES = ['IRDA', 'NOPIYA', 'HELEN', 'NOVI', 'ZAHRA', 'AINUL', 'ISMI', 'APRILIA', 'AIS'];
+const OJOL_TAB_KEYWORDS = ['OJOL', 'BLI', 'BLIBLI', 'GOJEK', 'GRAB', 'INSTANT', 'SAMEDAY'];
+
+interface StaffKeywordRule {
+   staffName: string;
+   keywords: string[];
+}
+
+interface BatchSpecialRulesConfig {
+   ojolTabKeywords: string[];
+   generalSpecialKeywords: string[];
+   generalSpecialPickers: string[];
+   rsbSpecialPickers: string[];
+   staffKeywordRules: StaffKeywordRule[];
+}
+
+const DEFAULT_SPECIAL_RULES_CONFIG: BatchSpecialRulesConfig = {
+   ojolTabKeywords: ['OJOL', 'BLI', 'BLIBLI', 'GOJEK', 'GRAB', 'INSTANT', 'SAMEDAY'],
+   generalSpecialKeywords: ['OJOL', 'BLI', 'BLIBLI', 'BUNDLING', 'WLCL', 'WLS', 'WSL', 'CRBD', 'TRBD', 'SLC', 'GIFT'],
+   generalSpecialPickers: ['SHELDA', 'RACHEL', 'REVAN'],
+   rsbSpecialPickers: ['SHELDA', 'RACHEL', 'REVAN', 'MUKMIN', 'WAHID SURYONO', 'ZAKI TRISNAUFAL', 'ASEP'],
+   staffKeywordRules: [],
+};
+
+const matchesBatchKeyword = (upperBatchName: string, keyword: string): boolean => {
+   const kw = (keyword || '').trim().toUpperCase();
+   if (!kw) return false;
+   if (kw === '*') return true;
+   if (kw.length <= 4) {
+      const reg = new RegExp('(^|[^A-Z0-9])' + kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^A-Z0-9]|$)', 'i');
+      return reg.test(upperBatchName);
+   }
+   return upperBatchName.includes(kw);
+};
+
+const resolveBatchStaffCategory = (
+   batchName: string,
+   fallbackStaff?: string,
+   ojolKeywords: string[] = OJOL_TAB_KEYWORDS
+): string => {
+   const upper = (batchName || '').toUpperCase();
+   for (const kw of ojolKeywords) {
+      if (matchesBatchKeyword(upper, kw)) return 'OJOL';
+   }
+   for (const s of STAFF_NAMES) {
+      const reg = new RegExp('(^|[^A-Z0-9])' + s + '([^A-Z0-9]|$)', 'i');
+      if (reg.test(upper)) return s;
+   }
+   if (fallbackStaff && STAFF_NAMES.includes(fallbackStaff.toUpperCase())) {
+      return fallbackStaff.toUpperCase();
+   }
+   return 'LAINNYA';
+};
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
    permissions,
@@ -3388,7 +3440,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       isPickerComplete?: boolean;
       isSuccess?: boolean;
    }
-   const [activeBatchTab, setActiveBatchTab] = useState<'ITEMS' | 'SUMMARY' | 'REKAP_ADMIN' | 'AUDIT_KOMPARASI' | 'MASS_SEARCH'>(() => {
+   const [activeBatchTab, setActiveBatchTab] = useState<'ITEMS' | 'SUMMARY' | 'REKAP_ADMIN' | 'AUDIT_KOMPARASI' | 'MASS_SEARCH' | 'SPECIAL_RULES'>(() => {
       if (currentAdmin?.username === 'Tamu') return 'AUDIT_KOMPARASI';
       try {
          const savedTab = localStorage.getItem('kalindo_admin_batch_tab') as any;
@@ -3399,6 +3451,400 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       } catch (e) {}
       return 'REKAP_ADMIN';
    });
+
+   // Secret in-memory devmodenew trigger for Tab Setting Ojol & Khusus (resets on page refresh)
+   const [isSpecialRulesDevUnlocked, setIsSpecialRulesDevUnlocked] = useState<boolean>(false);
+
+   useEffect(() => {
+      let buffer = '';
+      const onKeyDown = (e: KeyboardEvent) => {
+         if (e.key.length === 1 && /^[a-z0-9]$/i.test(e.key)) {
+            buffer = (buffer + e.key.toLowerCase()).slice(-10);
+            if (buffer === 'devmodenew') {
+               setIsSpecialRulesDevUnlocked(true);
+               setSuccessToast('Tab Setting Ojol & Khusus aktif (hilang saat refresh).');
+               buffer = '';
+            }
+         }
+      };
+      window.addEventListener('keydown', onKeyDown);
+      return () => window.removeEventListener('keydown', onKeyDown);
+   }, []);
+
+   // --- SPECIAL OJOL & AUTO-LEADER RULES STATE ---
+   const [specialRulesConfig, setSpecialRulesConfig] = useState<BatchSpecialRulesConfig>(() => {
+      try {
+         const raw = localStorage.getItem('kalindo_batch_special_rules_v1');
+         if (raw) {
+            const parsed = JSON.parse(raw);
+            return { ...DEFAULT_SPECIAL_RULES_CONFIG, ...parsed };
+         }
+      } catch {}
+      return DEFAULT_SPECIAL_RULES_CONFIG;
+   });
+   const [isSavingSpecialRules, setIsSavingSpecialRules] = useState(false);
+   const [newRuleStaffName, setNewRuleStaffName] = useState('');
+   const [newRuleKeywords, setNewRuleKeywords] = useState<string[]>(['OJOL', 'BLI']);
+   const [newTagInputs, setNewTagInputs] = useState<Record<'ojolTabKeywords' | 'generalSpecialKeywords' | 'generalSpecialPickers' | 'rsbSpecialPickers', string>>({
+      ojolTabKeywords: '',
+      generalSpecialKeywords: '',
+      generalSpecialPickers: '',
+      rsbSpecialPickers: '',
+   });
+
+   useEffect(() => {
+      let mounted = true;
+      (async () => {
+         try {
+            const { data } = await supabase
+               .from('app_settings')
+               .select('setting_value')
+               .eq('setting_key', 'batch_special_rules_config')
+               .maybeSingle();
+            if (mounted && data?.setting_value) {
+               const parsed = typeof data.setting_value === 'string' ? JSON.parse(data.setting_value) : data.setting_value;
+               const merged = { ...DEFAULT_SPECIAL_RULES_CONFIG, ...parsed };
+               setSpecialRulesConfig(merged);
+               localStorage.setItem('kalindo_batch_special_rules_v1', JSON.stringify(merged));
+            }
+         } catch {}
+      })();
+      return () => { mounted = false; };
+   }, []);
+
+   const persistSpecialRulesConfig = async (nextConfig: BatchSpecialRulesConfig) => {
+      setSpecialRulesConfig(nextConfig);
+      try {
+         localStorage.setItem('kalindo_batch_special_rules_v1', JSON.stringify(nextConfig));
+      } catch {}
+      setIsSavingSpecialRules(true);
+      try {
+         const payloadStr = JSON.stringify(nextConfig);
+         const { data: existing } = await supabase
+            .from('app_settings')
+            .select('id')
+            .eq('setting_key', 'batch_special_rules_config')
+            .maybeSingle();
+         if (existing?.id) {
+            await supabase.from('app_settings').update({ setting_value: payloadStr }).eq('id', existing.id);
+         } else {
+            await supabase.from('app_settings').insert({ setting_key: 'batch_special_rules_config', setting_value: payloadStr });
+         }
+         setAdminImportsTrigger(prev => prev + 1);
+         setSuccessToast('Aturan Ojol & Kategori Khusus berhasil disimpan.');
+      } catch (err: any) {
+         alert('Gagal menyimpan aturan ke server: ' + (err?.message || 'Unknown error'));
+      } finally {
+         setIsSavingSpecialRules(false);
+      }
+   };
+
+   const renderSpecialRulesTab = () => {
+      const allAvailableKeywords = Array.from(new Set([
+         ...specialRulesConfig.ojolTabKeywords,
+         ...specialRulesConfig.generalSpecialKeywords,
+         'RSB',
+      ]));
+
+      const handleAddTag = (field: 'ojolTabKeywords' | 'generalSpecialKeywords' | 'generalSpecialPickers' | 'rsbSpecialPickers') => {
+         const val = (newTagInputs[field] || '').trim().toUpperCase();
+         if (!val) return;
+         if (specialRulesConfig[field].some(x => x.toUpperCase() === val)) {
+            setNewTagInputs(prev => ({ ...prev, [field]: '' }));
+            return;
+         }
+         const next = {
+            ...specialRulesConfig,
+            [field]: [...specialRulesConfig[field], val],
+         };
+         setNewTagInputs(prev => ({ ...prev, [field]: '' }));
+         persistSpecialRulesConfig(next);
+      };
+
+      const handleRemoveTag = (field: 'ojolTabKeywords' | 'generalSpecialKeywords' | 'generalSpecialPickers' | 'rsbSpecialPickers', val: string) => {
+         const next = {
+            ...specialRulesConfig,
+            [field]: specialRulesConfig[field].filter(x => x !== val),
+         };
+         persistSpecialRulesConfig(next);
+      };
+
+      const handleAddStaffRule = () => {
+         const cleanStaff = newRuleStaffName.trim().toUpperCase();
+         if (!cleanStaff) {
+            alert('Masukkan nama staff / picker terlebih dahulu.');
+            return;
+         }
+         if (newRuleKeywords.length === 0) {
+            alert('Pilih minimal 1 kategori batch untuk staff ini.');
+            return;
+         }
+         const existingIdx = (specialRulesConfig.staffKeywordRules || []).findIndex(
+            r => r.staffName.toUpperCase() === cleanStaff
+         );
+         const nextRules = [...(specialRulesConfig.staffKeywordRules || [])];
+         if (existingIdx >= 0) {
+            nextRules[existingIdx] = {
+               staffName: cleanStaff,
+               keywords: Array.from(new Set([...nextRules[existingIdx].keywords, ...newRuleKeywords])),
+            };
+         } else {
+            nextRules.push({ staffName: cleanStaff, keywords: [...newRuleKeywords] });
+         }
+         setNewRuleStaffName('');
+         persistSpecialRulesConfig({ ...specialRulesConfig, staffKeywordRules: nextRules });
+      };
+
+      const handleToggleRuleKeyword = (staffName: string, kw: string) => {
+         const nextRules = (specialRulesConfig.staffKeywordRules || []).map(r => {
+            if (r.staffName !== staffName) return r;
+            const has = r.keywords.includes(kw);
+            const nextKws = has ? r.keywords.filter(k => k !== kw) : [...r.keywords, kw];
+            return { ...r, keywords: nextKws };
+         }).filter(r => r.keywords.length > 0);
+         persistSpecialRulesConfig({ ...specialRulesConfig, staffKeywordRules: nextRules });
+      };
+
+      const handleRemoveStaffRule = (staffName: string) => {
+         const nextRules = (specialRulesConfig.staffKeywordRules || []).filter(r => r.staffName !== staffName);
+         persistSpecialRulesConfig({ ...specialRulesConfig, staffKeywordRules: nextRules });
+      };
+
+      const renderTagCard = (
+         title: string,
+         desc: string,
+         field: 'ojolTabKeywords' | 'generalSpecialKeywords' | 'generalSpecialPickers' | 'rsbSpecialPickers',
+         placeholder: string,
+         badgeTone: 'blue' | 'amber' | 'emerald' | 'slate'
+      ) => {
+         const toneMap = {
+            blue: 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+            amber: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+            emerald: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+            slate: 'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border-gray-200 dark:border-gray-700',
+         }[badgeTone];
+
+         return (
+            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 flex flex-col gap-3">
+               <div>
+                  <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</h4>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{desc}</p>
+               </div>
+               <div className="flex flex-wrap gap-1.5">
+                  {specialRulesConfig[field].map(tag => (
+                     <span key={tag} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${toneMap}`}>
+                        <span>{tag}</span>
+                        <button
+                           type="button"
+                           onClick={() => handleRemoveTag(field, tag)}
+                           className="hover:text-red-600 cursor-pointer"
+                           title={`Hapus ${tag}`}
+                        >
+                           <X size={12} />
+                        </button>
+                     </span>
+                  ))}
+                  {specialRulesConfig[field].length === 0 && (
+                     <span className="text-xs text-gray-400">Belum ada item</span>
+                  )}
+               </div>
+               <div className="flex items-center gap-2 pt-1">
+                  <input
+                     type="text"
+                     value={newTagInputs[field]}
+                     onChange={e => setNewTagInputs(prev => ({ ...prev, [field]: e.target.value.toUpperCase() }))}
+                     onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                           e.preventDefault();
+                           handleAddTag(field);
+                        }
+                     }}
+                     placeholder={placeholder}
+                     className="flex-1 h-9 px-3 text-xs rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:border-blue-500"
+                  />
+                  <button
+                     type="button"
+                     onClick={() => handleAddTag(field)}
+                     disabled={!newTagInputs[field].trim() || isSavingSpecialRules}
+                     className="h-9 px-3 rounded-lg bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-xs font-medium hover:opacity-90 disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
+                  >
+                     <Plus size={13} /> Tambah
+                  </button>
+               </div>
+            </div>
+         );
+      };
+
+      return (
+         <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-gray-50 dark:bg-gray-950/40 space-y-5 pb-24">
+            {/* Header */}
+            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+               <div>
+                  <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                     Setting Aturan Staff, Kategori Ojol & Khusus
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                     Atur nama picker/staff masuk ke kategori batch apa saja agar kolom Scan Leader / Ojol otomatis berstatus sudah di-scan.
+                  </p>
+               </div>
+               <div className="flex items-center gap-2 shrink-0">
+                  <button
+                     type="button"
+                     onClick={() => persistSpecialRulesConfig(DEFAULT_SPECIAL_RULES_CONFIG)}
+                     disabled={isSavingSpecialRules}
+                     className="h-9 px-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
+                  >
+                     Reset Default
+                  </button>
+                  <button
+                     type="button"
+                     onClick={() => persistSpecialRulesConfig(specialRulesConfig)}
+                     disabled={isSavingSpecialRules}
+                     className="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                     {isSavingSpecialRules ? <RefreshCw size={13} className="animate-spin" /> : <Check size={13} />}
+                     <span>Simpan & Terapkan</span>
+                  </button>
+               </div>
+            </div>
+
+            {/* Card 1: Custom Per-Staff Rules */}
+            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-5 space-y-4">
+               <div>
+                  <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                     Aturan Kategori per Nama Picker / Staff
+                  </h4>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                     Contoh: RACHEL atau staff lain dimasukkan ke kategori OJOL, BLI, RSB, atau Semua (*) agar Scan Leader / Ojol otomatis tercentang saat dia menyelesaikan scan.
+                  </p>
+               </div>
+
+               {/* Add Rule Form */}
+               <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-800 space-y-3">
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                     <input
+                        type="text"
+                        value={newRuleStaffName}
+                        onChange={e => setNewRuleStaffName(e.target.value.toUpperCase())}
+                        placeholder="Ketik nama picker/staff (misal: RACHEL)"
+                        className="sm:w-64 h-9 px-3 text-xs font-medium rounded-lg bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:border-blue-500"
+                     />
+                     <button
+                        type="button"
+                        onClick={handleAddStaffRule}
+                        disabled={!newRuleStaffName.trim() || newRuleKeywords.length === 0 || isSavingSpecialRules}
+                        className="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+                     >
+                        <Plus size={14} />
+                        <span>Tambah Aturan Staff</span>
+                     </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                     <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 mr-1">Kategori berlaku:</span>
+                     {['*', ...allAvailableKeywords].map(kw => {
+                        const active = newRuleKeywords.includes(kw);
+                        return (
+                           <button
+                              key={kw}
+                              type="button"
+                              onClick={() => {
+                                 setNewRuleKeywords(prev =>
+                                    prev.includes(kw) ? prev.filter(x => x !== kw) : [...prev, kw]
+                                 );
+                              }}
+                              className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+                                 active
+                                    ? 'bg-blue-600 text-white border-blue-600'
+                                    : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-blue-400'
+                              }`}
+                           >
+                              {kw === '*' ? 'SEMUA (*)' : kw}
+                           </button>
+                        );
+                     })}
+                  </div>
+               </div>
+
+               {/* Existing Staff Rules Table */}
+               {(specialRulesConfig.staffKeywordRules || []).length === 0 ? (
+                  <p className="text-xs text-gray-400 py-3 text-center">
+                     Belum ada aturan kustom per staff. Tambahkan di atas jika ingin mengatur staff tertentu secara spesifik.
+                  </p>
+               ) : (
+                  <div className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden">
+                     {specialRulesConfig.staffKeywordRules.map(rule => (
+                        <div key={rule.staffName} className="p-3 bg-white dark:bg-gray-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                           <div className="font-semibold text-xs sm:text-sm text-gray-900 dark:text-gray-100 min-w-[160px]">
+                              {rule.staffName}
+                           </div>
+                           <div className="flex flex-wrap items-center gap-1.5 flex-1">
+                              {['*', ...allAvailableKeywords].map(kw => {
+                                 const active = rule.keywords.includes(kw);
+                                 return (
+                                    <button
+                                       key={kw}
+                                       type="button"
+                                       onClick={() => handleToggleRuleKeyword(rule.staffName, kw)}
+                                       className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
+                                          active
+                                             ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                                             : 'bg-gray-50 dark:bg-gray-800 text-gray-400 border-gray-200 dark:border-gray-700 hover:text-gray-600'
+                                       }`}
+                                    >
+                                       {kw === '*' ? 'SEMUA (*)' : kw}
+                                    </button>
+                                 );
+                              })}
+                           </div>
+                           <button
+                              type="button"
+                              onClick={() => handleRemoveStaffRule(rule.staffName)}
+                              className="p-1.5 text-gray-400 hover:text-red-600 rounded-md cursor-pointer self-end sm:self-center"
+                              title={`Hapus aturan ${rule.staffName}`}
+                           >
+                              <Trash2 size={14} />
+                           </button>
+                        </div>
+                     ))}
+                  </div>
+               )}
+            </div>
+
+            {/* Card 2 & 3: Tag Editors */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+               {renderTagCard(
+                  'Picker Auto-Leader (Umum: OJOL, BLI, Bundling, dll.)',
+                  'Picker yang otomatis mengisi Scan Leader / Ojol pada batch kategori umum.',
+                  'generalSpecialPickers',
+                  'Tambah nama picker (misal: RACHEL)',
+                  'emerald'
+               )}
+               {renderTagCard(
+                  'Picker Auto-Leader (Khusus RSB)',
+                  'Picker yang otomatis mengisi Scan Leader / Ojol pada batch RSB.',
+                  'rsbSpecialPickers',
+                  'Tambah nama picker RSB',
+                  'blue'
+               )}
+               {renderTagCard(
+                  'Kata Kunci Masuk Tab OJOL',
+                  'Nama batch yang mengandung kata kunci ini otomatis dikelompokkan ke tab OJOL.',
+                  'ojolTabKeywords',
+                  'Tambah kata kunci tab OJOL (misal: PAXEL)',
+                  'amber'
+               )}
+               {renderTagCard(
+                  'Kata Kunci Batch Khusus Umum',
+                  'Nama batch yang memakai aturan auto-leader khusus umum.',
+                  'generalSpecialKeywords',
+                  'Tambah kategori khusus (misal: SHOPEE)',
+                  'slate'
+               )}
+            </div>
+         </div>
+      );
+   };
 
    // --- MASS SEARCH STATE ---
    const [massSearchInputText, setMassSearchInputText] = useState('');
@@ -7765,16 +8211,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             pickersData = pickersList || [];
 
             if (vpsRes.data && vpsRes.data.length > 0) {
-               fetched = vpsRes.data.map((row: any) => ({
-                  id: row.id,
-                  excelFilename: row.excel_filename || row.batch_id,
-                  staffName: row.staff_name || 'LAINNYA',
-                  jumlah: row.jumlah ?? (Array.isArray(row.barcodes) ? row.barcodes.length : 0),
-                  timestamp: row.timestamp || row.created_at,
-                  batchId: row.batch_id,
-                  createdAt: row.created_at || row.timestamp,
-                  barcodes: Array.isArray(row.barcodes) ? row.barcodes : []
-               }));
+               fetched = vpsRes.data.map((row: any) => {
+                  const batchLabel = row.excel_filename || row.batch_id;
+                  return {
+                     id: row.id,
+                     excelFilename: batchLabel,
+                     staffName: resolveBatchStaffCategory(batchLabel, row.staff_name, specialRulesConfig.ojolTabKeywords),
+                     jumlah: row.jumlah ?? (Array.isArray(row.barcodes) ? row.barcodes.length : 0),
+                     timestamp: row.timestamp || row.created_at,
+                     batchId: row.batch_id,
+                     createdAt: row.created_at || row.timestamp,
+                     barcodes: Array.isArray(row.barcodes) ? row.barcodes : []
+                  };
+               });
             }
          } catch (sbErr: any) {
             if (sbErr?.name === 'AbortError' || sbErr?.message?.includes('aborted') || sbErr?.message?.includes('signal is aborted')) {
@@ -7825,15 +8274,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                   fetched = vpsBatches.map(b => {
                      const barcodes = itemsByBatch.get(b.id) || [];
-                     const upperName = (b.excel_filename || b.batch_no || '').toUpperCase();
-                     let matchedStaff = 'LAINNYA';
-                     for (const s of STAFF_NAMES) {
-                        const reg = new RegExp('(^|[^A-Z0-9])' + s + '([^A-Z0-9]|$)', 'i');
-                        if (reg.test(upperName)) {
-                           matchedStaff = s;
-                           break;
-                        }
-                     }
+                     const batchLabel = b.excel_filename || b.batch_no || '';
+                     const matchedStaff = resolveBatchStaffCategory(batchLabel, undefined, specialRulesConfig.ojolTabKeywords);
                      return {
                         id: b.id,
                         excelFilename: b.excel_filename || b.batch_no,
@@ -7878,9 +8320,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             }
          });
 
-         const SPECIAL_KEYWORDS = ['OJOL', 'BUNDLING', 'WLCL', 'WLS', 'WSL', 'CRBD', 'TRBD', 'SLC', 'RSB', 'BLIBLI', 'GIFT'];
-         const GENERAL_SPECIAL_PICKERS = ['SHELDA', 'RACHEL', 'REVAN'];
-         const RSB_SPECIAL_PICKERS = ['SHELDA', 'RACHEL', 'REVAN', 'MUKMIN', 'WAHID SURYONO', 'ZAKI TRISNAUFAL', 'ASEP'];
+         const ALL_SPECIAL_KEYWORDS = Array.from(new Set([...specialRulesConfig.generalSpecialKeywords, ...specialRulesConfig.ojolTabKeywords, 'RSB']));
+         const GENERAL_SPECIAL_PICKERS = specialRulesConfig.generalSpecialPickers;
+         const RSB_SPECIAL_PICKERS = specialRulesConfig.rsbSpecialPickers;
+         const STAFF_KEYWORD_RULES = specialRulesConfig.staffKeywordRules || [];
 
          fetched = fetched.map(item => {
             const leader = leaderMap.get(normalizeBatchKey(item.excelFilename)) || (item.batchId ? leaderMap.get(normalizeBatchKey(item.batchId)) : null);
@@ -7915,20 +8358,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             // Atau jika belum di-scan leader tetapi scan picker SUDAH SELESAI (misal petugas khusus sudah pulang & dihandover ke picker lain),
             // maka otomatis juga mengisi kolom scan leader/ojol/rsb dari nama picker yang menyelesaikan batch tsb.
             const upperBatchName = (item.excelFilename || item.batchId || '').toUpperCase();
-            const isSpecialBatch = SPECIAL_KEYWORDS.some(kw => upperBatchName.includes(kw));
-            if (!isLeaderScanned && isSpecialBatch) {
-               const isRSB = upperBatchName.includes('RSB');
-               const allowedSpecialStaff = isRSB ? RSB_SPECIAL_PICKERS : GENERAL_SPECIAL_PICKERS;
+            const isGeneralSpecialBatch = specialRulesConfig.generalSpecialKeywords.some(kw => matchesBatchKeyword(upperBatchName, kw))
+               || specialRulesConfig.ojolTabKeywords.some(kw => matchesBatchKeyword(upperBatchName, kw));
+            const isRSB = upperBatchName.includes('RSB');
+            const isSpecialBatch = isGeneralSpecialBatch || isRSB || ALL_SPECIAL_KEYWORDS.some(kw => matchesBatchKeyword(upperBatchName, kw));
 
-               const qualifyingStaff = pickerNames.filter(name => {
+            if (!isLeaderScanned && pickerNames.length > 0) {
+               const qualifyingFromCustom = pickerNames.filter(name => {
                   const upperName = (name || '').trim().toUpperCase();
-                  return allowedSpecialStaff.some(staff => upperName === staff || upperName.includes(staff) || staff.includes(upperName));
+                  return STAFF_KEYWORD_RULES.some(rule => {
+                     const rStaff = (rule.staffName || '').trim().toUpperCase();
+                     if (!rStaff) return false;
+                     const nameMatch = upperName === rStaff || upperName.includes(rStaff) || rStaff.includes(upperName);
+                     if (!nameMatch) return false;
+                     return (rule.keywords || []).some(kw => matchesBatchKeyword(upperBatchName, kw));
+                  });
                });
 
+               let qualifyingFromPreset: string[] = [];
+               if (isSpecialBatch) {
+                  const allowedSpecialStaff = isRSB ? RSB_SPECIAL_PICKERS : GENERAL_SPECIAL_PICKERS;
+                  qualifyingFromPreset = pickerNames.filter(name => {
+                     const upperName = (name || '').trim().toUpperCase();
+                     return allowedSpecialStaff.some(staff => {
+                        const s = (staff || '').trim().toUpperCase();
+                        return s && (upperName === s || upperName.includes(s) || s.includes(upperName));
+                     });
+                  });
+               }
+
+               const qualifyingStaff = Array.from(new Set([...qualifyingFromCustom, ...qualifyingFromPreset]));
                if (qualifyingStaff.length > 0) {
                   isLeaderScanned = true;
                   leaderName = qualifyingStaff.join(', ');
-               } else if (isPickerComplete && pickerNames.length > 0) {
+               } else if (isSpecialBatch && isPickerComplete) {
                   isLeaderScanned = true;
                   leaderName = pickerNames.join(', ');
                }
@@ -8942,15 +9405,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
          }
 
          // 3. Save to Supabase VPS admin_batch_imports table
-         const upperFilename = batchExcelFilename.toUpperCase();
-         let matchedStaff = 'LAINNYA';
-         for (const s of STAFF_NAMES) {
-            const reg = new RegExp('(^|[^A-Z0-9])' + s + '([^A-Z0-9]|$)', 'i');
-            if (reg.test(upperFilename)) {
-               matchedStaff = s;
-               break;
-            }
-         }
+         const matchedStaff = resolveBatchStaffCategory(batchExcelFilename);
          await supabase.from('admin_batch_imports').insert({
             id: newBatch.id,
             batch_id: newBatchNo,
@@ -10200,15 +10655,7 @@ Data yang dihapus tidak dapat dipulihkan.`)) {
                      sheetsProcessed++;
 
                      // Save to Supabase VPS admin_batch_imports table
-                     const upperFilename = file.name.toUpperCase();
-                     let matchedStaff = 'LAINNYA';
-                     for (const s of STAFF_NAMES) {
-                        const reg = new RegExp('(^|[^A-Z0-9])' + s + '([^A-Z0-9]|$)', 'i');
-                        if (reg.test(upperFilename)) {
-                           matchedStaff = s;
-                           break;
-                        }
-                     }
+                     const matchedStaff = resolveBatchStaffCategory(file.name);
                      supabase.from('admin_batch_imports').insert({
                         id: batchId,
                         batch_id: batchNo,
@@ -20840,8 +21287,18 @@ if (filterPackingShift !== 'ALL') {
                                     >
                                        Pencarian Massal
                                     </button>
+                                    {isSpecialRulesDevUnlocked && (
+                                    <button 
+                                       onClick={() => setActiveBatchTab('SPECIAL_RULES')} 
+                                       disabled={isAuditBusy}
+                                       className={`px-4 py-2 font-bold text-sm border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${activeBatchTab === 'SPECIAL_RULES' ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'} ${isAuditBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                                    >
+                                       Setting Ojol & Khusus
+                                    </button>
+                                    )}
                                  </div>
                               </div>
+                              {isSpecialRulesDevUnlocked && activeBatchTab === 'SPECIAL_RULES' && renderSpecialRulesTab()}
                               {/* MASS SEARCH UI */}
                                {activeBatchTab === 'MASS_SEARCH' && (
                                   <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-hidden bg-gray-50 dark:bg-gray-950/40">
@@ -21031,7 +21488,7 @@ if (filterPackingShift !== 'ALL') {
                                )}
 
 
-{activeBatchTab !== 'MASS_SEARCH' && (
+{activeBatchTab !== 'MASS_SEARCH' && activeBatchTab !== 'SPECIAL_RULES' && (
 <div className="flex flex-col w-full h-full overflow-hidden">
 {/* COMMON BATCH DATA SEARCH BAR (SINGLE / MASS PASTE VERTIKAL) */}
                               <div className="px-4 sm:px-6 py-3 border-b border-gray-200 dark:border-gray-800 flex flex-col gap-3 bg-white dark:bg-gray-900 shrink-0">
@@ -21771,7 +22228,7 @@ if (filterPackingShift !== 'ALL') {
                                        </div>
                                     </div>
                                     <div className="flex flex-wrap gap-1.5">
-                                       {['SEMUA', ...STAFF_NAMES, 'LAINNYA'].map(staff => {
+                                       {['SEMUA', ...STAFF_NAMES, 'OJOL', 'LAINNYA'].map(staff => {
                                           const count = staff === 'SEMUA' ? adminImports.length : adminImports.filter(item => item.staffName === staff).length;
                                           return (
                                           <button
@@ -23059,6 +23516,7 @@ if (filterPackingShift !== 'ALL') {
                                     </button>
 
                                     {currentAdmin?.username !== 'Tamu' && (
+                                    <>
                                     <button 
                                        onClick={() => setActiveBatchTab('MASS_SEARCH')} 
                                        disabled={isAuditBusy}
@@ -23066,9 +23524,20 @@ if (filterPackingShift !== 'ALL') {
                                     >
                                        Pencarian Massal
                                     </button>
+                                    {isSpecialRulesDevUnlocked && (
+                                    <button 
+                                       onClick={() => setActiveBatchTab('SPECIAL_RULES')} 
+                                       disabled={isAuditBusy}
+                                       className={`pb-3 pt-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeBatchTab === 'SPECIAL_RULES' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'} ${isAuditBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                                    >
+                                       Setting Ojol & Khusus
+                                    </button>
+                                    )}
+                                    </>
                                     )}
                                  </div>
                               </div>
+                              {isSpecialRulesDevUnlocked && activeBatchTab === 'SPECIAL_RULES' && renderSpecialRulesTab()}
                               {/* MASS SEARCH UI */}
                                {activeBatchTab === 'MASS_SEARCH' && (
                                   <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-hidden bg-gray-50 dark:bg-gray-950/40">
@@ -23258,7 +23727,7 @@ if (filterPackingShift !== 'ALL') {
                                )}
 
 
-{activeBatchTab !== 'MASS_SEARCH' && (
+{activeBatchTab !== 'MASS_SEARCH' && activeBatchTab !== 'SPECIAL_RULES' && (
 <div className="flex flex-col w-full h-full overflow-hidden">
 {/* COMMON BATCH DATA SEARCH BAR (SINGLE / MASS PASTE VERTIKAL) */}
                               <div className="px-4 sm:px-6 py-3 border-b border-gray-200 dark:border-gray-800 flex flex-col gap-3 bg-white dark:bg-gray-900 shrink-0">
@@ -23998,7 +24467,7 @@ if (filterPackingShift !== 'ALL') {
                                        </div>
                                     </div>
                                     <div className="flex flex-wrap gap-1.5">
-                                       {['SEMUA', ...STAFF_NAMES, 'LAINNYA'].map(staff => {
+                                       {['SEMUA', ...STAFF_NAMES, 'OJOL', 'LAINNYA'].map(staff => {
                                           const count = staff === 'SEMUA' ? adminImports.length : adminImports.filter(item => item.staffName === staff).length;
                                           return (
                                           <button

@@ -207,7 +207,7 @@ function IllustrationTema2({ className = '' }: { className?: string }) {
 
 // --- MEMOIZED COMPONENTS ---
 
-const ScanCard = React.memo(({ item, theme, index, onClick, isActuallyCancelled, role }: { item: ScannedItem, theme: any, index: number, onClick?: () => void, isActuallyCancelled?: boolean, role?: string }) => {
+const ScanCard = React.memo(({ item, theme, index, onClick, isActuallyCancelled, role, onDelete }: { item: ScannedItem, theme: any, index: number, onClick?: () => void, isActuallyCancelled?: boolean, role?: string, onDelete?: (item: ScannedItem) => void }) => {
    const isSortir = role === 'SORTIR';
    const isCancel = isSortir && (isActuallyCancelled || item.description?.toUpperCase().includes('[CANCEL]') || (item.priority === 'HIGH'));
 
@@ -243,9 +243,24 @@ const ScanCard = React.memo(({ item, theme, index, onClick, isActuallyCancelled,
                   {item.destination && <span className="mx-1">• {item.destination}</span>}
                </p>
             </div>
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center ${item.priority === 'HIGH' ? 'bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-400' : 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
-               }`}>
-               {item.priority === 'HIGH' ? <Zap size={16} fill="currentColor" /> : <CheckCircle2 size={16} />}
+            <div className="flex items-center gap-1.5 shrink-0">
+               {onDelete && (
+                  <button
+                     type="button"
+                     onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete(item);
+                     }}
+                     title={`Hapus ${item.barcode} dari Scan Cancel`}
+                     className="w-8 h-8 rounded-full flex items-center justify-center bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-900/30 dark:hover:bg-red-900/50 dark:text-red-400 transition-colors cursor-pointer"
+                  >
+                     <Trash2 size={14} />
+                  </button>
+               )}
+               <div className={`w-8 h-8 rounded-full flex items-center justify-center ${item.priority === 'HIGH' ? 'bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-400' : 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
+                  }`}>
+                  {item.priority === 'HIGH' ? <Zap size={16} fill="currentColor" /> : <CheckCircle2 size={16} />}
+               </div>
             </div>
          </div>
 
@@ -5014,6 +5029,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
    };
 
    const renderItemList = (emptyMsg: string, titleOverride?: string) => {
+      // Khusus profil GUDANG di menu SCAN CANCEL (LT3) saja
+      const canDeleteCancelItem = role === UserRole.GUDANG && currentView === 'CANCEL';
+
+      const handleDeleteGudangCancelItem = async (item: ScannedItem) => {
+         if (!canDeleteCancelItem) return;
+         if (!window.confirm(`Hapus scan cancel untuk resi ${item.barcode}?\nData ini juga akan dihapus permanen dari Supabase VPS.`)) {
+            return;
+         }
+         try {
+            const { error: delErr } = await supabase
+               .from('scanned_items')
+               .delete()
+               .eq('id', item.id);
+            if (delErr) throw delErr;
+            replicateBackupDelete('scanned_items', { column: 'id', value: item.id });
+            setItems(prev => prev.filter(i => i.id !== item.id));
+            setSuccessToast(`Resi ${item.barcode} dihapus dari Scan Cancel & Supabase VPS.`);
+            setTimeout(() => setSuccessToast(null), 4000);
+         } catch (err: any) {
+            alert(`Gagal menghapus data di Supabase VPS: ${err?.message || 'Unknown error'}`);
+         }
+      };
+
       // Uses filteredList and groupedList from parent scope
       const handleScanItemClick = (item: ScannedItem) => {
          const isCancel = cancelledSet.has((item.barcode || '').trim().toUpperCase()) || (item.description || '').toUpperCase().includes('[CANCEL]') || item.priority === 'HIGH';
@@ -5050,17 +5088,32 @@ export const Dashboard: React.FC<DashboardProps> = ({
                      {item.employee_name && <span className="mx-1">• {item.employee_name}</span>}
                   </p>
                </div>
-               <span
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-                     isCancel
-                        ? "bg-red-500/10 text-red-600 dark:text-red-400"
-                        : isOk
-                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                        : "bg-red-500/10 text-red-600 dark:text-red-400"
-                  }`}
-               >
-                  {isCancel ? "Cancel" : isOk ? "Selesai" : "Gagal"}
-               </span>
+               <div className="flex items-center gap-1.5 shrink-0">
+                  <span
+                     className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+                        isCancel
+                           ? "bg-red-500/10 text-red-600 dark:text-red-400"
+                           : isOk
+                           ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                           : "bg-red-500/10 text-red-600 dark:text-red-400"
+                     }`}
+                  >
+                     {isCancel ? "Cancel" : isOk ? "Selesai" : "Gagal"}
+                  </span>
+                  {canDeleteCancelItem && (
+                     <button
+                        type="button"
+                        onClick={(e) => {
+                           e.stopPropagation();
+                           handleDeleteGudangCancelItem(item);
+                        }}
+                        title={`Hapus ${item.barcode} dari Scan Cancel`}
+                        className="p-1.5 rounded-lg text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors cursor-pointer"
+                     >
+                        <Trash2 size={15} />
+                     </button>
+                  )}
+               </div>
             </div>
          );
       };
@@ -5308,6 +5361,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                     onClick={() => handleScanItemClick(item)} 
                                     isActuallyCancelled={cancelledSet.has(item.barcode.trim().toUpperCase())}
                                     role={role}
+                                    onDelete={canDeleteCancelItem ? handleDeleteGudangCancelItem : undefined}
                                  />
                               )
                            ))}
