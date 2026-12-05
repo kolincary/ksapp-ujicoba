@@ -47,48 +47,67 @@ const playPreview = (url: string) => {
    audio.play().catch(e => console.log(e));
 };
 
-const PositionOption = ({ pos, label, icon: Icon, currentPos, onClick }: {
+const PositionOption = ({ pos, label, icon: Icon, currentPos, onClick, isWarm }: {
    pos: 'left' | 'center' | 'right',
    label: string,
    icon: any,
    currentPos: 'left' | 'center' | 'right',
-   onClick: (pos: 'left' | 'center' | 'right') => void
-}) => (
-   <button
-      onClick={() => onClick(pos)}
-      className={`flex-1 min-w-[80px] sm:min-w-0 flex flex-col items-center justify-center gap-2 p-3 rounded-xl border transition-all ${currentPos === pos
-         ? 'bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-900/30 dark:border-blue-400 dark:text-blue-300 ring-1 ring-blue-500'
-         : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
+   onClick: (pos: 'left' | 'center' | 'right') => void,
+   isWarm?: boolean
+}) => {
+   const isActive = currentPos === pos;
+   const activeCls = isWarm
+      ? 'bg-[#FFF5E8] border-[#F5A623] text-[#B45309] dark:bg-amber-950/40 dark:border-amber-400 dark:text-amber-300 shadow-2xs ring-1 ring-[#FDBA4B]/30'
+      : 'bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-950/50 dark:border-blue-400 dark:text-blue-300 shadow-2xs ring-1 ring-blue-500/20';
+   const activeIconCls = isWarm ? 'bg-[#F5A623] text-white' : 'bg-blue-600 text-white';
+   return (
+      <button
+         type="button"
+         onClick={() => onClick(pos)}
+         className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+            isActive
+               ? activeCls
+               : 'bg-slate-50/70 dark:bg-gray-800/80 border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800'
          }`}
-   >
-      <div className={`p-2 rounded-full ${currentPos === pos ? 'bg-blue-200 dark:bg-blue-800' : 'bg-gray-100 dark:bg-gray-700'}`}>
-         <Icon size={18} />
-      </div>
-      <span className="text-xs font-bold text-center leading-tight">{label}</span>
-   </button>
-);
+      >
+         <span className={`w-6 h-6 rounded-lg flex items-center justify-center ${isActive ? activeIconCls : 'bg-slate-200/70 dark:bg-gray-700 text-slate-500 dark:text-gray-400'}`}>
+            <Icon size={14} strokeWidth={1.75} />
+         </span>
+         <span>{label}</span>
+      </button>
+   );
+};
 
-const SpeedOption = ({ speed, label, icon: Icon, colorClass, currentSpeed, onClick }: {
+const SpeedOption = ({ speed, label, icon: Icon, colorClass, currentSpeed, onClick, isWarm }: {
    speed: 'SLOW' | 'NORMAL' | 'FAST' | 'TURBO',
    label: string,
    icon: any,
-   colorClass: string,
+   colorClass?: string,
    currentSpeed: 'SLOW' | 'NORMAL' | 'FAST' | 'TURBO',
-   onClick: (speed: 'SLOW' | 'NORMAL' | 'FAST' | 'TURBO') => void
-}) => (
-   <button
-      onClick={() => onClick(speed)}
-      className={`flex-1 min-w-[110px] sm:min-w-0 flex flex-col items-center justify-center gap-2 p-3 rounded-xl border transition-all shrink-0 snap-start ${currentSpeed === speed
-         ? `bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-900/30 dark:border-blue-400 dark:text-blue-300 ring-1 ring-blue-500`
-         : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
+   onClick: (speed: 'SLOW' | 'NORMAL' | 'FAST' | 'TURBO') => void,
+   isWarm?: boolean
+}) => {
+   const isActive = currentSpeed === speed;
+   const activeCls = isWarm
+      ? 'bg-[#FFF5E8] border-[#F5A623] text-[#B45309] dark:bg-amber-950/40 dark:border-amber-400 dark:text-amber-300 shadow-2xs ring-1 ring-[#FDBA4B]/30'
+      : 'bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-950/50 dark:border-blue-400 dark:text-blue-300 shadow-2xs ring-1 ring-blue-500/20';
+   return (
+      <button
+         type="button"
+         onClick={() => onClick(speed)}
+         className={`flex flex-col items-center justify-center gap-2 py-3 px-2.5 rounded-xl border transition-all cursor-pointer ${
+            isActive
+               ? activeCls
+               : 'bg-slate-50/70 dark:bg-gray-800/80 border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800'
          }`}
-   >
-      <div className={`p-2 rounded-full ${currentSpeed === speed ? colorClass : 'bg-gray-100 dark:bg-gray-700'}`}>
-         <Icon size={18} />
-      </div>
-      <span className="text-xs font-bold text-center leading-tight">{label}</span>
-   </button>
-);
+      >
+         <span className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${isActive ? (isWarm ? 'bg-[#F5A623] text-white' : (colorClass || 'bg-blue-600 text-white')) : 'bg-slate-200/70 dark:bg-gray-700 text-slate-500 dark:text-gray-400'}`}>
+            <Icon size={16} strokeWidth={1.75} />
+         </span>
+         <span className="text-xs font-semibold text-center leading-tight">{label}</span>
+      </button>
+   );
+};
 
 const SoundOption = ({ label, selected, onClick, url, onPlay }: {
    label: string,
@@ -136,8 +155,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
    const [supaNewKey, setSupaNewKey] = useState('');
 
 
-   // Login Theme State (Tema 1 vs Tema 2)
+   // Login Theme State (Tema 1 vs Tema 2 vs Tema 3)
    const [loginTheme, setLoginTheme] = useState<LoginThemeVariant>(() => getActiveLoginTheme());
+   const isWarm = loginTheme === 'tema_3';
+   const activeToggleBg = isWarm ? 'bg-[#F5A623]' : 'bg-blue-600';
    const [isSavingTheme, setIsSavingTheme] = useState(false);
 
    // Secret Dev Mode Toggle Counters
@@ -351,9 +372,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       const isConfirm = pinStep === 'CONFIRM_NEW';
 
       /* =========================================================================
-         TEMA 2: SPLIT CARD (MIDNIGHT NAVY + MINIMALIST KEYPAD)
+         TEMA 2 (MIDNIGHT NAVY) & TEMA 3 (WARM AMBER)
          ========================================================================= */
-      if (loginTheme === 'tema_2') {
+      if (loginTheme === 'tema_2' || loginTheme === 'tema_3') {
+         const isTema3 = loginTheme === 'tema_3';
          const getTitle = () => {
             if (isOld) return 'Verifikasi keamanan';
             if (isNew) return 'PIN Baru';
@@ -374,7 +396,43 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
          return (
             <div className="pm-root w-full flex flex-col md:flex-row h-full relative" data-theme={isDarkMode ? 'dark' : 'light'}>
-               <style>{`
+               <style>{isTema3 ? `
+                  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+                  .pm-root {
+                     --surface: #FFFDF9;
+                     --text: #14142B;
+                     --muted: #7A7A8C;
+                     --line: #E8DCCB;
+                     --hover: #FFF5E8;
+                     --ring: #FDBA27;
+                     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+                  }
+                  .pm-root[data-theme='dark'] {
+                     --surface: #1F1D26;
+                     --text: #FFF5E8;
+                     --muted: #9A9AAE;
+                     --line: #2D2938;
+                     --hover: #2A2635;
+                     --ring: #FDBA4B;
+                  }
+                  .pm-surface { background: var(--surface); color: var(--text); }
+                  .pm-muted { color: var(--muted); }
+                  .pm-border { border-color: var(--line); }
+                  .pm-key { background: var(--surface); border-color: var(--line); color: var(--text); }
+                  .pm-key:hover:not(:disabled) { background: var(--hover); }
+                  .pm-dot-on { background: var(--text); border-color: var(--text); }
+                  .pm-focus:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+                  @keyframes pm-shake {
+                     0%, 100% { transform: translateX(0); }
+                     25%, 75% { transform: translateX(-6px); }
+                     50% { transform: translateX(6px); }
+                  }
+                  .pm-shake { animation: pm-shake 0.4s ease-in-out; }
+                  @media (prefers-reduced-motion: reduce) {
+                     .pm-shake { animation: none; }
+                  }
+               ` : `
                   @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap');
                   .pm-root {
                      --surface: #ffffff;
@@ -422,22 +480,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                )}
 
-               {/* Sisi Kiri: Identitas Keamanan Dark Navy */}
+               {/* Sisi Kiri: Identitas Keamanan */}
                <div
-                  className="relative flex items-center gap-4 overflow-hidden bg-[#0E1B2E] p-5 text-white md:w-1/2 md:flex-col md:justify-center md:gap-0 md:p-10 md:text-center"
-                  style={{
+                  className={`relative flex items-center gap-4 overflow-hidden p-5 md:w-1/2 md:flex-col md:justify-center md:gap-0 md:p-10 md:text-center ${
+                     isTema3
+                        ? 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] dark:from-[#3A2B18] dark:to-[#241B10] dark:text-[#FFF5E8]'
+                        : 'bg-[#0E1B2E] text-white'
+                  }`}
+                  style={isTema3 ? undefined : {
                      backgroundImage:
                         'radial-gradient(60% 50% at 12% 0%, rgba(90,130,210,0.24), transparent 70%), radial-gradient(55% 45% at 100% 100%, rgba(90,130,210,0.14), transparent 70%)'
                   }}
                >
-                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#F2B705] text-[#16191D] md:h-16 md:w-16 md:rounded-2xl shadow-sm">
+                  <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl md:h-16 md:w-16 md:rounded-2xl shadow-sm ${
+                     isTema3
+                        ? 'bg-[#FFFDF9] text-[#14142B] dark:bg-[#FDBA4B] dark:text-[#14142B]'
+                        : 'bg-[#F2B705] text-[#16191D]'
+                  }`}>
                      {getIcon()}
                   </div>
                   <div className="md:mt-6">
-                     <h2 id="pin-title" className="text-lg font-semibold md:text-2xl">
+                     <h2 id="pin-title" className="text-lg font-bold md:text-2xl">
                         {getTitle()}
                      </h2>
-                     <p className="mt-1 text-sm text-[#8FA0B8] md:mt-2 md:text-base">
+                     <p className={`mt-1 text-sm md:mt-2 md:text-base ${
+                        isTema3 ? 'text-[#14142B]/80 dark:text-[#FFF5E8]/80' : 'text-[#8FA0B8]'
+                     }`}>
                         {getSubtitle()}
                      </p>
                   </div>
@@ -675,327 +743,373 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         - Full screen on Mobile
         - WIDER on Desktop
       */}
-         <div className={`bg-white dark:bg-gray-900 w-full h-full md:h-auto md:max-h-[85vh] lg:max-h-[86vh] ${view === 'CHANGE_PIN' ? 'md:max-w-4xl' : 'md:max-w-2xl'} rounded-none md:rounded-[2rem] shadow-2xl relative z-10 overflow-hidden md:border border-gray-100 dark:border-gray-800 animate-[slideUp_0.3s_ease-out] flex flex-col transition-all duration-300 my-auto`}>
+         <div className={`bg-white dark:bg-gray-900 w-full h-full md:h-auto md:max-h-[88vh] ${view === 'CHANGE_PIN' ? 'md:max-w-4xl' : 'md:max-w-2xl'} rounded-none md:rounded-2xl shadow-2xl relative z-10 overflow-hidden md:border border-gray-200 dark:border-gray-800 animate-[slideUp_0.3s_ease-out] flex flex-col transition-all duration-300 my-auto`}>
 
             {view === 'MAIN' && (
-               <div className="flex flex-col h-full max-h-[85vh] min-h-0">
-                  <div className="w-12 h-1 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto my-3 md:hidden"></div>
-
+               <div className="flex flex-col h-full md:max-h-[88vh] min-h-0">
                   {/* Header */}
-                  <div className="flex justify-between items-center px-5 py-3.5 sm:px-6 sm:py-4 border-b border-gray-100 dark:border-gray-800 shrink-0">
-                     <h2 className="text-xl font-bold text-gray-900 dark:text-white">Pengaturan</h2>
-                     <button onClick={handleClose} className="p-2 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
-                        <X size={20} className="text-gray-500 dark:text-gray-400" />
+                  <div className="flex justify-between items-center px-5 py-3.5 sm:px-6 sm:py-4 bg-white dark:bg-gray-900 border-b border-slate-200/80 dark:border-gray-800 shrink-0">
+                     <div className="flex items-center gap-2.5">
+                        <span className={`w-8 h-8 rounded-xl border flex items-center justify-center ${
+                           isWarm
+                              ? 'bg-[#FFE7C2] text-[#F5A623] border-[#FDBA4B]/40 dark:bg-amber-950/50 dark:text-amber-400 dark:border-amber-900/50'
+                              : 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border-blue-100 dark:border-blue-900/50'
+                        }`}>
+                           <Monitor size={17} strokeWidth={1.75} />
+                        </span>
+                        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Pengaturan</h2>
+                     </div>
+                     <button
+                        type="button"
+                        onClick={handleClose}
+                        className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-gray-800 hover:bg-slate-200 dark:hover:bg-gray-700 flex items-center justify-center transition-colors cursor-pointer"
+                        aria-label="Tutup pengaturan"
+                     >
+                        <X size={18} strokeWidth={1.5} className="text-slate-500 dark:text-gray-400" />
                      </button>
                   </div>
 
-                  <div className="p-4 sm:p-6 overflow-y-auto flex-1 custom-scrollbar min-h-0 pb-12">
-                     {/* Account Info - Only on Main */}
-                     <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 rounded-2xl p-3.5 sm:p-4 mb-4 flex items-center gap-3.5 sm:gap-4 border border-gray-100 dark:border-gray-700 shadow-sm shrink-0">
-                     <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0 border border-blue-200 dark:border-blue-800">
-                        <Monitor size={24} />
+                  <div className={`p-4 sm:p-5 overflow-y-auto flex-1 custom-scrollbar min-h-0 space-y-4 ${isWarm ? 'bg-[#FFF5E8]/70 dark:bg-[#16141A]' : 'bg-slate-50/80 dark:bg-gray-950/60'}`}>
+                     {/* Account Card */}
+                     <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-slate-200/80 dark:border-gray-800 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-3.5 min-w-0">
+                           <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${
+                              isWarm
+                                 ? 'bg-[#FFE7C2] border-[#FDBA4B]/40 text-[#F5A623] dark:bg-amber-950/40 dark:border-amber-900/50 dark:text-amber-400'
+                                 : 'bg-blue-50 dark:bg-blue-950/40 border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400'
+                           }`}>
+                              <Monitor size={20} strokeWidth={1.75} />
+                           </div>
+                           <div className="min-w-0">
+                              <p className="text-xs text-slate-500 dark:text-gray-400 font-medium">Akun aktif</p>
+                              <p className="text-base font-bold text-slate-900 dark:text-white truncate">{employeeName || 'Unknown Employee'}</p>
+                              <p className="text-xs text-slate-500 dark:text-gray-400 truncate font-mono">{userEmail}</p>
+                           </div>
+                        </div>
+
+                        {employeeName && (
+                           <button
+                              type="button"
+                              onClick={() => setView('CHANGE_PIN')}
+                              className={`h-9 px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer ${
+                                 isWarm
+                                    ? 'bg-[#FFF5E8] border-[#FDBA4B]/60 hover:bg-[#FFE7C2] text-[#B45309] dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-300'
+                                    : 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-200/80 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300'
+                              }`}
+                           >
+                              <Lock size={14} strokeWidth={1.75} />
+                              <span>Ganti PIN</span>
+                              <ChevronRight size={14} strokeWidth={1.75} className="opacity-70" />
+                           </button>
+                        )}
                      </div>
-                     <div className="overflow-hidden flex-1">
-                        <p className="text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-0.5">Active Account</p>
-                        <div className="flex justify-between items-center">
-                           <div>
-                              <p className="text-lg font-bold text-gray-900 dark:text-white truncate">{employeeName || 'Unknown Employee'}</p>
-                              <p className="text-xs text-gray-400 truncate font-mono">{userEmail}</p>
+
+                     {/* Toggle & Action Cards - 2 Columns on Desktop, 1 Column on Mobile */}
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {toggleContinuousScan && (
+                           <button
+                              type="button"
+                              onClick={toggleContinuousScan}
+                              className="w-full flex items-center justify-between gap-3 p-3.5 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs hover:border-slate-300 dark:hover:border-gray-700 transition-all text-left cursor-pointer"
+                           >
+                              <div className="flex items-center gap-3 min-w-0">
+                                 <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${isContinuousScan ? 'bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900/50' : 'bg-slate-100 text-slate-500 border-slate-200/60 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'}`}>
+                                    <Infinity size={18} strokeWidth={1.75} />
+                                 </span>
+                                 <div className="min-w-0">
+                                    <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">Scan berkelanjutan</p>
+                                    <p className="text-xs text-slate-500 dark:text-gray-400 truncate">{isContinuousScan ? 'Kamera tetap terbuka' : 'Kamera auto-tutup'}</p>
+                                 </div>
+                              </div>
+                              <div className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${isContinuousScan ? activeToggleBg : 'bg-slate-200 dark:bg-gray-700'}`}>
+                                 <div className={`w-5 h-5 bg-white rounded-full shadow-xs transition-transform ${isContinuousScan ? 'translate-x-5' : 'translate-x-0'}`} />
+                              </div>
+                           </button>
+                        )}
+
+                        {/* Theme Toggle */}
+                        <button
+                           type="button"
+                           onClick={toggleTheme}
+                           className="w-full flex items-center justify-between gap-3 p-3.5 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs hover:border-slate-300 dark:hover:border-gray-700 transition-all text-left cursor-pointer"
+                        >
+                           <div className="flex items-center gap-3 min-w-0">
+                              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${isDarkMode ? 'bg-indigo-50 text-indigo-600 border-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-900/50' : 'bg-amber-50 text-amber-600 border-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/50'}`}>
+                                 {isDarkMode ? <Moon size={18} strokeWidth={1.75} /> : <Sun size={18} strokeWidth={1.75} />}
+                              </span>
+                              <div className="min-w-0">
+                                 <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">Tampilan</p>
+                                 <p className="text-xs text-slate-500 dark:text-gray-400 truncate">{isDarkMode ? 'Mode gelap aktif' : 'Mode terang aktif'}</p>
+                              </div>
                            </div>
-                        </div>
+                           <div className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${isDarkMode ? activeToggleBg : 'bg-slate-200 dark:bg-gray-700'}`}>
+                              <div className={`w-5 h-5 bg-white rounded-full shadow-xs transition-transform ${isDarkMode ? 'translate-x-5' : 'translate-x-0'}`} />
+                           </div>
+                        </button>
+
+                        {/* Sound Toggle */}
+                        <button
+                           type="button"
+                           onClick={toggleSound}
+                           className="w-full flex items-center justify-between gap-3 p-3.5 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs hover:border-slate-300 dark:hover:border-gray-700 transition-all text-left cursor-pointer"
+                        >
+                           <div className="flex items-center gap-3 min-w-0">
+                              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${isSoundEnabled ? 'bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50' : 'bg-slate-100 text-slate-500 border-slate-200/60 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'}`}>
+                                 {isSoundEnabled ? <Volume2 size={18} strokeWidth={1.75} /> : <VolumeX size={18} strokeWidth={1.75} />}
+                              </span>
+                              <div className="min-w-0">
+                                 <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">Suara efek</p>
+                                 <p className="text-xs text-slate-500 dark:text-gray-400 truncate">{isSoundEnabled ? 'Menyala' : 'Mati'}</p>
+                              </div>
+                           </div>
+                           <div className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${isSoundEnabled ? activeToggleBg : 'bg-slate-200 dark:bg-gray-700'}`}>
+                              <div className={`w-5 h-5 bg-white rounded-full shadow-xs transition-transform ${isSoundEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                           </div>
+                        </button>
+
+                        {/* Sound Selection */}
+                        {isSoundEnabled && (
+                           <button
+                              type="button"
+                              onClick={() => setView('SOUND_SETTINGS')}
+                              className="w-full flex items-center justify-between gap-3 p-3.5 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs hover:border-blue-300 dark:hover:border-blue-700 transition-all text-left cursor-pointer group"
+                           >
+                              <div className="flex items-center gap-3 min-w-0">
+                                 <span className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900/50 flex items-center justify-center shrink-0">
+                                    <Music size={18} strokeWidth={1.75} />
+                                 </span>
+                                 <div className="min-w-0">
+                                    <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">Pilihan suara</p>
+                                    <p className="text-xs text-slate-500 dark:text-gray-400 truncate">Atur nada sukses & error</p>
+                                 </div>
+                              </div>
+                              <ChevronRight size={18} strokeWidth={1.75} className="text-slate-400 group-hover:text-blue-600 shrink-0 transition-colors" />
+                           </button>
+                        )}
+
+                        {/* Vibration Toggle - Never wraps onto 2 lines */}
+                        <button
+                           type="button"
+                           onClick={toggleVibration}
+                           className={`w-full flex items-center justify-between gap-2.5 p-3.5 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs hover:border-slate-300 dark:hover:border-gray-700 transition-all text-left cursor-pointer ${!toggleContinuousScan ? '' : ''}`}
+                        >
+                           <div className="flex items-center gap-3 min-w-0">
+                              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${isVibrationEnabled ? 'bg-amber-50 text-amber-600 border-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/50' : 'bg-slate-100 text-slate-500 border-slate-200/60 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'}`}>
+                                 <Smartphone size={18} strokeWidth={1.75} />
+                              </span>
+                              <div className="min-w-0">
+                                 <p className="text-sm font-semibold text-slate-900 dark:text-white whitespace-nowrap">Mode getar</p>
+                                 <p className="text-xs text-slate-500 dark:text-gray-400 whitespace-nowrap">{isVibrationEnabled ? 'Aktif' : 'Non-aktif'}</p>
+                              </div>
+                           </div>
+                           <div className="flex items-center gap-2 shrink-0">
+                              {isVibrationEnabled && (
+                                 <span
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={(e) => {
+                                       e.stopPropagation();
+                                       if (navigator.vibrate) {
+                                          const success = navigator.vibrate([200]);
+                                          if (!success) alert("Browser memblokir getar. Ketuk layar terlebih dahulu.");
+                                       } else {
+                                          alert("Perangkat tidak mendukung fitur getar");
+                                       }
+                                    }}
+                                    className="px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800 hover:bg-amber-100 text-amber-700 dark:text-amber-300 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                                    title="Klik untuk tes getar"
+                                 >
+                                    Tes
+                                 </span>
+                              )}
+                              <div className={`w-11 h-6 rounded-full p-0.5 transition-colors ${isVibrationEnabled ? activeToggleBg : 'bg-slate-200 dark:bg-gray-700'}`}>
+                                 <div className={`w-5 h-5 bg-white rounded-full shadow-xs transition-transform ${isVibrationEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                              </div>
+                           </div>
+                        </button>
                      </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     {/* Change PIN Button */}
-                     {employeeName && (
-                        <button
-                           onClick={() => setView('CHANGE_PIN')}
-                           className="w-full flex items-center justify-between p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl active:scale-[0.98] transition-all shadow-sm group hover:border-blue-300 dark:hover:border-blue-700 h-full"
-                        >
-                           <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-900/20 dark:text-indigo-400 flex items-center justify-center group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900/40 transition-colors">
-                                 <Lock size={20} />
-                              </div>
-                              <div className="text-left">
-                                 <p className="font-bold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">Ganti PIN</p>
-                                 <p className="text-xs text-gray-500">Ubah kode akses keamanan</p>
-                              </div>
-                           </div>
-                           <ChevronRight size={20} className="text-gray-300 group-hover:text-indigo-500" />
-                        </button>
-                     )}
-
-                     {/* Continuous Scan Toggle */}
-                     {toggleContinuousScan && (
-                        <button
-                           onClick={toggleContinuousScan}
-                           className="w-full flex items-center justify-between p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl active:scale-[0.98] transition-all shadow-sm h-full"
-                        >
-                           <div className="flex items-center gap-4">
-                              <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isContinuousScan ? 'bg-teal-100 text-teal-600' : 'bg-gray-100 text-gray-400'}`}>
-                                 <Infinity size={22} />
-                              </div>
-                              <div className="text-left">
-                                 <p className="font-bold text-gray-900 dark:text-white">Scan Berkelanjutan</p>
-                                 <p className="text-xs text-gray-500">{isContinuousScan ? 'Kamera tetap terbuka' : 'Kamera auto-tutup'}</p>
-                              </div>
-                           </div>
-                           <div className={`w-12 h-6 rounded-full p-1 transition-colors ${isContinuousScan ? 'bg-blue-600' : 'bg-gray-200'}`}>
-                              <div className={`w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${isContinuousScan ? 'translate-x-6' : 'translate-x-0'}`}></div>
-                           </div>
-                        </button>
-                     )}
-
-                     {/* Theme Toggle */}
-                     <button
-                        onClick={toggleTheme}
-                        className="w-full flex items-center justify-between p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl active:scale-[0.98] transition-all shadow-sm h-full"
-                     >
-                        <div className="flex items-center gap-4">
-                           <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isDarkMode ? 'bg-purple-100 text-purple-600' : 'bg-orange-100 text-orange-600'}`}>
-                              {isDarkMode ? <Moon size={20} /> : <Sun size={20} />}
-                           </div>
-                           <div className="text-left">
-                              <p className="font-bold text-gray-900 dark:text-white">Tampilan</p>
-                              <p className="text-xs text-gray-500">{isDarkMode ? 'Dark Mode' : 'Light Mode'}</p>
-                           </div>
-                        </div>
-                        <div className={`w-12 h-6 rounded-full p-1 transition-colors ${isDarkMode ? 'bg-blue-600' : 'bg-gray-200'}`}>
-                           <div className={`w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${isDarkMode ? 'translate-x-6' : 'translate-x-0'}`}></div>
-                        </div>
-                     </button>
-
-                     {/* Sound Toggle */}
-                     <button
-                        onClick={toggleSound}
-                        className="w-full flex items-center justify-between p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl active:scale-[0.98] transition-all shadow-sm h-full"
-                     >
-                        <div className="flex items-center gap-4">
-                           <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isSoundEnabled ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
-                              {isSoundEnabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
-                           </div>
-                           <div className="text-left">
-                              <p className="font-bold text-gray-900 dark:text-white">Suara Efek</p>
-                              <p className="text-xs text-gray-500">{isSoundEnabled ? 'Nyala' : 'Mati'}</p>
-                           </div>
-                        </div>
-                        <div className={`w-12 h-6 rounded-full p-1 transition-colors ${isSoundEnabled ? 'bg-blue-600' : 'bg-gray-200'}`}>
-                           <div className={`w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${isSoundEnabled ? 'translate-x-6' : 'translate-x-0'}`}></div>
-                        </div>
-                     </button>
-
-                     {/* Sound Selection Menu Entry */}
-                     {isSoundEnabled && (
-                        <button
-                           onClick={() => setView('SOUND_SETTINGS')}
-                           className="w-full flex items-center justify-between p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl active:scale-[0.98] transition-all shadow-sm group hover:border-pink-300 dark:hover:border-pink-700 h-full"
-                        >
-                           <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-full bg-pink-100 text-pink-600 dark:bg-pink-900/20 dark:text-pink-400 flex items-center justify-center group-hover:bg-pink-200 dark:group-hover:bg-pink-900/40 transition-colors">
-                                 <Music size={20} />
-                              </div>
-                              <div className="text-left">
-                                 <p className="font-bold text-gray-900 dark:text-white group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">Pilihan Suara</p>
-                                 <p className="text-xs text-gray-500">Ganti nada success & error</p>
-                              </div>
-                           </div>
-                           <ChevronRight size={20} className="text-gray-300 group-hover:text-pink-500" />
-                        </button>
-                     )}
-
-                     {/* Vibration Toggle (NEW) */}
-                     <button
-                        onClick={toggleVibration}
-                        className="w-full flex items-center justify-between p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl active:scale-[0.98] transition-all shadow-sm h-full"
-                     >
-                        <div className="flex items-center gap-4">
-                           <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isVibrationEnabled ? 'bg-amber-100 text-amber-600' : 'bg-gray-100 text-gray-400'}`}>
-                              {isVibrationEnabled ? <Smartphone size={20} /> : <Smartphone size={20} className="opacity-50" />}
-                           </div>
-                           <div className="text-left">
-                              <p className="font-bold text-gray-900 dark:text-white">Mode Getar</p>
-                              <p className="text-xs text-gray-500">{isVibrationEnabled ? 'Aktif' : 'Non-aktif'}</p>
-                           </div>
-                        </div>
+                     {/* Kecepatan Scanner */}
+                     <div className="p-4 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs space-y-3">
                         <div className="flex items-center gap-3">
-                           {/* Test Button - Only show if enabled */}
-                           {isVibrationEnabled && (
-                              <div
-                                 onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (navigator.vibrate) {
-                                       const success = navigator.vibrate([200]);
-                                       if (!success) alert("Browser blocked vibration. Tap anywhere first.");
-                                    } else {
-                                       alert("Device does not support vibration API");
-                                    }
-                                 }}
-                                 className="px-2 py-1 bg-amber-100 text-amber-700 rounded text-[10px] font-bold cursor-pointer hover:bg-amber-200"
-                                 title="Klik untuk tes getar & beri izin browser"
-                              >
-                                 Test Getar
-                              </div>
-                           )}
-                           <div className={`w-12 h-6 rounded-full p-1 transition-colors ${isVibrationEnabled ? 'bg-blue-600' : 'bg-gray-200'}`}>
-                              <div className={`w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${isVibrationEnabled ? 'translate-x-6' : 'translate-x-0'}`}></div>
+                           <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                              <Gauge size={18} strokeWidth={1.75} />
+                           </span>
+                           <div>
+                              <p className="text-sm font-semibold text-slate-900 dark:text-white">Kecepatan scanner</p>
+                              <p className="text-xs text-slate-500 dark:text-gray-400">Atur responsivitas kamera saat membaca barcode</p>
                            </div>
                         </div>
-                     </button>
-
-                     {/* Scan Speed Selector */}
-                     <div className="p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm md:col-span-2 overflow-hidden">
-                        <div className="flex items-center justify-between mb-3">
-                           <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-full bg-cyan-100 dark:bg-cyan-900/30 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
-                                 <Gauge size={20} />
-                              </div>
-                              <div>
-                                 <p className="font-bold text-gray-900 dark:text-white">Kecepatan Scanner</p>
-                                 <p className="text-xs text-gray-500">Atur responsivitas kamera</p>
-                              </div>
-                           </div>
-                           <span className="text-[10px] text-gray-400 font-medium sm:hidden">Geser &rarr;</span>
-                        </div>
-                        <div className="flex gap-2.5 overflow-x-auto pb-1 pt-1 -mx-2 px-2 no-scrollbar snap-x touch-pan-x">
-                           <SpeedOption speed="SLOW" label="Lambat (Akurat)" icon={CheckSquare} colorClass="bg-green-100 text-green-600" currentSpeed={scanSpeed} onClick={setScanSpeed} />
-                           <SpeedOption speed="NORMAL" label="Normal (Stabil)" icon={ScanLine} colorClass="bg-blue-100 text-blue-600" currentSpeed={scanSpeed} onClick={setScanSpeed} />
-                           <SpeedOption speed="FAST" label="Cepat (Responsif)" icon={Zap} colorClass="bg-orange-100 text-orange-600" currentSpeed={scanSpeed} onClick={setScanSpeed} />
-                           <SpeedOption speed="TURBO" label="Kilat (Mode Balap)" icon={Infinity} colorClass="bg-red-100 text-red-600" currentSpeed={scanSpeed} onClick={setScanSpeed} />
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                           <SpeedOption speed="SLOW" label="Lambat (Akurat)" icon={CheckSquare} colorClass="bg-emerald-600 text-white" currentSpeed={scanSpeed} onClick={setScanSpeed} isWarm={isWarm} />
+                           <SpeedOption speed="NORMAL" label="Normal (Stabil)" icon={ScanLine} colorClass="bg-blue-600 text-white" currentSpeed={scanSpeed} onClick={setScanSpeed} isWarm={isWarm} />
+                           <SpeedOption speed="FAST" label="Cepat (Responsif)" icon={Zap} colorClass="bg-amber-500 text-white" currentSpeed={scanSpeed} onClick={setScanSpeed} isWarm={isWarm} />
+                           <SpeedOption speed="TURBO" label="Kilat (Balap)" icon={Infinity} colorClass="bg-rose-600 text-white" currentSpeed={scanSpeed} onClick={setScanSpeed} isWarm={isWarm} />
                         </div>
                      </div>
 
-                     {/* Scan Button Position */}
+                     {/* Posisi Tombol Scan */}
                      {setScanButtonPosition && (
-                        <div className="p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm md:col-span-2">
-                           <div className="flex items-center gap-3 mb-3">
-                              <div className="w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                                 <AlignLeft size={20} />
-                              </div>
+                        <div className="p-4 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs space-y-3">
+                           <div className="flex items-center gap-3">
+                              <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-gray-800 border border-slate-200/60 dark:border-gray-700 text-slate-600 dark:text-gray-300 flex items-center justify-center shrink-0">
+                                 <AlignLeft size={18} strokeWidth={1.75} />
+                              </span>
                               <div>
-                                 <p className="font-bold text-gray-900 dark:text-white">Posisi Tombol Scan</p>
-                                 <p className="text-xs text-gray-500">Atur tata letak tombol</p>
+                                 <p className="text-sm font-semibold text-slate-900 dark:text-white">Posisi tombol scan</p>
+                                 <p className="text-xs text-slate-500 dark:text-gray-400">Pilih letak tombol kamera di layar utama</p>
                               </div>
                            </div>
-                           <div className="grid grid-cols-3 gap-2">
-                              <PositionOption pos="left" label="Kiri" icon={AlignLeft} currentPos={scanButtonPosition as any} onClick={setScanButtonPosition} />
-                              <PositionOption pos="center" label="Tengah" icon={AlignCenter} currentPos={scanButtonPosition as any} onClick={setScanButtonPosition} />
-                              <PositionOption pos="right" label="Kanan" icon={AlignRight} currentPos={scanButtonPosition as any} onClick={setScanButtonPosition} />
+                           <div className="grid grid-cols-3 gap-2.5">
+                              <PositionOption pos="left" label="Kiri" icon={AlignLeft} currentPos={scanButtonPosition as any} onClick={setScanButtonPosition} isWarm={isWarm} />
+                              <PositionOption pos="center" label="Tengah" icon={AlignCenter} currentPos={scanButtonPosition as any} onClick={setScanButtonPosition} isWarm={isWarm} />
+                              <PositionOption pos="right" label="Kanan" icon={AlignRight} currentPos={scanButtonPosition as any} onClick={setScanButtonPosition} isWarm={isWarm} />
                            </div>
                         </div>
                      )}
-                     {/* Supabase Dynamic Config Button (Admin Only or Hidden Dev Menu) */}
-                     {devMode && role === UserRole.LEADER && (
-                        <button
-                           onClick={() => setView('SUPABASE_CONFIG')}
-                           className="w-full flex items-center justify-between p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl active:scale-[0.98] transition-all shadow-sm group hover:border-blue-500 dark:hover:border-blue-400 h-full md:col-span-2"
-                        >
-                           <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400 flex items-center justify-center group-hover:bg-blue-100 dark:group-hover:bg-blue-900/40 transition-colors">
-                                 <ShieldCheck size={20} />
-                              </div>
-                              <div className="text-left">
-                                 <p className="font-bold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">Konfigurasi Database</p>
-                                 <p className="text-xs text-gray-500">Atur Supabase URL & Anon Key</p>
-                              </div>
-                           </div>
-                           <ChevronRight size={20} className="text-gray-300 group-hover:text-blue-500" />
-                        </button>
-                     )}
 
-                     {/* Pilihan Tema Desain Form Login (Tema 1 vs Tema 2) */}
-                     <div className="col-span-1 md:col-span-2 bg-gray-50 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-700/80 rounded-2xl p-4">
-                        <div className="flex items-center justify-between mb-3">
-                           <div className="flex items-center gap-2.5">
-                              <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                                 <Palette size={18} />
-                              </div>
+                     {/* Tema Desain Form Login */}
+                     <div className="p-4 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs space-y-3">
+                        <div className="flex items-center justify-between">
+                           <div className="flex items-center gap-3">
+                              <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                                 <Palette size={18} strokeWidth={1.75} />
+                              </span>
                               <div>
-                                 <h4 className="text-sm font-bold text-gray-900 dark:text-white">Tema Desain Form Login</h4>
-                                 <p className="text-[11px] text-gray-500 dark:text-gray-400">Pilih tampilan layar login saat Anda mengakses aplikasi</p>
+                                 <h4 className="text-sm font-semibold text-slate-900 dark:text-white">Tema desain form login</h4>
+                                 <p className="text-xs text-slate-500 dark:text-gray-400">Pilih tampilan layar login & menu utama</p>
                               </div>
                            </div>
                            {isSavingTheme && (
-                              <span className="text-[10px] text-blue-600 dark:text-blue-400 font-medium flex items-center gap-1">
+                              <span className="text-xs text-blue-600 dark:text-blue-400 font-medium flex items-center gap-1">
                                  <Loader2 size={12} className="animate-spin" /> Menyimpan...
                               </span>
                            )}
                         </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                           {/* Tema 1 */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                            <button
+                              type="button"
                               onClick={() => handleSelectLoginTheme('tema_1')}
                               className={`relative flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                                  loginTheme === 'tema_1'
-                                    ? 'bg-blue-50/80 dark:bg-blue-900/20 border-blue-500 dark:border-blue-400 ring-2 ring-blue-500/20 shadow-xs'
-                                    : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                                    ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-500 dark:border-blue-400 ring-1 ring-blue-500/20'
+                                    : 'bg-slate-50/70 dark:bg-gray-800/60 border-slate-200 dark:border-gray-700 hover:bg-white dark:hover:bg-gray-800'
                               }`}
                            >
-                              <div className="w-10 h-10 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                                 <Monitor size={20} />
+                              <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+                                 <Monitor size={18} strokeWidth={1.75} />
                               </div>
-                              <div className="flex-1 min-w-0 pr-6">
-                                 <div className="flex items-center gap-1.5">
-                                    <span className="text-sm font-bold text-gray-900 dark:text-white">Tema 1</span>
-                                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300">
+                              <div className="flex-1 min-w-0 pr-5">
+                                 <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-sm font-semibold text-slate-900 dark:text-white">Tema 1</span>
+                                    <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
                                        Default
                                     </span>
                                  </div>
-                                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-snug">
-                                    Desain biru Kalindo dengan ilustrasi 3D warehouse & kartu mengambang responsif.
+                                 <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5 leading-snug">
+                                    Biru Kalindo & ilustrasi warehouse.
                                  </p>
                               </div>
                               {loginTheme === 'tema_1' && (
-                                 <div className="absolute top-3.5 right-3.5 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-xs">
-                                    <Check size={12} strokeWidth={3} />
+                                 <div className="absolute top-3.5 right-3.5 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center">
+                                    <Check size={12} strokeWidth={2.5} />
                                  </div>
                               )}
                            </button>
 
-                           {/* Tema 2 */}
                            <button
+                              type="button"
                               onClick={() => handleSelectLoginTheme('tema_2')}
                               className={`relative flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                                  loginTheme === 'tema_2'
-                                    ? 'bg-blue-50/80 dark:bg-blue-900/20 border-blue-500 dark:border-blue-400 ring-2 ring-blue-500/20 shadow-xs'
-                                    : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                                    ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-500 dark:border-blue-400 ring-1 ring-blue-500/20'
+                                    : 'bg-slate-50/70 dark:bg-gray-800/60 border-slate-200 dark:border-gray-700 hover:bg-white dark:hover:bg-gray-800'
                               }`}
                            >
-                              <div className="w-10 h-10 rounded-lg bg-[#0E1B2E] text-[#F2B705] border border-amber-500/30 flex items-center justify-center shrink-0 shadow-xs">
-                                 <ScanLine size={20} />
+                              <div className="w-9 h-9 rounded-xl bg-[#0E1B2E] text-[#F2B705] border border-amber-500/30 flex items-center justify-center shrink-0">
+                                 <ScanLine size={18} strokeWidth={1.75} />
                               </div>
-                              <div className="flex-1 min-w-0 pr-6">
-                                 <div className="flex items-center gap-1.5">
-                                    <span className="text-sm font-bold text-gray-900 dark:text-white">Tema 2</span>
-                                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                              <div className="flex-1 min-w-0 pr-5">
+                                 <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-sm font-semibold text-slate-900 dark:text-white">Tema 2</span>
+                                    <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
                                        Dark Navy
                                     </span>
                                  </div>
-                                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-snug">
-                                    Desain dark navy 2-kolom dengan ilustrasi paket & scanner laser.
+                                 <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5 leading-snug">
+                                    Dark navy & kartu stasiun bersih.
                                  </p>
                               </div>
                               {loginTheme === 'tema_2' && (
-                                 <div className="absolute top-3.5 right-3.5 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-xs">
-                                    <Check size={12} strokeWidth={3} />
+                                 <div className="absolute top-3.5 right-3.5 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center">
+                                    <Check size={12} strokeWidth={2.5} />
+                                 </div>
+                              )}
+                           </button>
+
+                           <button
+                              type="button"
+                              onClick={() => handleSelectLoginTheme('tema_3')}
+                              className={`relative flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                                 loginTheme === 'tema_3'
+                                    ? 'bg-[#FFF5E8] dark:bg-amber-950/30 border-[#F5A623] dark:border-amber-400 ring-1 ring-[#FDBA4B]/40'
+                                    : 'bg-slate-50/70 dark:bg-gray-800/60 border-slate-200 dark:border-gray-700 hover:bg-white dark:hover:bg-gray-800'
+                              }`}
+                           >
+                              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] flex items-center justify-center shrink-0 shadow-2xs">
+                                 <Sun size={18} strokeWidth={1.75} />
+                              </div>
+                              <div className="flex-1 min-w-0 pr-5">
+                                 <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-sm font-semibold text-slate-900 dark:text-white">Tema 3</span>
+                                    <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[#FFE7C2] text-[#B45309] dark:bg-amber-900/50 dark:text-amber-300">
+                                       Warm Cream
+                                    </span>
+                                 </div>
+                                 <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5 leading-snug">
+                                    Krem hangat, sudut membulat lembut & oranye.
+                                 </p>
+                              </div>
+                              {loginTheme === 'tema_3' && (
+                                 <div className="absolute top-3.5 right-3.5 w-5 h-5 rounded-full bg-[#F5A623] text-white flex items-center justify-center">
+                                    <Check size={12} strokeWidth={2.5} />
                                  </div>
                               )}
                            </button>
                         </div>
                      </div>
-                  </div>
 
-                  <div className="mt-8 text-center shrink-0">
-                     <p 
-                        onClick={handleVersionClick}
-                        className="text-xs text-gray-400 font-mono cursor-pointer active:scale-95 transition-transform"
-                     >
-                        v2.3 Cloud • Secure {devMode && <span className="text-orange-500 font-bold ml-1">DEV</span>}
-                     </p>
+                     {/* Dev Mode: Database Config */}
+                     {devMode && role === UserRole.LEADER && (
+                        <button
+                           type="button"
+                           onClick={() => setView('SUPABASE_CONFIG')}
+                           className="w-full flex items-center justify-between gap-4 p-4 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-2xl shadow-2xs hover:border-blue-500 transition-colors cursor-pointer text-left"
+                        >
+                           <div className="flex items-center gap-3">
+                              <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                                 <ShieldCheck size={18} strokeWidth={1.75} />
+                              </span>
+                              <div>
+                                 <p className="text-sm font-semibold text-slate-900 dark:text-white">Konfigurasi database</p>
+                                 <p className="text-xs text-slate-500 dark:text-gray-400">Atur Supabase URL & Anon Key</p>
+                              </div>
+                           </div>
+                           <ChevronRight size={18} strokeWidth={1.75} className="text-slate-400 shrink-0" />
+                        </button>
+                     )}
+
+                     {/* Footer Version (tap 7x for Dev Mode) */}
+                     <div className="pt-1 pb-2 text-center">
+                        <p
+                           onClick={handleVersionClick}
+                           className="text-xs text-slate-400 font-mono cursor-pointer select-none"
+                        >
+                           v2.3 Cloud • Secure {devMode && <span className="text-amber-500 font-semibold ml-1">DEV</span>}
+                        </p>
+                     </div>
                   </div>
                </div>
-            </div>
             )}
 
             {/* SOUND SETTINGS VIEW - FIXED SCROLL ISSUE */}

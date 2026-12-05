@@ -182,7 +182,7 @@ function PinModal({
   const refs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
-    if (theme !== 'tema_2') {
+    if (theme !== 'tema_2' && theme !== 'tema_3') {
       refs.current[0]?.focus();
     }
   }, [theme]);
@@ -210,7 +210,7 @@ function PinModal({
       setErr('PIN salah, coba lagi.');
       setPin('');
       setDigits(Array(LEN).fill(''));
-      if (theme !== 'tema_2') refs.current[0]?.focus();
+      if (theme !== 'tema_2' && theme !== 'tema_3') refs.current[0]?.focus();
       setTimeout(() => setShake(false), 450);
     } catch {
       if (value === '123456') {
@@ -245,9 +245,9 @@ function PinModal({
     }
   };
 
-  // Keyboard navigation for Tema 2
+  // Keyboard navigation for Tema 2 & Tema 3
   useEffect(() => {
-    if (theme !== 'tema_2') return;
+    if (theme !== 'tema_2' && theme !== 'tema_3') return;
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -277,9 +277,9 @@ function PinModal({
   };
 
   /* =========================================================================
-     TEMA 2: SPLIT CARD MODAL (MIDNIGHT NAVY & CIRCULAR KEYPAD)
+     TEMA 2 & 3: SPLIT CARD MODAL (MIDNIGHT NAVY & CIRCULAR KEYPAD)
      ========================================================================= */
-  if (theme === 'tema_2') {
+  if (theme === 'tema_2' || theme === 'tema_3') {
     return (
       <div
         className="pm-root fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-xs select-none"
@@ -1198,6 +1198,170 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         </div>
       )}
     </div>
+    );
+  }
+
+  /* =========================================================================
+     RENDER TEMA 3 (WARM CREAM & ORANGE SOFT - DESIGN.MD)
+     ========================================================================= */
+  if (activeTheme === 'tema_3') {
+    return (
+      <div
+        className={`min-h-[100dvh] w-full flex items-center justify-center p-0 sm:p-6 lg:p-8 select-none transition-colors duration-300 ${
+          dark ? 'bg-[#16141A] text-[#FFF5E8]' : 'bg-[#FFF5E8] text-[#14142B]'
+        }`}
+      >
+        <div
+          className={`w-full min-h-[100dvh] sm:min-h-0 sm:max-w-4xl sm:rounded-[40px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 transition-colors ${
+            dark
+              ? 'bg-[#1F1D26] border border-white/10 shadow-[0_30px_60px_rgba(0,0,0,0.45)]'
+              : 'bg-white shadow-[0_30px_60px_rgba(214,170,120,0.28)]'
+          }`}
+        >
+          {/* Left Warm Showcase Panel (Desktop) */}
+          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between p-8 bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] relative overflow-hidden">
+            <div className="relative z-10 flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-[14px] bg-white/85 flex items-center justify-center shadow-xs">
+                <ScanLine size={20} className="text-[#F5A623]" />
+              </div>
+              <span className="font-bold text-lg tracking-tight">Kalindo Scan</span>
+            </div>
+
+            <div className="relative z-10 space-y-4 my-auto py-8">
+              <div className="rounded-[28px] bg-white/90 p-5 shadow-[0_18px_30px_rgba(245,166,35,0.25)] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#FFE7C2] text-[#B45309]">
+                    Warehouse WMS
+                  </span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                </div>
+                <div>
+                  <p className="text-lg font-bold text-[#14142B]">Cepat, Hangat &amp; Presisi</p>
+                  <p className="text-xs text-[#6E6E82] mt-1 leading-relaxed">
+                    Pantau scan picker, packing, sortir, dan logistik dalam satu tampilan yang lembut di mata.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-[22px] bg-[#FF9C8E] text-white p-4 shadow-sm flex items-center justify-between">
+                <div>
+                  <p className="text-xs opacity-90">Status Server</p>
+                  <p className="text-sm font-bold">Cloud Real-Time Aktif</p>
+                </div>
+                <CheckCircle2 size={22} />
+              </div>
+            </div>
+
+            <p className="relative z-10 text-xs font-medium text-[#14142B]/70">
+              v2.3 Cloud &bull; Kalindo WMS
+            </p>
+          </div>
+
+          {/* Right Login Form */}
+          <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between min-h-[100dvh] sm:min-h-[540px]">
+            {/* Top Bar */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5 lg:hidden">
+                <div className="w-9 h-9 rounded-[14px] bg-[#FFE7C2] flex items-center justify-center">
+                  <ScanLine size={18} className="text-[#F5A623]" />
+                </div>
+                <span className="font-bold text-base">Kalindo Scan</span>
+              </div>
+              <span className="hidden lg:inline-block text-xs font-medium px-3 py-1 rounded-full bg-[#FFE7C2] text-[#B45309]">
+                Tema 3 &bull; Warm Cream
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setDark(!dark)}
+                className={`w-9 h-9 rounded-[14px] flex items-center justify-center transition-colors cursor-pointer ${
+                  dark
+                    ? 'bg-white/10 text-[#FDBA4B] hover:bg-white/15'
+                    : 'bg-[#FFE7C2] text-[#F5A623] hover:bg-[#FDBA4B]/30'
+                }`}
+                title="Ganti Mode"
+              >
+                {dark ? <Sun size={18} /> : <Moon size={18} />}
+              </button>
+            </div>
+
+            {/* Heading + Buttons */}
+            <div className="my-auto py-8 max-w-sm w-full mx-auto">
+              <p className={`text-xl font-normal ${dark ? 'text-[#C8C8D4]' : 'text-[#14142B]'}`}>
+                Selamat datang,
+              </p>
+              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight mt-0.5">
+                Masuk ke Kalindo Scan
+              </h1>
+              <p className={`text-sm mt-2 leading-relaxed ${dark ? 'text-[#9A9AAE]' : 'text-[#7A7A8C]'}`}>
+                Gunakan akun Google terdaftar untuk mulai scan atau masuk ke Admin Panel.
+              </p>
+
+              {error && (
+                <div
+                  role="alert"
+                  className="mt-5 flex items-start gap-2.5 rounded-[16px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600"
+                >
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                  <span className="flex-1">{error}</span>
+                  <button onClick={() => setError(null)} className="p-0.5 hover:opacity-75">
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+
+              <button
+                onClick={handleGoogleClick}
+                disabled={loading}
+                className="mt-6 w-full h-12 rounded-[16px] bg-gradient-to-b from-[#FDBE55] to-[#F9B13C] text-white font-semibold text-sm flex items-center justify-center gap-3 shadow-[0_10px_20px_rgba(253,186,75,0.45)] hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-70 cursor-pointer"
+              >
+                <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-2xs">
+                  {loading ? <Loader2 size={15} className="animate-spin text-[#F5A623]" /> : <GoogleLogo />}
+                </span>
+                <span>{loading ? 'Memeriksa akun…' : 'Login dengan Google'}</span>
+              </button>
+
+              <div className="hidden" ref={gRefTema2} />
+
+              <div className="my-5 flex items-center gap-3">
+                <span className={`flex-1 border-t ${dark ? 'border-white/10' : 'border-[#F0EAE0]'}`} />
+                <span className={`text-xs ${dark ? 'text-[#88889A]' : 'text-[#B5B5B5]'}`}>atau</span>
+                <span className={`flex-1 border-t ${dark ? 'border-white/10' : 'border-[#F0EAE0]'}`} />
+              </div>
+
+              <button
+                onClick={handleAdminClick}
+                className={`w-full h-11 rounded-[16px] border text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                  dark
+                    ? 'border-white/15 bg-white/5 text-[#FFF5E8] hover:bg-white/10'
+                    : 'border-[#F0E2CD] bg-[#FFF5E8] text-[#14142B] hover:bg-[#FFE7C2]'
+                }`}
+              >
+                <ShieldCheck size={16} className="text-[#F5A623]" />
+                <span>Login Admin Panel</span>
+              </button>
+            </div>
+
+            <p className={`text-center text-xs ${dark ? 'text-[#88889A]' : 'text-[#B5B5B5]'}`}>
+              Protokol Keselamatan Gudang &bull; Kalindo WMS
+            </p>
+          </div>
+        </div>
+
+        {toast && (
+          <div
+            role="status"
+            className="fixed left-1/2 top-4 z-[60] flex -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-[#14142B] px-4 py-2.5 text-sm text-white shadow-xl"
+          >
+            {toast.ok ? (
+              <CheckCircle2 size={16} className="text-[#FDBA4B] shrink-0" />
+            ) : (
+              <AlertTriangle size={16} className="text-[#FF9C8E] shrink-0" />
+            )}
+            <span>{toast.msg}</span>
+          </div>
+        )}
+      </div>
     );
   }
 

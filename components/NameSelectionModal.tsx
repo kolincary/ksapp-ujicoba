@@ -321,9 +321,10 @@ export const NameSelectionModal: React.FC<NameSelectionModalProps> = ({ onSelect
     const isVerifying = currentStep === 'VERIFY';
 
     /* =========================================================================
-       TEMA 2: SPLIT CARD (MIDNIGHT NAVY + MINIMALIST KEYPAD)
+       TEMA 2 (MIDNIGHT NAVY) & TEMA 3 (WARM AMBER)
        ========================================================================= */
-    if (activeTheme === 'tema_2') {
+    if (activeTheme === 'tema_2' || activeTheme === 'tema_3') {
+      const isTema3 = activeTheme === 'tema_3';
       const getTitle = () => {
         if (isCreating) return 'Buat PIN Baru';
         if (isConfirming) return 'Konfirmasi PIN';
@@ -354,7 +355,43 @@ export const NameSelectionModal: React.FC<NameSelectionModalProps> = ({ onSelect
           data-theme={isDarkMode ? 'dark' : 'light'}
           onMouseDown={handleBackFromPin}
         >
-          <style>{`
+          <style>{isTema3 ? `
+            @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+            .pm-root {
+              --surface: #FFFDF9;
+              --text: #14142B;
+              --muted: #7A7A8C;
+              --line: #E8DCCB;
+              --hover: #FFF5E8;
+              --ring: #FDBA27;
+              font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            }
+            .pm-root[data-theme='dark'] {
+              --surface: #1F1D26;
+              --text: #FFF5E8;
+              --muted: #9A9AAE;
+              --line: #2D2938;
+              --hover: #2A2635;
+              --ring: #FDBA4B;
+            }
+            .pm-surface { background: var(--surface); color: var(--text); }
+            .pm-muted { color: var(--muted); }
+            .pm-border { border-color: var(--line); }
+            .pm-key { background: var(--surface); border-color: var(--line); color: var(--text); }
+            .pm-key:hover:not(:disabled) { background: var(--hover); }
+            .pm-dot-on { background: var(--text); border-color: var(--text); }
+            .pm-focus:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+            @keyframes pm-shake {
+              0%, 100% { transform: translateX(0); }
+              25%, 75% { transform: translateX(-6px); }
+              50% { transform: translateX(6px); }
+            }
+            .pm-shake { animation: pm-shake 0.4s ease-in-out; }
+            @media (prefers-reduced-motion: reduce) {
+              .pm-shake { animation: none; }
+            }
+          ` : `
             @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap');
             .pm-root {
               --surface: #ffffff;
@@ -414,22 +451,32 @@ export const NameSelectionModal: React.FC<NameSelectionModalProps> = ({ onSelect
               </div>
             )}
 
-            {/* Sisi Kiri: Identitas Keamanan Dark Navy */}
+            {/* Sisi Kiri: Identitas Keamanan */}
             <div
-              className="relative flex items-center gap-4 overflow-hidden bg-[#0E1B2E] p-5 text-white md:flex-col md:justify-center md:gap-0 md:p-10 md:text-center"
-              style={{
+              className={`relative flex items-center gap-4 overflow-hidden p-5 md:flex-col md:justify-center md:gap-0 md:p-10 md:text-center ${
+                isTema3
+                  ? 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] dark:from-[#3A2B18] dark:to-[#241B10] dark:text-[#FFF5E8]'
+                  : 'bg-[#0E1B2E] text-white'
+              }`}
+              style={isTema3 ? undefined : {
                 backgroundImage:
                   'radial-gradient(60% 50% at 12% 0%, rgba(90,130,210,0.24), transparent 70%), radial-gradient(55% 45% at 100% 100%, rgba(90,130,210,0.14), transparent 70%)'
               }}
             >
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#F2B705] text-[#16191D] md:h-16 md:w-16 md:rounded-2xl shadow-sm">
+              <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl md:h-16 md:w-16 md:rounded-2xl shadow-sm ${
+                isTema3
+                  ? 'bg-[#FFFDF9] text-[#14142B] dark:bg-[#FDBA4B] dark:text-[#14142B]'
+                  : 'bg-[#F2B705] text-[#16191D]'
+              }`}>
                 {getIcon()}
               </div>
               <div className="md:mt-6">
-                <h2 id="pin-title" className="text-lg font-semibold md:text-2xl">
+                <h2 id="pin-title" className="text-lg font-bold md:text-2xl">
                   {getTitle()}
                 </h2>
-                <p className="mt-1 text-sm text-[#8FA0B8] md:mt-2 md:text-base">
+                <p className={`mt-1 text-sm md:mt-2 md:text-base ${
+                  isTema3 ? 'text-[#14142B]/80 dark:text-[#FFF5E8]/80' : 'text-[#8FA0B8]'
+                }`}>
                   {getLeftSubtitle()}
                 </p>
               </div>

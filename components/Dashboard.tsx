@@ -9,12 +9,12 @@ import { supabase, supabaseNew, supabaseLeader } from '../services/supabaseClien
 import { supabaseBundling } from '../services/supabaseBundlingClient';
 import { PinModal } from './PinModal';
 import { getActiveLoginTheme, LoginThemeVariant } from '../services/themeSyncService';
-import { 
-  replicateBackupInsert, 
-  replicateBackupUpsert, 
-  replicateBackupUpdate, 
-  replicateBackupDelete,
-  syncBackupConfigFromCloud 
+import {
+   replicateBackupInsert,
+   replicateBackupUpsert,
+   replicateBackupUpdate,
+   replicateBackupDelete,
+   syncBackupConfigFromCloud
 } from '../services/dualSupabaseService';
 
 import { Users, UserPlus, Shield } from 'lucide-react';
@@ -125,83 +125,83 @@ export const getBarcodeCandidates = (raw: string): string[] => {
 
 // --- TEMA 2 ASSETS ---
 const MarkTema2 = ({ size = 34 }: { size?: number }) => (
-  <div
-    className="grid place-items-center rounded-xl bg-[#F2B705] text-[#16191D] shadow-sm shrink-0"
-    style={{ width: size, height: size }}
-  >
-    <ScanLine size={size * 0.55} strokeWidth={2.4} />
-  </div>
+   <div
+      className="grid place-items-center rounded-xl bg-[#F2B705] text-[#16191D] shadow-sm shrink-0"
+      style={{ width: size, height: size }}
+   >
+      <ScanLine size={size * 0.55} strokeWidth={2.4} />
+   </div>
 );
 
 function IllustrationTema2({ className = '' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 520 400"
-      className={className}
-      role="img"
-      aria-label="Kotak paket terbuka dengan label barcode yang dipindai pemindai genggam"
-    >
-      <defs>
-        <pattern id="pk_dash_bc" width="9" height="1" patternUnits="userSpaceOnUse">
-          <rect width="2" height="1" fill="#16191D" />
-          <rect x="3" width="1" height="1" fill="#16191D" />
-          <rect x="5" width="1" height="1" fill="#16191D" />
-        </pattern>
-      </defs>
-      <path
-        d="M10 110 C110 30 210 150 300 70 S450 50 510 14"
-        fill="none"
-        stroke="#fff"
-        strokeOpacity=".16"
-        strokeWidth="2"
-        strokeDasharray="6 9"
-      />
-      <ellipse cx="260" cy="388" rx="160" ry="14" fill="#000" opacity=".28" />
+   return (
+      <svg
+         viewBox="0 0 520 400"
+         className={className}
+         role="img"
+         aria-label="Kotak paket terbuka dengan label barcode yang dipindai pemindai genggam"
+      >
+         <defs>
+            <pattern id="pk_dash_bc" width="9" height="1" patternUnits="userSpaceOnUse">
+               <rect width="2" height="1" fill="#16191D" />
+               <rect x="3" width="1" height="1" fill="#16191D" />
+               <rect x="5" width="1" height="1" fill="#16191D" />
+            </pattern>
+         </defs>
+         <path
+            d="M10 110 C110 30 210 150 300 70 S450 50 510 14"
+            fill="none"
+            stroke="#fff"
+            strokeOpacity=".16"
+            strokeWidth="2"
+            strokeDasharray="6 9"
+         />
+         <ellipse cx="260" cy="388" rx="160" ry="14" fill="#000" opacity=".28" />
 
-      {/* Clipboard */}
-      <g transform="translate(374 196) rotate(8)">
-        <rect width="104" height="140" rx="9" fill="#EDE8DB" />
-        <rect x="32" y="-8" width="40" height="18" rx="5" fill="#3A4A66" />
-        {[40, 68, 96].map((y) => (
-          <g key={y}>
-            <path
-              d={`M14 ${y} l5 5 9-10`}
-              stroke="#2E7D5B"
-              strokeWidth="3"
-              fill="none"
-              strokeLinecap="round"
-            />
-            <rect x="38" y={y - 4} width="52" height="5" rx="2.5" fill="#B9B2A0" />
-          </g>
-        ))}
-      </g>
+         {/* Clipboard */}
+         <g transform="translate(374 196) rotate(8)">
+            <rect width="104" height="140" rx="9" fill="#EDE8DB" />
+            <rect x="32" y="-8" width="40" height="18" rx="5" fill="#3A4A66" />
+            {[40, 68, 96].map((y) => (
+               <g key={y}>
+                  <path
+                     d={`M14 ${y} l5 5 9-10`}
+                     stroke="#2E7D5B"
+                     strokeWidth="3"
+                     fill="none"
+                     strokeLinecap="round"
+                  />
+                  <rect x="38" y={y - 4} width="52" height="5" rx="2.5" fill="#B9B2A0" />
+               </g>
+            ))}
+         </g>
 
-      {/* Kotak Paket Karton */}
-      <polygon points="185,238 260,200 250,158 168,196" fill="#D8B488" />
-      <polygon points="260,200 335,238 352,198 270,158" fill="#C9A173" />
-      <polygon points="260,200 335,238 260,276 185,238" fill="#6F5233" />
-      <polygon points="185,238 260,276 260,386 185,348" fill="#B58A5B" />
-      <polygon points="260,276 335,238 335,348 260,386" fill="#9C7449" />
-      <polygon points="185,238 260,276 238,302 162,264" fill="#C79B69" />
-      <polygon points="260,276 335,238 358,264 282,302" fill="#B38956" />
+         {/* Kotak Paket Karton */}
+         <polygon points="185,238 260,200 250,158 168,196" fill="#D8B488" />
+         <polygon points="260,200 335,238 352,198 270,158" fill="#C9A173" />
+         <polygon points="260,200 335,238 260,276 185,238" fill="#6F5233" />
+         <polygon points="185,238 260,276 260,386 185,348" fill="#B58A5B" />
+         <polygon points="260,276 335,238 335,348 260,386" fill="#9C7449" />
+         <polygon points="185,238 260,276 238,302 162,264" fill="#C79B69" />
+         <polygon points="260,276 335,238 358,264 282,302" fill="#B38956" />
 
-      {/* Label Barcode */}
-      <g transform="matrix(1 -0.507 0 1 260 276)">
-        <rect x="9" y="46" width="57" height="48" rx="3" fill="#fff" />
-        <rect x="14" y="54" width="47" height="22" fill="url(#pk_dash_bc)" />
-        <rect x="14" y="82" width="47" height="3" rx="1.5" fill="#B9B2A0" />
-        <rect x="6" y="52" width="63" height="3" rx="1.5" fill="#F2B705" />
-      </g>
+         {/* Label Barcode */}
+         <g transform="matrix(1 -0.507 0 1 260 276)">
+            <rect x="9" y="46" width="57" height="48" rx="3" fill="#fff" />
+            <rect x="14" y="54" width="47" height="22" fill="url(#pk_dash_bc)" />
+            <rect x="14" y="82" width="47" height="3" rx="1.5" fill="#B9B2A0" />
+            <rect x="6" y="52" width="63" height="3" rx="1.5" fill="#F2B705" />
+         </g>
 
-      {/* Pemindai Genggam */}
-      <polygon points="350,116 268,322 328,336" fill="#F2B705" opacity=".16" />
-      <g transform="translate(332 96) rotate(-24)">
-        <rect width="84" height="34" rx="10" fill="#1F2A3D" />
-        <rect x="8" y="8" width="16" height="18" rx="4" fill="#F2B705" />
-        <rect x="44" y="26" width="26" height="70" rx="10" fill="#2A3A55" />
-      </g>
-    </svg>
-  );
+         {/* Pemindai Genggam */}
+         <polygon points="350,116 268,322 328,336" fill="#F2B705" opacity=".16" />
+         <g transform="translate(332 96) rotate(-24)">
+            <rect width="84" height="34" rx="10" fill="#1F2A3D" />
+            <rect x="8" y="8" width="16" height="18" rx="4" fill="#F2B705" />
+            <rect x="44" y="26" width="26" height="70" rx="10" fill="#2A3A55" />
+         </g>
+      </svg>
+   );
 }
 
 
@@ -299,6 +299,54 @@ const ScanCard = React.memo(({ item, theme, index, onClick, isActuallyCancelled,
 });
 
 
+const WarehouseLabelScene: React.FC<{ className?: string }> = ({ className = '' }) => (
+   <svg viewBox="0 0 360 220" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+      {/* Subtle desk shadow */}
+      <ellipse cx="220" cy="198" rx="115" ry="10" fill="#92400E" opacity="0.16" />
+
+      {/* Corrugated Parcel */}
+      <g transform="translate(132 76)">
+         <path d="M18 14 L78 0 L138 14 L126 30 L18 30 Z" fill="#FFF7EB" opacity="0.92" />
+         <rect x="14" y="24" width="114" height="94" rx="12" fill="#FFFDF9" />
+         <path d="M126 24 L140 14 L140 104 C140 110 135 115 128 118 L126 24 Z" fill="#FDE6C4" />
+         {/* Kraft Packing Tape */}
+         <rect x="60" y="10" width="22" height="28" rx="3" fill="#B45309" opacity="0.24" />
+         {/* Thermal Shipping Label */}
+         <rect x="28" y="46" width="86" height="56" rx="6" fill="#FFFFFF" stroke="#E8DCCB" strokeWidth="1.5" />
+         <rect x="36" y="54" width="34" height="5" rx="2" fill="#14142B" opacity="0.82" />
+         <rect x="36" y="63" width="52" height="3.5" rx="1.5" fill="#7A7A8C" opacity="0.55" />
+         {/* Crisp Barcode */}
+         <g fill="#14142B" opacity="0.86">
+            <rect x="36" y="74" width="3" height="20" />
+            <rect x="42" y="74" width="1.5" height="20" />
+            <rect x="46" y="74" width="4.5" height="20" />
+            <rect x="53" y="74" width="2" height="20" />
+            <rect x="58" y="74" width="3.5" height="20" />
+            <rect x="64" y="74" width="1.5" height="20" />
+            <rect x="69" y="74" width="5" height="20" />
+            <rect x="77" y="74" width="2" height="20" />
+            <rect x="82" y="74" width="3" height="20" />
+            <rect x="88" y="74" width="1.5" height="20" />
+            <rect x="93" y="74" width="4" height="20" />
+            <rect x="100" y="74" width="2.5" height="20" />
+         </g>
+      </g>
+
+      {/* Subtle Scan Line */}
+      <line x1="172" y1="158" x2="254" y2="158" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+      <polygon points="274,62 184,154 248,162 284,72" fill="#DC2626" opacity="0.09" />
+
+      {/* Handheld Barcode Scanner */}
+      <g transform="translate(262 24) rotate(18)">
+         <rect x="30" y="38" width="16" height="48" rx="8" fill="#14142B" />
+         <rect x="34" y="46" width="4" height="22" rx="2" fill="#FDBA27" opacity="0.9" />
+         <rect x="4" y="12" width="50" height="30" rx="12" fill="#14142B" />
+         <rect x="14" y="18" width="32" height="8" rx="4" fill="#2A2A4A" />
+         <rect x="0" y="16" width="8" height="22" rx="4" fill="#B91C1C" opacity="0.85" />
+      </g>
+   </svg>
+);
+
 // --- MAIN COMPONENT ---
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -338,6 +386,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
    }, []);
 
    const isTema2 = activeLoginTheme === 'tema_2';
+   const isTema3 = activeLoginTheme === 'tema_3';
+   const isCleanTheme = isTema2 || isTema3;
 
    // Settings States
    const [isSoundEnabled, setIsSoundEnabled] = useState(true);
@@ -374,7 +424,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
          try {
             const cached = localStorage.getItem('kalindo_profile_config');
             if (cached) cfg = JSON.parse(cached);
-         } catch (e) {}
+         } catch (e) { }
       }
       if (!cfg || !Array.isArray(cfg)) return true;
       const checker = cfg.find((p: any) => p.role === UserRole.CHECKER || p.role === 'CHECKER');
@@ -385,7 +435,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       const fetchGlobalSettings = async () => {
          try {
             // Sinkronisasi kredensial Supabase Cadangan terbaru dari Supabase VPS (app_settings)
-            syncBackupConfigFromCloud().catch(() => {});
+            syncBackupConfigFromCloud().catch(() => { });
 
             const { data, error } = await supabase.from('app_settings').select('*').eq('id', 1).single();
             if (!error && data) {
@@ -404,7 +454,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       // Interval otomatis periksa pembaruan setting Supabase Cadangan setiap 3 menit
       const backupSyncInterval = setInterval(() => {
-         syncBackupConfigFromCloud().catch(() => {});
+         syncBackupConfigFromCloud().catch(() => { });
       }, 180000);
 
       // Sync Profiles Config in realtime
@@ -415,7 +465,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                setActiveProfilesConfig(data);
                localStorage.setItem('kalindo_profile_config', JSON.stringify(data));
             }
-         } catch (e) {}
+         } catch (e) { }
       };
       fetchProfilesConfig();
 
@@ -427,7 +477,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             try {
                const cached = localStorage.getItem('kalindo_profile_config');
                if (cached) setActiveProfilesConfig(JSON.parse(cached));
-            } catch (err) {}
+            } catch (err) { }
          }
       };
       window.addEventListener('kalindo_profile_config_updated', handleProfileConfigUpdate);
@@ -445,7 +495,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
          .channel('dashboard_app_settings_changes')
          .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, (payload) => {
             // Sinkronkan Supabase Cadangan secara instan via realtime jika diubah Admin
-            syncBackupConfigFromCloud().catch(() => {});
+            syncBackupConfigFromCloud().catch(() => { });
             if (payload.new) {
                setSkipCheckerDuplicate(!!payload.new.skip_duplicate_checker);
                if (payload.new.strict_resi_mode !== undefined && payload.new.strict_resi_mode !== null) {
@@ -531,7 +581,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
    // Network & Sync State
    const [isOnline, setIsOnline] = useState(navigator.onLine);
-   
+
    // --- GUDANG REPORT MODAL STATE ---
    const [pendingReportScan, setPendingReportScan] = useState<string | null>(null);
    const [reportKeterangan, setReportKeterangan] = useState('');
@@ -1005,110 +1055,110 @@ export const Dashboard: React.FC<DashboardProps> = ({
    }, []);
 
    // --- FETCH & REALTIME FORBIDDEN SYMBOLS ---
-    useEffect(() => {
-       const fetchForbidden = async () => {
-          try {
-             const { data, error } = await supabase.from('app_forbidden_symbols').select('symbol');
-             if (error) throw error;
-             if (data) {
-                setForbiddenSymbols(data.map((d: any) => d.symbol));
-             }
-          } catch (err: any) {
-             if (err.code !== '42P01' && !err.message?.includes('Could not find the table')) {
-                console.error("Error fetching symbols", err);
-             }
-          }
-       };
-       fetchForbidden();
+   useEffect(() => {
+      const fetchForbidden = async () => {
+         try {
+            const { data, error } = await supabase.from('app_forbidden_symbols').select('symbol');
+            if (error) throw error;
+            if (data) {
+               setForbiddenSymbols(data.map((d: any) => d.symbol));
+            }
+         } catch (err: any) {
+            if (err.code !== '42P01' && !err.message?.includes('Could not find the table')) {
+               console.error("Error fetching symbols", err);
+            }
+         }
+      };
+      fetchForbidden();
 
-       let debounceTimer: any = null;
-       const subscription = supabase
-          .channel('forbidden_symbols_update')
-          .on(
-             'postgres_changes',
-             { event: '*', schema: 'public', table: 'app_forbidden_symbols' },
-             () => {
-                if (debounceTimer) clearTimeout(debounceTimer);
-                debounceTimer = setTimeout(() => {
-                   fetchForbidden();
-                }, 1000);
-             }
-          )
-          .subscribe();
+      let debounceTimer: any = null;
+      const subscription = supabase
+         .channel('forbidden_symbols_update')
+         .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'app_forbidden_symbols' },
+            () => {
+               if (debounceTimer) clearTimeout(debounceTimer);
+               debounceTimer = setTimeout(() => {
+                  fetchForbidden();
+               }, 1000);
+            }
+         )
+         .subscribe();
 
-       return () => {
-          supabase.removeChannel(subscription);
-          if (debounceTimer) clearTimeout(debounceTimer);
-       };
-    }, []);
+      return () => {
+         supabase.removeChannel(subscription);
+         if (debounceTimer) clearTimeout(debounceTimer);
+      };
+   }, []);
 
-    // --- FETCH & REALTIME CANCELLED BARCODES ---
-    useEffect(() => {
-       const fetchCancelledBarcodes = async () => {
-          try {
-             // Supabase default limit is 1000 rows per query.
-             // We must paginate to fetch cancelled barcodes.
-             const PAGE_SIZE = 1000;
-             let allBarcodes: string[] = [];
-             let page = 0;
-             let hasMore = true;
+   // --- FETCH & REALTIME CANCELLED BARCODES ---
+   useEffect(() => {
+      const fetchCancelledBarcodes = async () => {
+         try {
+            // Supabase default limit is 1000 rows per query.
+            // We must paginate to fetch cancelled barcodes.
+            const PAGE_SIZE = 1000;
+            let allBarcodes: string[] = [];
+            let page = 0;
+            let hasMore = true;
 
-             while (hasMore) {
-                const from = page * PAGE_SIZE;
-                const to = from + PAGE_SIZE - 1;
+            while (hasMore) {
+               const from = page * PAGE_SIZE;
+               const to = from + PAGE_SIZE - 1;
 
-                const { data, error } = await supabase
-                   .from('cancelled_orders')
-                   .select('barcode')
-                   .eq('is_active', true)
-                   .range(from, to);
+               const { data, error } = await supabase
+                  .from('cancelled_orders')
+                  .select('barcode')
+                  .eq('is_active', true)
+                  .range(from, to);
 
-                if (error) {
-                   console.error('[CANCEL] Fetch error:', error.code, error.message);
-                   if (error.code !== '42P01') throw error;
-                   break;
-                }
+               if (error) {
+                  console.error('[CANCEL] Fetch error:', error.code, error.message);
+                  if (error.code !== '42P01') throw error;
+                  break;
+               }
 
-                if (data && data.length > 0) {
-                   allBarcodes = allBarcodes.concat(data.map((d: any) => d.barcode.toUpperCase()));
-                   if (data.length < PAGE_SIZE) {
-                      hasMore = false;
-                   } else {
-                      page++;
-                   }
-                } else {
-                   hasMore = false;
-                }
-             }
+               if (data && data.length > 0) {
+                  allBarcodes = allBarcodes.concat(data.map((d: any) => d.barcode.toUpperCase()));
+                  if (data.length < PAGE_SIZE) {
+                     hasMore = false;
+                  } else {
+                     page++;
+                  }
+               } else {
+                  hasMore = false;
+               }
+            }
 
-             console.log(`[CANCEL] Loaded ${allBarcodes.length} active cancelled barcodes`);
-             setCancelledBarcodes(allBarcodes);
-          } catch (err: any) {
-             console.error('[CANCEL] Exception fetching cancelled barcodes:', err);
-          }
-       };
-       fetchCancelledBarcodes();
+            console.log(`[CANCEL] Loaded ${allBarcodes.length} active cancelled barcodes`);
+            setCancelledBarcodes(allBarcodes);
+         } catch (err: any) {
+            console.error('[CANCEL] Exception fetching cancelled barcodes:', err);
+         }
+      };
+      fetchCancelledBarcodes();
 
-       let debounceTimer: any = null;
-       const subscription = supabase
-          .channel('cancelled_orders_update')
-          .on(
-             'postgres_changes',
-             { event: '*', schema: 'public', table: 'cancelled_orders' },
-             (payload) => {
-                if (debounceTimer) clearTimeout(debounceTimer);
-                debounceTimer = setTimeout(() => {
-                   fetchCancelledBarcodes();
-                }, 1000);
-             }
-          )
-          .subscribe();
+      let debounceTimer: any = null;
+      const subscription = supabase
+         .channel('cancelled_orders_update')
+         .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'cancelled_orders' },
+            (payload) => {
+               if (debounceTimer) clearTimeout(debounceTimer);
+               debounceTimer = setTimeout(() => {
+                  fetchCancelledBarcodes();
+               }, 1000);
+            }
+         )
+         .subscribe();
 
-       return () => {
-          supabase.removeChannel(subscription);
-          if (debounceTimer) clearTimeout(debounceTimer);
-       };
-    }, []);
+      return () => {
+         supabase.removeChannel(subscription);
+         if (debounceTimer) clearTimeout(debounceTimer);
+      };
+   }, []);
 
    const cancelledSet = useMemo(() => new Set(cancelledBarcodes.map(b => b.trim().toUpperCase())), [cancelledBarcodes]);
 
@@ -1126,7 +1176,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             if (itemsToMove.length > 0) {
                console.log(`[AUTO-SWEEP] Moving ${itemsToMove.length} items to elimination`);
-               
+
                // 1. Move to sortir_eliminations
                const { error: moveErr } = await supabase.from('sortir_eliminations').insert(
                   itemsToMove.map(item => ({
@@ -1142,7 +1192,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   const idsToDelete = itemsToMove.map(i => i.id);
                   await supabase.from('scanned_items').delete().in('id', idsToDelete);
                   replicateBackupDelete('scanned_items', { column: 'id', inValues: idsToDelete });
-                  
+
                   // 3. Update local state
                   setItems(prev => prev.filter(i => !idsToDelete.includes(i.id)));
                   setSuccessToast(`Otomatis memindahkan ${itemsToMove.length} resi cancel ke History`);
@@ -1279,7 +1329,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
    const handleMoveCancelToSatuan = async () => {
       if (!pendingMoveCancelItem) return;
       setIsMovingCancel(true);
-      
+
       try {
          // 1. Move to sortir_eliminations
          const { error: insertErr } = await supabase.from('sortir_eliminations').insert([{
@@ -1326,46 +1376,46 @@ export const Dashboard: React.FC<DashboardProps> = ({
       }
    }, [role, userEmail, employeeName, currentView]);
 
-    // --- REALTIME: scanned_items & leader_pending_scans changes (from other devices) ---
-    useEffect(() => {
-       if (currentView === 'LEADER_DASHBOARD' || currentView === 'LEADER_GLOBAL' || currentView === 'LEADER_ORDERS') return;
+   // --- REALTIME: scanned_items & leader_pending_scans changes (from other devices) ---
+   useEffect(() => {
+      if (currentView === 'LEADER_DASHBOARD' || currentView === 'LEADER_GLOBAL' || currentView === 'LEADER_ORDERS') return;
 
-       let debounceTimer: any = null;
+      let debounceTimer: any = null;
 
-       const channel = supabase
-          .channel('scanned_items_realtime')
-          .on(
-             'postgres_changes',
-             { event: '*', schema: 'public', table: 'scanned_items' },
-             (payload) => {
-                const row = (payload.new || payload.old) as any;
-                if (row && (row.role === role || row.employee_name === employeeName)) {
-                   if (debounceTimer) clearTimeout(debounceTimer);
-                   debounceTimer = setTimeout(() => {
-                      fetchData();
-                   }, 500);
-                }
-             }
-          )
-          .on(
-             'postgres_changes',
-             { event: '*', schema: 'public', table: 'leader_pending_scans' },
-             () => {
-                if (role === UserRole.LEADER) {
-                   if (debounceTimer) clearTimeout(debounceTimer);
-                   debounceTimer = setTimeout(() => {
-                      fetchData();
-                   }, 500);
-                }
-             }
-          )
-          .subscribe();
+      const channel = supabase
+         .channel('scanned_items_realtime')
+         .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'scanned_items' },
+            (payload) => {
+               const row = (payload.new || payload.old) as any;
+               if (row && (row.role === role || row.employee_name === employeeName)) {
+                  if (debounceTimer) clearTimeout(debounceTimer);
+                  debounceTimer = setTimeout(() => {
+                     fetchData();
+                  }, 500);
+               }
+            }
+         )
+         .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'leader_pending_scans' },
+            () => {
+               if (role === UserRole.LEADER) {
+                  if (debounceTimer) clearTimeout(debounceTimer);
+                  debounceTimer = setTimeout(() => {
+                     fetchData();
+                  }, 500);
+               }
+            }
+         )
+         .subscribe();
 
-       return () => {
-          supabase.removeChannel(channel);
-          if (debounceTimer) clearTimeout(debounceTimer);
-       };
-    }, [role, userEmail, employeeName, currentView]);
+      return () => {
+         supabase.removeChannel(channel);
+         if (debounceTimer) clearTimeout(debounceTimer);
+      };
+   }, [role, userEmail, employeeName, currentView]);
 
    const fetchData = async () => {
       // We only fetch from SERVER now. No Local Storage merging.
@@ -1434,7 +1484,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
          // DYNAMIC SUPABASE CLIENT
          const targetClient = (currentView === 'BUNDLING' || currentView === 'BUNDLING_HISTORY') ? supabaseBundling : supabase;
          const targetTable = (currentView === 'BUNDLING' || currentView === 'BUNDLING_HISTORY') ? 'outbound_scans' : (currentView === 'SPECIAL_SCAN' ? 'admin_special_scans' : 'scanned_items');
-         
+
          let query = targetClient
             .from(targetTable)
             .select('id, timestamp, barcode, role, description, status, employee_name, menu_context, destination, scan_mode, user_email');
@@ -1678,14 +1728,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
       }
 
       const desc = `[REPORT] Keterangan: ${reportKeterangan} | MSKU: ${reportNamaBarang} | Qty: ${reportQty}`;
-      
+
       setIsProcessing(true);
       const barcodeToSubmit = pendingReportScan;
       setPendingReportScan(null);
       setReportKeterangan('');
       setReportNamaBarang('');
       setReportQty('');
-      
+
       try {
          await processScanResult({
             barcode: barcodeToSubmit,
@@ -1882,7 +1932,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                .filter(it => it.role === role)
                .map(it => it.barcode.trim().toUpperCase())
          );
-         
+
          // For PICKER/PICKER_2/SORTIR_BATCH, currentBarcode is currently being scanned and skipped modal,
          // so it was not saved yet. All OTHER triggeringBarcodes were already saved in previous steps.
          // For other roles (e.g. SORTIR), all triggeringBarcodes were already saved.
@@ -1907,8 +1957,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
          playSuccess();
          triggerCameraToast(`Memindahkan ${toAutoScan.length} data batch...`, 'success');
 
-         const combinedName = ((role === UserRole.SORTIR || role === UserRole.SORTIR_BATCH) || (role === UserRole.PICKER || role === UserRole.PICKER_2)) && scanMode === 'TIM' 
-            ? (teamMembers.length > 0 ? teamMembers.join(', ') : employeeName) 
+         const combinedName = ((role === UserRole.SORTIR || role === UserRole.SORTIR_BATCH) || (role === UserRole.PICKER || role === UserRole.PICKER_2)) && scanMode === 'TIM'
+            ? (teamMembers.length > 0 ? teamMembers.join(', ') : employeeName)
             : employeeName;
 
          // 4. Prepare Bulk Data with Cancel Logic
@@ -1988,23 +2038,23 @@ export const Dashboard: React.FC<DashboardProps> = ({
       result: { barcode: string; description: string; destination: string; priority: 'HIGH' | 'NORMAL' | 'LOW'; report_keterangan?: string; report_msku?: string; report_qty?: string; order_id?: string; },
       tempId?: number
    ) => {
-       // Stripping '@' from barcode globally & format prefixes
-       let normalizedBc = result.barcode.replace(/@/g, '').trim().toUpperCase();
-       const knownPrefixes = ['LXAD', 'JNEB', 'JNAP'];
-       for (const p of knownPrefixes) {
-          if (normalizedBc.startsWith(`${p}-`)) break;
-          if (normalizedBc.startsWith(p)) {
-             const rest = normalizedBc.slice(p.length);
-             if (rest.length > 0 && !rest.startsWith('-')) {
-                normalizedBc = `${p}-${rest}`;
-                break;
-             }
-          }
-       }
-       if (/^\d{10}$/.test(normalizedBc) && /^[4-9]/.test(normalizedBc)) {
-          normalizedBc = '00' + normalizedBc;
-       }
-       result.barcode = normalizedBc;
+      // Stripping '@' from barcode globally & format prefixes
+      let normalizedBc = result.barcode.replace(/@/g, '').trim().toUpperCase();
+      const knownPrefixes = ['LXAD', 'JNEB', 'JNAP'];
+      for (const p of knownPrefixes) {
+         if (normalizedBc.startsWith(`${p}-`)) break;
+         if (normalizedBc.startsWith(p)) {
+            const rest = normalizedBc.slice(p.length);
+            if (rest.length > 0 && !rest.startsWith('-')) {
+               normalizedBc = `${p}-${rest}`;
+               break;
+            }
+         }
+      }
+      if (/^\d{10}$/.test(normalizedBc) && /^[4-9]/.test(normalizedBc)) {
+         normalizedBc = '00' + normalizedBc;
+      }
+      result.barcode = normalizedBc;
 
       // Fetch order_id in parallel from batch_items and scanned_items if online
       if (!result.order_id && navigator.onLine) {
@@ -2027,7 +2077,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             ]);
             const orderTimeout = new Promise<any[]>(resolve => setTimeout(() => resolve([null, null]), 200));
             const [bItemRes, sItemRes] = await Promise.race([fetchOrderPromise, orderTimeout]);
-            
+
             if (bItemRes?.data?.order_id) {
                result.order_id = bItemRes.data.order_id;
             } else if (sItemRes?.data?.order_id) {
@@ -2066,8 +2116,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
          startOfDay.setHours(0, 0, 0, 0);
 
          // Check local items first
-         const localDuplicate = items.find(i => 
-            i.menu_context === 'SCAN_2' && 
+         const localDuplicate = items.find(i =>
+            i.menu_context === 'SCAN_2' &&
             i.barcode === result.barcode &&
             i.timestamp >= startOfDay.getTime()
          );
@@ -2154,8 +2204,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
          startOfDay.setHours(0, 0, 0, 0);
 
          // 1. Local duplicate check
-         const localDuplicate = items.find(i => 
-            i.menu_context === 'LEADER_PENDING' && 
+         const localDuplicate = items.find(i =>
+            i.menu_context === 'LEADER_PENDING' &&
             i.barcode === result.barcode &&
             i.timestamp >= startOfDay.getTime()
          );
@@ -2357,356 +2407,356 @@ export const Dashboard: React.FC<DashboardProps> = ({
             setCriticalNetworkError("Koneksi Internet Terputus!\nData TIDAK tersimpan.\nSilahkan scan ulang lagi data yang gagal scan tsb.");
          }
          return; // STOP HERE
-       }
+      }
 
-        // --- CANCEL CHECK FOR CHECKER & PACKING ---
-        if ([UserRole.CHECKER, UserRole.PACKING, UserRole.PACKING_2].includes(role)) {
-           try {
-              const { data: cancelData, error: cancelErr } = await supabase
-                 .from('cancelled_orders')
-                 .select('barcode')
-                 .eq('barcode', result.barcode)
-                 .eq('is_active', true)
-                 .limit(1)
-                 .maybeSingle();
+      // --- CANCEL CHECK FOR CHECKER & PACKING ---
+      if ([UserRole.CHECKER, UserRole.PACKING, UserRole.PACKING_2].includes(role)) {
+         try {
+            const { data: cancelData, error: cancelErr } = await supabase
+               .from('cancelled_orders')
+               .select('barcode')
+               .eq('barcode', result.barcode)
+               .eq('is_active', true)
+               .limit(1)
+               .maybeSingle();
 
-              if (cancelErr) throw cancelErr;
+            if (cancelErr) throw cancelErr;
 
-              if (cancelData) {
-                 // Play error sound as requested
-                 playError();
-                 // Trigger full screen cancel warning modal
-                 let contextDesc = `[CANCEL] ${result.description || ''}`;
-                 let scanStatus: 'COMPLETED' | 'PENDING' = 'COMPLETED';
-                 let menuContext = 'DEFAULT';
+            if (cancelData) {
+               // Play error sound as requested
+               playError();
+               // Trigger full screen cancel warning modal
+               let contextDesc = `[CANCEL] ${result.description || ''}`;
+               let scanStatus: 'COMPLETED' | 'PENDING' = 'COMPLETED';
+               let menuContext = 'DEFAULT';
 
-                 const uniqueId = generateUniqueScanId();
-                 const cancelItem: ScannedItem = {
-                    id: uniqueId,
-                    timestamp: Date.now(),
-                    barcode: result.barcode,
-                    role: role,
-                    status: scanStatus,
-                    description: contextDesc.trim(),
-                    destination: result.destination,
-                    priority: result.priority,
-                    employee_name: combinedName,
-                    syncStatus: 'SYNCED',
-                    menu_context: menuContext
-                 };
+               const uniqueId = generateUniqueScanId();
+               const cancelItem: ScannedItem = {
+                  id: uniqueId,
+                  timestamp: Date.now(),
+                  barcode: result.barcode,
+                  role: role,
+                  status: scanStatus,
+                  description: contextDesc.trim(),
+                  destination: result.destination,
+                  priority: result.priority,
+                  employee_name: combinedName,
+                  syncStatus: 'SYNCED',
+                  menu_context: menuContext
+               };
 
-                 setPendingCancelScan({
-                    item: cancelItem,
-                    tempId: tempId,
-                    updateContinuousStatus,
-                    recordFail
-                 });
-                 setShowCancelWarning(true);
-                 return; // STOP HERE - wait for user acknowledgement
-              }
-           } catch (err) {
-              console.error("Cancel 7-days check failed:", err);
-           }
-        }
+               setPendingCancelScan({
+                  item: cancelItem,
+                  tempId: tempId,
+                  updateContinuousStatus,
+                  recordFail
+               });
+               setShowCancelWarning(true);
+               return; // STOP HERE - wait for user acknowledgement
+            }
+         } catch (err) {
+            console.error("Cancel 7-days check failed:", err);
+         }
+      }
 
-       // --- STRICT RESI MODE VALIDATION ---
-       const isStrictActive = strictResiMode || (localStorage.getItem('kalindo_strict_resi_mode') !== 'false');
-       if (isStrictActive || role === UserRole.GUDANG || role === UserRole.OJOL) {
-          try {
-             const cleanBc = result.barcode.trim().toUpperCase();
-             const candidates = getBarcodeCandidates(result.barcode);
+      // --- STRICT RESI MODE VALIDATION ---
+      const isStrictActive = strictResiMode || (localStorage.getItem('kalindo_strict_resi_mode') !== 'false');
+      if (isStrictActive || role === UserRole.GUDANG || role === UserRole.OJOL) {
+         try {
+            const cleanBc = result.barcode.trim().toUpperCase();
+            const candidates = getBarcodeCandidates(result.barcode);
 
-             // Helper: Cek apakah barcode terdaftar di Batch Management Admin (Supabase/Firestore)
-             const validateBarcodeRegisteredInBatch = async (cands: string[]): Promise<{ isValid: boolean; matchedBarcode?: string }> => {
-                // Priority 1-3: Cek PocketBase (batch_items, auto-batch scanned_items, leader_scan_2) secara PARALEL
-                try {
-                   const [adminRes, movedRes, leaderRes] = await Promise.all([
-                      supabase.from('batch_items').select('barcode').in('barcode', cands).limit(1).maybeSingle(),
-                      supabase.from('scanned_items').select('id, barcode').in('barcode', cands).ilike('description', '%AUTO-BATCH%').limit(1).maybeSingle(),
-                      supabase.from('leader_scan_2').select('id, barcode').in('barcode', cands).limit(1).maybeSingle()
-                   ]);
+            // Helper: Cek apakah barcode terdaftar di Batch Management Admin (Supabase/Firestore)
+            const validateBarcodeRegisteredInBatch = async (cands: string[]): Promise<{ isValid: boolean; matchedBarcode?: string }> => {
+               // Priority 1-3: Cek PocketBase (batch_items, auto-batch scanned_items, leader_scan_2) secara PARALEL
+               try {
+                  const [adminRes, movedRes, leaderRes] = await Promise.all([
+                     supabase.from('batch_items').select('barcode').in('barcode', cands).limit(1).maybeSingle(),
+                     supabase.from('scanned_items').select('id, barcode').in('barcode', cands).ilike('description', '%AUTO-BATCH%').limit(1).maybeSingle(),
+                     supabase.from('leader_scan_2').select('id, barcode').in('barcode', cands).limit(1).maybeSingle()
+                  ]);
 
-                   if (adminRes.data?.barcode) {
-                      return { isValid: true, matchedBarcode: adminRes.data.barcode };
-                   }
-                   if (movedRes.data?.barcode) {
-                      return { isValid: true, matchedBarcode: movedRes.data.barcode || cands[0] };
-                   }
-                   if (leaderRes.data?.barcode) {
-                      return { isValid: true, matchedBarcode: leaderRes.data.barcode || cands[0] };
-                   }
-                } catch (pbErr) {
-                   console.warn("Database batch check notice:", pbErr);
-                }
+                  if (adminRes.data?.barcode) {
+                     return { isValid: true, matchedBarcode: adminRes.data.barcode };
+                  }
+                  if (movedRes.data?.barcode) {
+                     return { isValid: true, matchedBarcode: movedRes.data.barcode || cands[0] };
+                  }
+                  if (leaderRes.data?.barcode) {
+                     return { isValid: true, matchedBarcode: leaderRes.data.barcode || cands[0] };
+                  }
+               } catch (pbErr) {
+                  console.warn("Database batch check notice:", pbErr);
+               }
 
-                // Fallback 4: Check Supabase VPS admin_batch_imports secara PARALEL
-                try {
-                   const sbBatchCheck = Promise.all(
-                      cands.map(cand =>
-                         supabase
-                            .from('admin_batch_imports')
-                            .select('id, batch_id')
-                            .contains('barcodes', JSON.stringify([cand]))
-                            .limit(1)
-                            .maybeSingle()
-                            .then(res => (res.data ? cand : null))
-                            .catch(() => null)
-                      )
-                   ).then(results => results.find(Boolean) || null);
+               // Fallback 4: Check Supabase VPS admin_batch_imports secara PARALEL
+               try {
+                  const sbBatchCheck = Promise.all(
+                     cands.map(cand =>
+                        supabase
+                           .from('admin_batch_imports')
+                           .select('id, batch_id')
+                           .contains('barcodes', JSON.stringify([cand]))
+                           .limit(1)
+                           .maybeSingle()
+                           .then(res => (res.data ? cand : null))
+                           .catch(() => null)
+                     )
+                  ).then(results => results.find(Boolean) || null);
 
-                   const timeoutRace = new Promise(resolve => setTimeout(() => resolve(null), 300));
-                   const matchedAdmin = await Promise.race([sbBatchCheck, timeoutRace]);
-                   if (matchedAdmin) {
-                      return { isValid: true, matchedBarcode: matchedAdmin };
-                   }
-                } catch (batchErr) {
-                   console.warn("Supabase VPS batch check notice:", batchErr);
-                }
+                  const timeoutRace = new Promise(resolve => setTimeout(() => resolve(null), 300));
+                  const matchedAdmin = await Promise.race([sbBatchCheck, timeoutRace]);
+                  if (matchedAdmin) {
+                     return { isValid: true, matchedBarcode: matchedAdmin };
+                  }
+               } catch (batchErr) {
+                  console.warn("Supabase VPS batch check notice:", batchErr);
+               }
 
-                return { isValid: false };
-             };
+               return { isValid: false };
+            };
 
-             // 1. Role: PICKER
-             if ([UserRole.PICKER, UserRole.PICKER_2].includes(role)) {
-                // Check if it has already been scanned by anyone in scanned_items under any picker role
-                const { data: scans, error: scansErr } = await supabase
-                   .from('scanned_items')
-                   .select('employee_name, user_email, role')
-                   .in('barcode', candidates)
-                   .in('role', [UserRole.PICKER, UserRole.PICKER_2]);
+            // 1. Role: PICKER
+            if ([UserRole.PICKER, UserRole.PICKER_2].includes(role)) {
+               // Check if it has already been scanned by anyone in scanned_items under any picker role
+               const { data: scans, error: scansErr } = await supabase
+                  .from('scanned_items')
+                  .select('employee_name, user_email, role')
+                  .in('barcode', candidates)
+                  .in('role', [UserRole.PICKER, UserRole.PICKER_2]);
 
-                if (scansErr) throw scansErr;
+               if (scansErr) throw scansErr;
 
-                if (scans && scans.length > 0) {
-                   playError();
-                   const ownScan = scans.find(s => s.user_email === userEmail);
-                   const displayScan = ownScan || scans[0];
-                   const isOwnScan = !!ownScan;
-                   const msg = isOwnScan 
-                      ? `⛔ DUPLIKAT!\nResi "${result.barcode}" sudah Anda scan.`
-                      : `⛔ DUPLIKAT!\nResi "${result.barcode}" sudah diproses oleh ${displayScan.employee_name || 'user lain'}.`;
-                   
-                   await recordFail('DUPLICATE', isOwnScan ? `Resi sudah Anda scan: ${result.barcode}` : `Resi sudah diproses oleh ${displayScan.employee_name}: ${result.barcode}`);
-                   
-                   if (isContinuousScan) {
-                      updateContinuousStatus('error', isOwnScan ? 'Sudah Anda Scan' : `Oleh: ${displayScan.employee_name}`);
-                      triggerCameraToast(msg, 'error');
-                   } else {
-                      setErrorToast(msg);
-                      setTimeout(() => setErrorToast(null), 5000);
-                   }
-                   return;
-                }
+               if (scans && scans.length > 0) {
+                  playError();
+                  const ownScan = scans.find(s => s.user_email === userEmail);
+                  const displayScan = ownScan || scans[0];
+                  const isOwnScan = !!ownScan;
+                  const msg = isOwnScan
+                     ? `⛔ DUPLIKAT!\nResi "${result.barcode}" sudah Anda scan.`
+                     : `⛔ DUPLIKAT!\nResi "${result.barcode}" sudah diproses oleh ${displayScan.employee_name || 'user lain'}.`;
 
-                // If not duplicate, check if it is in an active batch
-                const batchCheck = await validateBarcodeRegisteredInBatch(candidates);
-                if (!batchCheck.isValid) {
-                   playError();
-                   const msg = `⛔ DITOLAK!\nResi "${result.barcode}" tidak terdaftar di data Batch.`;
-                   await recordFail('FORBIDDEN', `Resi tidak terdaftar di Batch: ${result.barcode}`);
-                   if (isContinuousScan) {
-                      updateContinuousStatus('error', 'Ditolak (Batch)');
-                      triggerCameraToast(msg, 'error');
-                   } else {
-                      setErrorToast(msg);
-                      setTimeout(() => setErrorToast(null), 5000);
-                   }
-                   return;
-                }
-                if (batchCheck.matchedBarcode) {
-                   result.barcode = batchCheck.matchedBarcode;
-                }
-             }
+                  await recordFail('DUPLICATE', isOwnScan ? `Resi sudah Anda scan: ${result.barcode}` : `Resi sudah diproses oleh ${displayScan.employee_name}: ${result.barcode}`);
 
-             // 2. Role: OJOL (Strict Validation: Must exist in Batch Management Admin or Auto-Batch)
-             else if (role === UserRole.OJOL) {
-                const batchCheck = await validateBarcodeRegisteredInBatch(candidates);
-                if (!batchCheck.isValid) {
-                   playError();
-                   const msg = `⛔ DITOLAK!\nResi "${result.barcode}" tidak terdaftar di Batch Management Admin.`;
-                   await recordFail('FORBIDDEN', `Resi tidak terdaftar di Batch Admin: ${result.barcode}`);
-                   if (isContinuousScan) {
-                      updateContinuousStatus('error', 'Ditolak (Batch Admin)');
-                      triggerCameraToast(msg, 'error');
-                   } else {
-                      setErrorToast(msg);
-                      setTimeout(() => setErrorToast(null), 5000);
-                   }
-                   return;
-                }
-                if (batchCheck.matchedBarcode) {
-                   result.barcode = batchCheck.matchedBarcode;
-                }
-             }
+                  if (isContinuousScan) {
+                     updateContinuousStatus('error', isOwnScan ? 'Sudah Anda Scan' : `Oleh: ${displayScan.employee_name}`);
+                     triggerCameraToast(msg, 'error');
+                  } else {
+                     setErrorToast(msg);
+                     setTimeout(() => setErrorToast(null), 5000);
+                  }
+                  return;
+               }
 
-             // 3. Role: GUDANG (Strict Validation: Must be scanned by Picker first)
-             else if (role === UserRole.GUDANG) {
-                const { data: pickerData, error: pickerErr } = await supabase
-                   .from('scanned_items')
-                   .select('barcode')
-                   .in('barcode', candidates)
-                   .in('role', [UserRole.PICKER, UserRole.PICKER_2])
-                   .limit(1)
-                   .maybeSingle();
+               // If not duplicate, check if it is in an active batch
+               const batchCheck = await validateBarcodeRegisteredInBatch(candidates);
+               if (!batchCheck.isValid) {
+                  playError();
+                  const msg = `⛔ DITOLAK!\nResi "${result.barcode}" tidak terdaftar di data Batch.`;
+                  await recordFail('FORBIDDEN', `Resi tidak terdaftar di Batch: ${result.barcode}`);
+                  if (isContinuousScan) {
+                     updateContinuousStatus('error', 'Ditolak (Batch)');
+                     triggerCameraToast(msg, 'error');
+                  } else {
+                     setErrorToast(msg);
+                     setTimeout(() => setErrorToast(null), 5000);
+                  }
+                  return;
+               }
+               if (batchCheck.matchedBarcode) {
+                  result.barcode = batchCheck.matchedBarcode;
+               }
+            }
 
-                if (pickerErr) throw pickerErr;
-                if (!pickerData) {
-                   const batchCheck = await validateBarcodeRegisteredInBatch(candidates);
-                   if (!batchCheck.isValid) {
-                      playError();
-                      const msg = `⛔ DITOLAK!\nResi "${result.barcode}" tidak terdaftar di Batch Management Admin.`;
-                      await recordFail('FORBIDDEN', `Resi tidak terdaftar di Batch Admin: ${result.barcode}`);
-                      if (isContinuousScan) {
-                         updateContinuousStatus('error', 'Ditolak (Batch Admin)');
-                         triggerCameraToast(msg, 'error');
-                      } else {
-                         setErrorToast(msg);
-                         setTimeout(() => setErrorToast(null), 5000);
-                      }
-                      return;
-                   }
+            // 2. Role: OJOL (Strict Validation: Must exist in Batch Management Admin or Auto-Batch)
+            else if (role === UserRole.OJOL) {
+               const batchCheck = await validateBarcodeRegisteredInBatch(candidates);
+               if (!batchCheck.isValid) {
+                  playError();
+                  const msg = `⛔ DITOLAK!\nResi "${result.barcode}" tidak terdaftar di Batch Management Admin.`;
+                  await recordFail('FORBIDDEN', `Resi tidak terdaftar di Batch Admin: ${result.barcode}`);
+                  if (isContinuousScan) {
+                     updateContinuousStatus('error', 'Ditolak (Batch Admin)');
+                     triggerCameraToast(msg, 'error');
+                  } else {
+                     setErrorToast(msg);
+                     setTimeout(() => setErrorToast(null), 5000);
+                  }
+                  return;
+               }
+               if (batchCheck.matchedBarcode) {
+                  result.barcode = batchCheck.matchedBarcode;
+               }
+            }
 
-                   playError();
-                   const msg = `⛔ DITOLAK!\nResi "${result.barcode}" belum di-scan oleh Picker.`;
-                   await recordFail('FORBIDDEN', `Resi belum di-scan oleh Picker: ${result.barcode}`);
-                   if (isContinuousScan) {
-                      updateContinuousStatus('error', 'Ditolak (Picker)');
-                      triggerCameraToast(msg, 'error');
-                   } else {
-                      setErrorToast(msg);
-                      setTimeout(() => setErrorToast(null), 5000);
-                   }
-                   return;
-                }
-             }
+            // 3. Role: GUDANG (Strict Validation: Must be scanned by Picker first)
+            else if (role === UserRole.GUDANG) {
+               const { data: pickerData, error: pickerErr } = await supabase
+                  .from('scanned_items')
+                  .select('barcode')
+                  .in('barcode', candidates)
+                  .in('role', [UserRole.PICKER, UserRole.PICKER_2])
+                  .limit(1)
+                  .maybeSingle();
 
-             // 4. Role: CHECKER
-             else if (role === UserRole.CHECKER) {
-                const { data: pickerOjolData, error: pickerOjolErr } = await supabase
-                   .from('scanned_items')
-                   .select('barcode')
-                   .in('barcode', candidates)
-                   .in('role', [UserRole.PICKER, UserRole.PICKER_2, UserRole.OJOL])
-                   .limit(1)
-                   .maybeSingle();
+               if (pickerErr) throw pickerErr;
+               if (!pickerData) {
+                  const batchCheck = await validateBarcodeRegisteredInBatch(candidates);
+                  if (!batchCheck.isValid) {
+                     playError();
+                     const msg = `⛔ DITOLAK!\nResi "${result.barcode}" tidak terdaftar di Batch Management Admin.`;
+                     await recordFail('FORBIDDEN', `Resi tidak terdaftar di Batch Admin: ${result.barcode}`);
+                     if (isContinuousScan) {
+                        updateContinuousStatus('error', 'Ditolak (Batch Admin)');
+                        triggerCameraToast(msg, 'error');
+                     } else {
+                        setErrorToast(msg);
+                        setTimeout(() => setErrorToast(null), 5000);
+                     }
+                     return;
+                  }
 
-                if (pickerOjolErr) throw pickerOjolErr;
-                if (!pickerOjolData) {
-                   // Cek apakah barcode terdaftar di Batch Management Admin
-                   const batchCheck = await validateBarcodeRegisteredInBatch(candidates);
-                   if (!batchCheck.isValid) {
-                      playError();
-                      const msg = `⛔ DITOLAK!\nResi "${result.barcode}" tidak terdaftar di Batch Management Admin.`;
-                      await recordFail('FORBIDDEN', `Resi tidak terdaftar di Batch Admin: ${result.barcode}`);
-                      if (isContinuousScan) {
-                         updateContinuousStatus('error', 'Ditolak (Batch Admin)');
-                         triggerCameraToast(msg, 'error');
-                      } else {
-                         setErrorToast(msg);
-                         setTimeout(() => setErrorToast(null), 5000);
-                      }
-                      return;
-                   }
+                  playError();
+                  const msg = `⛔ DITOLAK!\nResi "${result.barcode}" belum di-scan oleh Picker.`;
+                  await recordFail('FORBIDDEN', `Resi belum di-scan oleh Picker: ${result.barcode}`);
+                  if (isContinuousScan) {
+                     updateContinuousStatus('error', 'Ditolak (Picker)');
+                     triggerCameraToast(msg, 'error');
+                  } else {
+                     setErrorToast(msg);
+                     setTimeout(() => setErrorToast(null), 5000);
+                  }
+                  return;
+               }
+            }
 
-                   // Barcode terdaftar di Batch tapi belum discan oleh Picker/Ojol
-                   playError();
-                   if (navigator.vibrate) {
-                      try { navigator.vibrate([300, 150, 300, 150, 600]); } catch (e) {}
-                   }
-                   const msg = `⛔ DITOLAK!\nResi "${result.barcode}" belum discan oleh Picker/Ojol.`;
-                   await recordFail('FORBIDDEN', `Resi belum discan oleh Picker/Ojol: ${result.barcode}`);
-                   if (isContinuousScan) {
-                      updateContinuousStatus('error', 'Ditolak (Picker/Ojol)');
-                      triggerCameraToast(msg, 'error');
-                   } else {
-                      setErrorToast(msg);
-                      setTimeout(() => setErrorToast(null), 5000);
-                   }
-                   // AUTO-PAUSE & WAJIB ACKNOWLEDGE
-                   hasActiveSequenceAlertRef.current = true;
-                   setSequenceAlertModal({
-                      barcode: result.barcode,
-                      role: role,
-                      targetRole: 'Picker / Ojol',
-                      message: `Resi "${result.barcode}" belum discan oleh Picker / Ojol!`
-                   });
-                   return;
-                }
-             }
+            // 4. Role: CHECKER
+            else if (role === UserRole.CHECKER) {
+               const { data: pickerOjolData, error: pickerOjolErr } = await supabase
+                  .from('scanned_items')
+                  .select('barcode')
+                  .in('barcode', candidates)
+                  .in('role', [UserRole.PICKER, UserRole.PICKER_2, UserRole.OJOL])
+                  .limit(1)
+                  .maybeSingle();
 
-             // 5. Role: PACKING & PACKING_2
-              else if (role === UserRole.PACKING || role === UserRole.PACKING_2) {
-                 const checkerActive = isCheckerProfileActive();
-                 const requiredRoles = checkerActive 
-                    ? [UserRole.CHECKER]
-                    : [UserRole.PICKER, UserRole.PICKER_2, UserRole.OJOL, UserRole.CHECKER];
-                 const targetStageName = checkerActive ? 'Checker' : 'Picker / Ojol';
+               if (pickerOjolErr) throw pickerOjolErr;
+               if (!pickerOjolData) {
+                  // Cek apakah barcode terdaftar di Batch Management Admin
+                  const batchCheck = await validateBarcodeRegisteredInBatch(candidates);
+                  if (!batchCheck.isValid) {
+                     playError();
+                     const msg = `⛔ DITOLAK!\nResi "${result.barcode}" tidak terdaftar di Batch Management Admin.`;
+                     await recordFail('FORBIDDEN', `Resi tidak terdaftar di Batch Admin: ${result.barcode}`);
+                     if (isContinuousScan) {
+                        updateContinuousStatus('error', 'Ditolak (Batch Admin)');
+                        triggerCameraToast(msg, 'error');
+                     } else {
+                        setErrorToast(msg);
+                        setTimeout(() => setErrorToast(null), 5000);
+                     }
+                     return;
+                  }
 
-                 const { data: prevScanData, error: prevScanErr } = await supabase
-                    .from('scanned_items')
-                    .select('barcode')
-                    .in('barcode', candidates)
-                    .in('role', requiredRoles)
-                    .limit(1)
-                    .maybeSingle();
+                  // Barcode terdaftar di Batch tapi belum discan oleh Picker/Ojol
+                  playError();
+                  if (navigator.vibrate) {
+                     try { navigator.vibrate([300, 150, 300, 150, 600]); } catch (e) { }
+                  }
+                  const msg = `⛔ DITOLAK!\nResi "${result.barcode}" belum discan oleh Picker/Ojol.`;
+                  await recordFail('FORBIDDEN', `Resi belum discan oleh Picker/Ojol: ${result.barcode}`);
+                  if (isContinuousScan) {
+                     updateContinuousStatus('error', 'Ditolak (Picker/Ojol)');
+                     triggerCameraToast(msg, 'error');
+                  } else {
+                     setErrorToast(msg);
+                     setTimeout(() => setErrorToast(null), 5000);
+                  }
+                  // AUTO-PAUSE & WAJIB ACKNOWLEDGE
+                  hasActiveSequenceAlertRef.current = true;
+                  setSequenceAlertModal({
+                     barcode: result.barcode,
+                     role: role,
+                     targetRole: 'Picker / Ojol',
+                     message: `Resi "${result.barcode}" belum discan oleh Picker / Ojol!`
+                  });
+                  return;
+               }
+            }
 
-                 if (prevScanErr) throw prevScanErr;
-                 if (!prevScanData) {
-                    // Cek apakah barcode terdaftar di Batch Management Admin
-                    const batchCheck = await validateBarcodeRegisteredInBatch(candidates);
-                    if (!batchCheck.isValid) {
-                       playError();
-                       const msg = `⛔ DITOLAK!\nResi "${result.barcode}" tidak terdaftar di Batch Management Admin.`;
-                       await recordFail('FORBIDDEN', `Resi tidak terdaftar di Batch Admin: ${result.barcode}`);
-                       if (isContinuousScan) {
-                          updateContinuousStatus('error', 'Ditolak (Batch Admin)');
-                          triggerCameraToast(msg, 'error');
-                       } else {
-                          setErrorToast(msg);
-                          setTimeout(() => setErrorToast(null), 5000);
-                       }
-                       return;
-                    }
+            // 5. Role: PACKING & PACKING_2
+            else if (role === UserRole.PACKING || role === UserRole.PACKING_2) {
+               const checkerActive = isCheckerProfileActive();
+               const requiredRoles = checkerActive
+                  ? [UserRole.CHECKER]
+                  : [UserRole.PICKER, UserRole.PICKER_2, UserRole.OJOL, UserRole.CHECKER];
+               const targetStageName = checkerActive ? 'Checker' : 'Picker / Ojol';
 
-                    playError();
-                    if (navigator.vibrate) {
-                       try { navigator.vibrate([300, 150, 300, 150, 600]); } catch (e) {}
-                    }
-                    const msg = `⛔ DITOLAK!\nResi "${result.barcode}" belum discan oleh ${targetStageName}.`;
-                    await recordFail('FORBIDDEN', `Resi belum discan oleh ${targetStageName}: ${result.barcode}`);
-                    if (isContinuousScan) {
-                       updateContinuousStatus('error', `Ditolak (${checkerActive ? 'Checker' : 'Picker'})`);
-                       triggerCameraToast(msg, 'error');
-                    } else {
-                       setErrorToast(msg);
-                       setTimeout(() => setErrorToast(null), 5000);
-                    }
-                    // AUTO-PAUSE & WAJIB ACKNOWLEDGE
-                    hasActiveSequenceAlertRef.current = true;
-                    setSequenceAlertModal({
-                       barcode: result.barcode,
-                       role: role,
-                       targetRole: targetStageName,
-                       message: `Resi "${result.barcode}" belum discan oleh ${targetStageName}!`
-                    });
-                    return;
-                 }
-              }
-          } catch (err: any) {
-             playError();
-             const msg = "Gagal Validasi Resi Ketat (Network)";
-             recordFail('NETWORK', msg);
-             if (isContinuousScan) {
-                updateContinuousStatus('error', 'Network Error');
-                setCriticalNetworkError("Gagal Validasi Resi (Koneksi Bermasalah).\nData TIDAK tersimpan.\nSilahkan scan ulang lagi.");
-             } else {
-                setCriticalNetworkError("Gagal Validasi Resi (Koneksi Bermasalah).\nData TIDAK tersimpan.\nSilahkan scan ulang lagi.");
-             }
-             return;
-          }
-       }
+               const { data: prevScanData, error: prevScanErr } = await supabase
+                  .from('scanned_items')
+                  .select('barcode')
+                  .in('barcode', candidates)
+                  .in('role', requiredRoles)
+                  .limit(1)
+                  .maybeSingle();
 
-       // --- VALIDATION: FORBIDDEN SYMBOLS ---
+               if (prevScanErr) throw prevScanErr;
+               if (!prevScanData) {
+                  // Cek apakah barcode terdaftar di Batch Management Admin
+                  const batchCheck = await validateBarcodeRegisteredInBatch(candidates);
+                  if (!batchCheck.isValid) {
+                     playError();
+                     const msg = `⛔ DITOLAK!\nResi "${result.barcode}" tidak terdaftar di Batch Management Admin.`;
+                     await recordFail('FORBIDDEN', `Resi tidak terdaftar di Batch Admin: ${result.barcode}`);
+                     if (isContinuousScan) {
+                        updateContinuousStatus('error', 'Ditolak (Batch Admin)');
+                        triggerCameraToast(msg, 'error');
+                     } else {
+                        setErrorToast(msg);
+                        setTimeout(() => setErrorToast(null), 5000);
+                     }
+                     return;
+                  }
+
+                  playError();
+                  if (navigator.vibrate) {
+                     try { navigator.vibrate([300, 150, 300, 150, 600]); } catch (e) { }
+                  }
+                  const msg = `⛔ DITOLAK!\nResi "${result.barcode}" belum discan oleh ${targetStageName}.`;
+                  await recordFail('FORBIDDEN', `Resi belum discan oleh ${targetStageName}: ${result.barcode}`);
+                  if (isContinuousScan) {
+                     updateContinuousStatus('error', `Ditolak (${checkerActive ? 'Checker' : 'Picker'})`);
+                     triggerCameraToast(msg, 'error');
+                  } else {
+                     setErrorToast(msg);
+                     setTimeout(() => setErrorToast(null), 5000);
+                  }
+                  // AUTO-PAUSE & WAJIB ACKNOWLEDGE
+                  hasActiveSequenceAlertRef.current = true;
+                  setSequenceAlertModal({
+                     barcode: result.barcode,
+                     role: role,
+                     targetRole: targetStageName,
+                     message: `Resi "${result.barcode}" belum discan oleh ${targetStageName}!`
+                  });
+                  return;
+               }
+            }
+         } catch (err: any) {
+            playError();
+            const msg = "Gagal Validasi Resi Ketat (Network)";
+            recordFail('NETWORK', msg);
+            if (isContinuousScan) {
+               updateContinuousStatus('error', 'Network Error');
+               setCriticalNetworkError("Gagal Validasi Resi (Koneksi Bermasalah).\nData TIDAK tersimpan.\nSilahkan scan ulang lagi.");
+            } else {
+               setCriticalNetworkError("Gagal Validasi Resi (Koneksi Bermasalah).\nData TIDAK tersimpan.\nSilahkan scan ulang lagi.");
+            }
+            return;
+         }
+      }
+
+      // --- VALIDATION: FORBIDDEN SYMBOLS ---
       // Strict symbol check ONLY for SORTIR (SORTIR_BATCH is excluded like PICKER)
       if ([UserRole.SORTIR].includes(role)) {
          const hasForbiddenSymbol = forbiddenSymbols.some(symbol => result.barcode.includes(symbol));
@@ -2759,7 +2809,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                }
 
                // 1. Cek duplikat lokal di memory (items) untuk role GUDANG
-               const localGudangDup = items.find(i => 
+               const localGudangDup = items.find(i =>
                   i.barcode?.trim().toUpperCase() === result.barcode.trim().toUpperCase() &&
                   i.role === UserRole.GUDANG &&
                   (i.menu_context === targetMenuContext || (!i.menu_context && targetMenuContext === 'DEFAULT'))
@@ -2938,21 +2988,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
          if (useModal) {
             // Store pending scan data and show modal
             setPendingPickerScan({
-            barcode: result.barcode,
-            description: result.description,
-            destination: result.destination,
-            priority: result.priority,
-            tempId: tempId,
-            order_id: result.order_id
-         });
-         setSelectedPage(1); // Reset to page 1
-         setIsPickerModalOpen(true);
+               barcode: result.barcode,
+               description: result.description,
+               destination: result.destination,
+               priority: result.priority,
+               tempId: tempId,
+               order_id: result.order_id
+            });
+            setSelectedPage(1); // Reset to page 1
+            setIsPickerModalOpen(true);
 
-         // For continuous mode, mark as pending (will be updated after confirmation)
-         if (tempId) {
-            // Note: using 'loading' status which is already defined in recentScans type
-         }
-         return; // STOP HERE - wait for modal confirmation
+            // For continuous mode, mark as pending (will be updated after confirmation)
+            if (tempId) {
+               // Note: using 'loading' status which is already defined in recentScans type
+            }
+            return; // STOP HERE - wait for modal confirmation
          }
          // Jika useModal = false, lewati modal dan biarkan alur berlanjut ke bawah
          // Sistem otomatis akan menggunakan destinasi 'Page X (Auto)' yang di-handle di bagian bawah
@@ -3401,7 +3451,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
    const handleAssignmentSwitchSubmit = async () => {
       if (!pendingSwitchBarcode) return;
-      
+
       const currentOrder = leaderOrdersData.find(o => o.barcode === pendingSwitchBarcode);
       if (!currentOrder) {
          setIsSwitchPinModalOpen(false);
@@ -3438,7 +3488,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
          } else {
             setSuccessToast(`Berhasil dipindah ke ${newType}`);
             setTimeout(() => setSuccessToast(null), 3000);
-            
+
             // Refetch to reflect changes globally
             fetchData();
             // Optimistic apply to leaderOrdersData for instant UI response (realtime search)
@@ -3470,83 +3520,83 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
 
    // --- CANCEL WARNING: Acknowledge and continue saving ---
-    const handleCancelWarningAcknowledge = async () => {
-       if (!pendingCancelScan) return;
+   const handleCancelWarningAcknowledge = async () => {
+      if (!pendingCancelScan) return;
 
-       const { item, tempId, updateContinuousStatus, recordFail } = pendingCancelScan;
+      const { item, tempId, updateContinuousStatus, recordFail } = pendingCancelScan;
 
-       // Close warning modal
-       setShowCancelWarning(false);
-       setPendingCancelScan(null);
+      // Close warning modal
+      setShowCancelWarning(false);
+      setPendingCancelScan(null);
 
-       // If Checker, DO NOT save data
-       if (role === UserRole.CHECKER) {
-          if (isContinuousScan) {
-             updateContinuousStatus('error', 'Cancel Blocked');
-          }
-          return;
-       }
+      // If Checker, DO NOT save data
+      if (role === UserRole.CHECKER) {
+         if (isContinuousScan) {
+            updateContinuousStatus('error', 'Cancel Blocked');
+         }
+         return;
+      }
 
-       // Play success sound since we are proceeding
-       playSuccess();
+      // Play success sound since we are proceeding
+      playSuccess();
 
-       // Continue saving the item with [CANCEL] label
-       await addScan(item, tempId, updateContinuousStatus, recordFail);
-    };
+      // Continue saving the item with [CANCEL] label
+      await addScan(item, tempId, updateContinuousStatus, recordFail);
+   };
 
-    // --- AUTO-SYNC PREVIOUS SCANS DATES ---
-    const syncPreviousScansDates = async (barcode: string, currentTimestamp: number) => {
-       try {
-          // Find ALL older scans for the same barcode (any role, any date)
-          // that have a timestamp earlier than the current scan
-          const { data: previousScans, error } = await supabase
-             .from('scanned_items')
-             .select('id, timestamp, description')
-             .eq('barcode', barcode)
-             .lt('timestamp', currentTimestamp);
+   // --- AUTO-SYNC PREVIOUS SCANS DATES ---
+   const syncPreviousScansDates = async (barcode: string, currentTimestamp: number) => {
+      try {
+         // Find ALL older scans for the same barcode (any role, any date)
+         // that have a timestamp earlier than the current scan
+         const { data: previousScans, error } = await supabase
+            .from('scanned_items')
+            .select('id, timestamp, description')
+            .eq('barcode', barcode)
+            .lt('timestamp', currentTimestamp);
 
-          if (error) throw error;
-          if (!previousScans || previousScans.length === 0) return;
+         if (error) throw error;
+         if (!previousScans || previousScans.length === 0) return;
 
-          // Target date from the current (latest) scan
-          const curDate = new Date(currentTimestamp);
-          const targetYear = curDate.getFullYear();
-          const targetMonth = curDate.getMonth();
-          const targetDay = curDate.getDate();
-          const scanDateStr = `${targetYear}-${(targetMonth + 1).toString().padStart(2, '0')}-${targetDay.toString().padStart(2, '0')}`;
+         // Target date from the current (latest) scan
+         const curDate = new Date(currentTimestamp);
+         const targetYear = curDate.getFullYear();
+         const targetMonth = curDate.getMonth();
+         const targetDay = curDate.getDate();
+         const scanDateStr = `${targetYear}-${(targetMonth + 1).toString().padStart(2, '0')}-${targetDay.toString().padStart(2, '0')}`;
 
-          for (const scan of previousScans) {
-             const origDate = new Date(scan.timestamp);
+         for (const scan of previousScans) {
+            const origDate = new Date(scan.timestamp);
 
-             // Skip if already on the same calendar date
-             if (origDate.getFullYear() === targetYear && origDate.getMonth() === targetMonth && origDate.getDate() === targetDay) {
-                continue;
-             }
+            // Skip if already on the same calendar date
+            if (origDate.getFullYear() === targetYear && origDate.getMonth() === targetMonth && origDate.getDate() === targetDay) {
+               continue;
+            }
 
-             // Record original date marker in description (only once)
-             const dateStr = `${origDate.getDate().toString().padStart(2, '0')}/${(origDate.getMonth() + 1).toString().padStart(2, '0')}/${origDate.getFullYear()}`;
-             let newDesc = scan.description || '';
-             if (!newDesc.includes('[Asal Tgl:')) {
-                newDesc = `[Asal Tgl: ${dateStr}] ${newDesc}`;
-             }
+            // Record original date marker in description (only once)
+            const dateStr = `${origDate.getDate().toString().padStart(2, '0')}/${(origDate.getMonth() + 1).toString().padStart(2, '0')}/${origDate.getFullYear()}`;
+            let newDesc = scan.description || '';
+            if (!newDesc.includes('[Asal Tgl:')) {
+               newDesc = `[Asal Tgl: ${dateStr}] ${newDesc}`;
+            }
 
-             // Preserve original time-of-day, only change the date portion
-             const newDate = new Date(targetYear, targetMonth, targetDay, origDate.getHours(), origDate.getMinutes(), origDate.getSeconds(), origDate.getMilliseconds());
-             const newTimestamp = newDate.getTime();
+            // Preserve original time-of-day, only change the date portion
+            const newDate = new Date(targetYear, targetMonth, targetDay, origDate.getHours(), origDate.getMinutes(), origDate.getSeconds(), origDate.getMilliseconds());
+            const newTimestamp = newDate.getTime();
 
-             await supabase
-                .from('scanned_items')
-                .update({
-                   timestamp: newTimestamp,
-                   scan_date: scanDateStr,
-                   description: newDesc.trim()
-                })
-                .eq('id', scan.id);
-          }
-       } catch (err) {
-          console.error("Failed to sync previous scans dates:", err);
-       }
-    };
+            await supabase
+               .from('scanned_items')
+               .update({
+                  timestamp: newTimestamp,
+                  scan_date: scanDateStr,
+                  description: newDesc.trim()
+               })
+               .eq('id', scan.id);
+         }
+      } catch (err) {
+         console.error("Failed to sync previous scans dates:", err);
+      }
+   };
 
    // UPDATED: Strict Online Add
    const addScan = async (
@@ -3573,7 +3623,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
          const targetTable = (currentView === 'BUNDLING' || currentView === 'BUNDLING_HISTORY') ? 'outbound_scans' : (currentView === 'SPECIAL_SCAN' ? 'admin_special_scans' : 'scanned_items');
 
          let insertData: any = {};
-         
+
          if (targetTable === 'admin_special_scans') {
             insertData = {
                barcode: item.barcode,
@@ -3690,7 +3740,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   const failMsg = dateDetail ? `Duplicate: Sudah discan ${dateDetail}${byInfo}` : 'Double Scan (Tertangkap Database)';
                   await recordFail('DUPLICATE', failMsg);
 
-                  const toastMsg = dateDetail 
+                  const toastMsg = dateDetail
                      ? `Duplicate: ${item.barcode}\nSudah discan ${dateDetail}${byInfo}`
                      : `Duplicate: ${item.barcode}\nData sudah ada di database.`;
 
@@ -3698,7 +3748,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                      updateContinuousStatus('error', dateOnlyStr ? `Discan: ${dateOnlyStr}` : 'Double Scan');
                      triggerCameraToast(toastMsg, 'error');
                   } else {
-                     setErrorToast(dateDetail 
+                     setErrorToast(dateDetail
                         ? `Duplicate Scan: ${item.barcode}\nResi ini sudah pernah discan pada ${dateDetail}${byInfo} di menu ${contextLabel}.`
                         : `Duplicate Scan: ${item.barcode}\nData sudah ada di database.`
                      );
@@ -3723,7 +3773,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
          // SUCCESS!
          playSuccess();
-         
+
          // Trigger date sync for previous roles asynchronously
          if (targetTable === 'scanned_items') {
             syncPreviousScansDates(item.barcode, item.timestamp).catch(console.error);
@@ -3872,7 +3922,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       return Object.entries(leaderActivity)
          .map(([name, resiCount]) => {
-            const batch = resiCount / 50; 
+            const batch = resiCount / 50;
             return { name, count: batch };
          })
          .sort((a, b) => b.count - a.count);
@@ -3985,8 +4035,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
             return result.filter(item => item.menu_context === 'HISTORY_MOVED');
          } else {
             // For Sortir History "Semua" tab: ONLY show normal items (exclude moved cancels and high priority/cancel tagged)
-            return result.filter(item => 
-               item.menu_context !== 'HISTORY_MOVED' && 
+            return result.filter(item =>
+               item.menu_context !== 'HISTORY_MOVED' &&
                !cancelledSet.has((item.barcode || '').trim().toUpperCase()) &&
                !(item.description || '').toUpperCase().includes('[CANCEL]')
             );
@@ -4062,62 +4112,62 @@ export const Dashboard: React.FC<DashboardProps> = ({
          tone: string;
          disabled?: boolean;
       }> = [
-         {
-            view: 'PENDING',
-            label: 'Pending Scans (LT3)',
-            desc: 'Resi tertunda di area gudang',
-            today: stats.counts.PENDING.today,
-            total: stats.counts.PENDING.total,
-            icon: <Clock size={18} />,
-            tone: 'amber',
-         },
-         {
-            view: 'READY',
-            label: 'Resi Ready (LT3)',
-            desc: 'Siap lanjut ke proses kirim',
-            today: stats.counts.READY.today,
-            total: stats.counts.READY.total,
-            icon: <CheckCircle2 size={18} />,
-            tone: 'emerald',
-         },
-         {
-            view: 'CANCEL',
-            label: 'Scan Cancel (LT3)',
-            desc: 'Resi batal yang dipisahkan',
-            today: stats.counts.CANCEL.today,
-            total: stats.counts.CANCEL.total,
-            icon: <XCircle size={18} />,
-            tone: 'rose',
-         },
-         {
-            view: 'REPORT',
-            label: 'Gudang Report',
-            desc: 'Laporan kendala & SKU gudang',
-            today: stats.counts.REPORT.today,
-            total: stats.counts.REPORT.total,
-            icon: <FileText size={18} />,
-            tone: 'blue',
-         },
-         {
-            view: 'BUNDLING',
-            label: 'Scan Bundling',
-            desc: 'Rekap paket bundling gudang',
-            today: stats.counts.BUNDLING.today,
-            total: stats.counts.BUNDLING.total,
-            icon: <Layers size={18} />,
-            tone: 'slate',
-         },
-         {
-            view: 'SCAN',
-            label: 'Potong Stok',
-            desc: 'Pengurangan stok otomatis',
-            today: stats.counts.SCAN.today,
-            total: stats.counts.SCAN.total,
-            icon: <ScanLine size={18} />,
-            tone: 'muted',
-            disabled: true,
-         },
-      ];
+            {
+               view: 'PENDING',
+               label: 'Pending Scans (LT3)',
+               desc: 'Resi tertunda di area gudang',
+               today: stats.counts.PENDING.today,
+               total: stats.counts.PENDING.total,
+               icon: <Clock size={18} />,
+               tone: 'amber',
+            },
+            {
+               view: 'READY',
+               label: 'Resi Ready (LT3)',
+               desc: 'Siap lanjut ke proses kirim',
+               today: stats.counts.READY.today,
+               total: stats.counts.READY.total,
+               icon: <CheckCircle2 size={18} />,
+               tone: 'emerald',
+            },
+            {
+               view: 'CANCEL',
+               label: 'Scan Cancel (LT3)',
+               desc: 'Resi batal yang dipisahkan',
+               today: stats.counts.CANCEL.today,
+               total: stats.counts.CANCEL.total,
+               icon: <XCircle size={18} />,
+               tone: 'rose',
+            },
+            {
+               view: 'REPORT',
+               label: 'Gudang Report',
+               desc: 'Laporan kendala & SKU gudang',
+               today: stats.counts.REPORT.today,
+               total: stats.counts.REPORT.total,
+               icon: <FileText size={18} />,
+               tone: 'blue',
+            },
+            {
+               view: 'BUNDLING',
+               label: 'Scan Bundling',
+               desc: 'Rekap paket bundling gudang',
+               today: stats.counts.BUNDLING.today,
+               total: stats.counts.BUNDLING.total,
+               icon: <Layers size={18} />,
+               tone: 'slate',
+            },
+            {
+               view: 'SCAN',
+               label: 'Potong Stok',
+               desc: 'Pengurangan stok otomatis',
+               today: stats.counts.SCAN.today,
+               total: stats.counts.SCAN.total,
+               icon: <ScanLine size={18} />,
+               tone: 'muted',
+               disabled: true,
+            },
+         ];
 
       const badgeLabelMap: Record<string, { text: string; cls: string }> = {
          PENDING: { text: 'Pending', cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/25 dark:text-amber-300 dark:border-amber-800/60' },
@@ -4213,11 +4263,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                      {menuCards.map(card => {
                         const iconBg =
                            card.tone === 'amber' ? 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400' :
-                           card.tone === 'emerald' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' :
-                           card.tone === 'rose' ? 'bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400' :
-                           card.tone === 'blue' ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400' :
-                           card.tone === 'slate' ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' :
-                           'bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500';
+                              card.tone === 'emerald' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' :
+                                 card.tone === 'rose' ? 'bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400' :
+                                    card.tone === 'blue' ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400' :
+                                       card.tone === 'slate' ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' :
+                                          'bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500';
 
                         return (
                            <button
@@ -4225,11 +4275,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               type="button"
                               disabled={card.disabled}
                               onClick={() => !card.disabled && setCurrentView(card.view)}
-                              className={`text-left p-3.5 rounded-xl border transition-colors flex items-start justify-between gap-3 ${
-                                 card.disabled
+                              className={`text-left p-3.5 rounded-xl border transition-colors flex items-start justify-between gap-3 ${card.disabled
                                     ? (isTema2 ? 'pk-border opacity-50 cursor-not-allowed' : 'border-gray-200 dark:border-gray-800 opacity-50 cursor-not-allowed bg-gray-50/50 dark:bg-gray-900/40')
                                     : (isTema2 ? 'pk-border hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer' : 'border-gray-200 dark:border-gray-800 hover:border-emerald-300 dark:hover:border-emerald-700 hover:bg-gray-50/80 dark:hover:bg-gray-800/50 cursor-pointer')
-                              }`}
+                                 }`}
                            >
                               <div className="flex items-start gap-3 min-w-0">
                                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${iconBg}`}>
@@ -4421,17 +4470,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
                            <span className="font-medium">Dashboard Overview</span>
                         </button>
                         {devMode && (
-                         <button
-                            onClick={() => { setCurrentView('SCAN'); setIsSidebarOpen(false); }}
-                            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${isScanActive
-                               ? 'bg-purple-50 text-purple-600 dark:bg-purple-900/40 dark:text-purple-400'
-                               : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900'
-                               }`}
-                         >
-                            <ScanLine size={20} />
-                            <span className="font-medium">Scan Leader ORI</span>
-                            <span className="ml-auto text-[9px] font-bold bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded">DEV</span>
-                         </button>
+                           <button
+                              onClick={() => { setCurrentView('SCAN'); setIsSidebarOpen(false); }}
+                              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${isScanActive
+                                 ? 'bg-purple-50 text-purple-600 dark:bg-purple-900/40 dark:text-purple-400'
+                                 : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900'
+                                 }`}
+                           >
+                              <ScanLine size={20} />
+                              <span className="font-medium">Scan Leader ORI</span>
+                              <span className="ml-auto text-[9px] font-bold bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded">DEV</span>
+                           </button>
                         )}
                         <button
                            onClick={() => { setCurrentView('SCAN_2'); setIsSidebarOpen(false); }}
@@ -4621,9 +4670,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
          if (leaderDataMap[leader]) {
             const count = (barcode: string) => {
                const m = barcode.match(/\d+\.(\d+)/);
-               return m ? parseInt(m[1], 10) : 1; 
+               return m ? parseInt(m[1], 10) : 1;
             };
-            
+
             if (order.scan_type === 'SATUAN') {
                leaderDataMap[leader].satuan += count(order.barcode);
             } else {
@@ -4671,9 +4720,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               <div className={`absolute -top-24 -right-24 w-64 h-64 opacity-[0.03] pointer-events-none rounded-full blur-3xl ${leader === 'RICKY' ? 'bg-blue-600' : 'bg-green-600'}`}></div>
 
                               <div className="flex items-center gap-4 sm:gap-6 mb-8 sm:mb-12">
-                                 <div className={`w-14 h-14 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-xl sm:rounded-[2rem] md:rounded-[2.5rem] flex items-center justify-center font-black text-2xl sm:text-3xl md:text-4xl shadow-xl transform transition-transform group-hover:scale-105 ${
-                                    leader === 'RICKY' ? 'bg-blue-600 text-white shadow-blue-500/20' : 'bg-green-600 text-white shadow-green-500/20'
-                                 }`}>
+                                 <div className={`w-14 h-14 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-xl sm:rounded-[2rem] md:rounded-[2.5rem] flex items-center justify-center font-black text-2xl sm:text-3xl md:text-4xl shadow-xl transform transition-transform group-hover:scale-105 ${leader === 'RICKY' ? 'bg-blue-600 text-white shadow-blue-500/20' : 'bg-green-600 text-white shadow-green-500/20'
+                                    }`}>
                                     {leader.charAt(0)}
                                  </div>
                                  <div className="flex-1 min-w-0">
@@ -4723,11 +4771,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                  </div>
 
                                  {/* TOTAL GABUNGAN PREMIUM CARD */}
-                                 <div className={`mt-6 sm:mt-10 p-5 sm:p-10 md:p-14 rounded-2xl sm:rounded-[3rem] md:rounded-[3.5rem] bg-gradient-to-br transition-all hover:scale-[1.02] ${
-                                    leader === 'RICKY' 
-                                       ? 'from-blue-600 via-indigo-600 to-indigo-700' 
+                                 <div className={`mt-6 sm:mt-10 p-5 sm:p-10 md:p-14 rounded-2xl sm:rounded-[3rem] md:rounded-[3.5rem] bg-gradient-to-br transition-all hover:scale-[1.02] ${leader === 'RICKY'
+                                       ? 'from-blue-600 via-indigo-600 to-indigo-700'
                                        : 'from-green-600 via-emerald-600 to-emerald-700'
-                                 } text-white shadow-2xl shadow-indigo-500/10 dark:shadow-none relative isolate overflow-hidden`}>
+                                    } text-white shadow-2xl shadow-indigo-500/10 dark:shadow-none relative isolate overflow-hidden`}>
                                     <div className="absolute inset-0 opacity-10 pointer-events-none">
                                        <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
                                           <pattern id={`grid-${leader}`} width="40" height="40" patternUnits="userSpaceOnUse">
@@ -4736,7 +4783,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                           <rect width="100%" height="100%" fill={`url(#grid-${leader})`} />
                                        </svg>
                                     </div>
-                                    
+
                                     <div className="relative z-10 flex flex-col items-center sm:items-start lg:flex-row justify-between lg:items-center gap-5 sm:gap-10">
                                        <div className="w-full sm:w-auto text-center sm:text-left">
                                           <div className="flex items-center justify-center sm:justify-start gap-2 sm:gap-3 mb-3 sm:mb-4">
@@ -5055,7 +5102,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       // Uses filteredList and groupedList from parent scope
       const handleScanItemClick = (item: ScannedItem) => {
          const isCancel = cancelledSet.has((item.barcode || '').trim().toUpperCase()) || (item.description || '').toUpperCase().includes('[CANCEL]') || item.priority === 'HIGH';
-         
+
          if ((role === UserRole.SORTIR || role === UserRole.SORTIR_BATCH) && isCancel && !isHistoryView) {
             setPendingMoveCancelItem(item);
             setIsMoveCancelModalOpen(true);
@@ -5090,13 +5137,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                </div>
                <div className="flex items-center gap-1.5 shrink-0">
                   <span
-                     className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-                        isCancel
+                     className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${isCancel
                            ? "bg-red-500/10 text-red-600 dark:text-red-400"
                            : isOk
-                           ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                           : "bg-red-500/10 text-red-600 dark:text-red-400"
-                     }`}
+                              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                              : "bg-red-500/10 text-red-600 dark:text-red-400"
+                        }`}
                   >
                      {isCancel ? "Cancel" : isOk ? "Selesai" : "Gagal"}
                   </span>
@@ -5109,6 +5155,55 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         }}
                         title={`Hapus ${item.barcode} dari Scan Cancel`}
                         className="p-1.5 rounded-lg text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors cursor-pointer"
+                     >
+                        <Trash2 size={15} />
+                     </button>
+                  )}
+               </div>
+            </div>
+         );
+      };
+
+      const renderTema3ScanRow = (item: ScannedItem, index: number, isActuallyCancelled?: boolean) => {
+         const isCancel = isActuallyCancelled || cancelledSet.has((item.barcode || '').trim().toUpperCase()) || (item.description || '').toUpperCase().includes('[CANCEL]') || item.priority === 'HIGH';
+         const isFailed = (item.status as string) === 'FAILED' || item.status === 'ERROR';
+         const state = isCancel
+            ? { label: 'Cancel', badgeCls: 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA] dark:bg-[#B91C1C]/20 dark:text-[#FCA5A5] dark:border-[#B91C1C]/30', stampCls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]' }
+            : isFailed
+            ? { label: 'Gagal', badgeCls: 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA] dark:bg-[#B91C1C]/20 dark:text-[#FCA5A5] dark:border-[#B91C1C]/30', stampCls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]' }
+            : { label: 'Selesai', badgeCls: 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] dark:bg-[#047857]/20 dark:text-[#6EE7B7] dark:border-[#047857]/30', stampCls: 'bg-[#FFF5E8] text-[#9A4700] border-[#F0E2CD]' };
+         const timeStr = item.timestamp ? new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+         const dest = (item.destination || '').trim();
+         const numMatch = dest.match(/(\d+)/);
+         const tileCode = numMatch
+            ? `${dest[0] ? dest[0].toUpperCase() : 'H'}${numMatch[1]}`
+            : dest
+            ? dest.slice(0, 3).toUpperCase()
+            : `#${index + 1}`;
+         const metaParts = [timeStr, dest || item.employee_name || item.order_id].filter(Boolean).join(' · ');
+
+         return (
+            <div
+               key={item.id || index}
+               onClick={() => handleScanItemClick(item)}
+               className="pk-focus flex cursor-pointer items-center gap-3.5 rounded-2xl border border-[#E8DCCB] bg-[#FFFDF9] p-3.5 shadow-[0_1px_3px_rgba(20,20,43,0.04)] transition-colors hover:border-[#D9A75A] dark:border-white/10 dark:bg-[#1F1D26]"
+            >
+               <div className={`pk-mono grid h-11 w-11 shrink-0 place-items-center rounded-xl border text-xs font-bold ${state.stampCls} dark:border-white/10 dark:bg-white/5 dark:text-[#FDBA4B]`}>
+                  {tileCode}
+               </div>
+               <div className="min-w-0 flex-1">
+                  <p className="pk-mono truncate text-[14px] font-semibold text-[#14142B] dark:text-[#FFF5E8]">{item.barcode}</p>
+                  <p className="pk-muted mt-0.5 truncate text-xs">{metaParts}</p>
+               </div>
+               <div className="flex shrink-0 items-center gap-1.5">
+                  <span className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${state.badgeCls}`}>{state.label}</span>
+                  {canDeleteCancelItem && (
+                     <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); handleDeleteGudangCancelItem(item); }}
+                        title={`Hapus ${item.barcode} dari Scan Cancel`}
+                        aria-label={`Hapus ${item.barcode}`}
+                        className="pk-focus grid h-8 w-8 place-items-center rounded-lg text-[#B91C1C] transition-colors hover:bg-[#FEF2F2] dark:text-[#FCA5A5] dark:hover:bg-white/10 cursor-pointer"
                      >
                         <Trash2 size={15} />
                      </button>
@@ -5143,18 +5238,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                      </span>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                     {displayedItems.map((item, index) => (
-                        <ScanCard 
-                           key={item.id} 
-                           item={item} 
-                           theme={theme} 
-                           index={index} 
-                           onClick={() => handleScanItemClick(item)} 
-                           isActuallyCancelled={cancelledSet.has(item.barcode.trim().toUpperCase())}
-                           role={role}
-                        />
-                     ))}
+                  <div className={isTema3 ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"}>
+                     {displayedItems.map((item, index) =>
+                        isTema3
+                           ? renderTema3ScanRow(item, index, cancelledSet.has(item.barcode.trim().toUpperCase()))
+                           : <ScanCard key={item.id} item={item} theme={theme} index={index} onClick={() => handleScanItemClick(item)} isActuallyCancelled={cancelledSet.has(item.barcode.trim().toUpperCase())} role={role} />
+                     )}
 
                      {showSeeMore && (
                         <button
@@ -5197,15 +5286,36 @@ export const Dashboard: React.FC<DashboardProps> = ({
       };
 
 
-      const renderEmptyState = () => (
-         <div className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-600 h-full">
-            <div className="w-24 h-24 bg-white dark:bg-gray-900 rounded-full flex items-center justify-center mb-4 shadow-sm border border-gray-100 dark:border-gray-800 transition-colors">
-               <Package size={40} className="opacity-20 text-gray-900 dark:text-gray-100" />
+      const renderEmptyState = () => {
+         if (isTema3) {
+            return (
+               <div className="mx-auto my-8 rounded-2xl border border-dashed border-[#DFD2BE] bg-[#FFFDF9]/85 p-6 max-w-md dark:border-white/15 dark:bg-white/[0.03]">
+                  <div className="flex items-start gap-3.5">
+                     <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#F0E2CD] bg-[#FFF5E8] text-[#9A4700] dark:border-white/10 dark:bg-white/5 dark:text-[#FDBA4B]">
+                        <ScanLine size={20} strokeWidth={1.8} />
+                     </div>
+                     <div className="min-w-0">
+                        <p className="text-base font-bold text-[#14142B] dark:text-[#FFF5E8]">
+                           {listSearchTerm ? `Tidak ada hasil untuk “${listSearchTerm}”` : isHistoryView ? 'Belum ada riwayat' : 'Siap memindai label resi'}
+                        </p>
+                        <p className="pk-muted mt-1 text-xs sm:text-sm leading-relaxed">
+                           {listSearchTerm ? 'Periksa lagi nomor resi, atau hapus kata pencarian.' : 'Arahkan kamera ke barcode atau ketik nomor resi pada kolom di bawah.'}
+                        </p>
+                     </div>
+                  </div>
+               </div>
+            );
+         }
+         return (
+            <div className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-600 h-full">
+               <div className="w-24 h-24 bg-white dark:bg-gray-900 rounded-full flex items-center justify-center mb-4 shadow-sm border border-gray-100 dark:border-gray-800 transition-colors">
+                  <Package size={40} className="opacity-20 text-gray-900 dark:text-gray-100" />
+               </div>
+               <p className="font-medium text-gray-500 dark:text-gray-500">{listSearchTerm ? 'No matching items found' : emptyMsg}</p>
+               {['SCAN', 'PENDING', 'READY', 'REPORT', 'CANCEL'].includes(currentView) && !listSearchTerm && (<p className="text-xs mt-1 max-w-[200px] text-center opacity-60">Start processing by scanning a label</p>)}
             </div>
-            <p className="font-medium text-gray-500 dark:text-gray-500">{listSearchTerm ? 'No matching items found' : emptyMsg}</p>
-            {['SCAN', 'PENDING', 'READY', 'REPORT', 'CANCEL'].includes(currentView) && !listSearchTerm && (<p className="text-xs mt-1 max-w-[200px] text-center opacity-60">Start processing by scanning a label</p>)}
-         </div>
-      );
+         );
+      };
 
       return (
          <div className="flex-1 overflow-y-auto p-5 pb-36 no-scrollbar">
@@ -5274,8 +5384,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <FileText size={16} />
                         <span className="text-sm">Semua</span>
                         <span className="text-[10px] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-md">
-                           {displayedItems.filter(i => 
-                              (role === UserRole.SORTIR || role === UserRole.SORTIR_BATCH) 
+                           {displayedItems.filter(i =>
+                              (role === UserRole.SORTIR || role === UserRole.SORTIR_BATCH)
                                  ? (i.menu_context !== 'HISTORY_MOVED' && !cancelledSet.has(i.barcode.trim().toUpperCase()) && !(i.description || '').toUpperCase().includes('[CANCEL]'))
                                  : true
                            ).length}
@@ -5288,9 +5398,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <AlertTriangle size={16} />
                         <span className="text-sm">Cancel</span>
                         <span className="text-[10px] bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-1.5 py-0.5 rounded-md">
-                           {displayedItems.filter(i => 
-                              (role === UserRole.SORTIR || role === UserRole.SORTIR_BATCH) 
-                                 ? i.menu_context === 'HISTORY_MOVED' 
+                           {displayedItems.filter(i =>
+                              (role === UserRole.SORTIR || role === UserRole.SORTIR_BATCH)
+                                 ? i.menu_context === 'HISTORY_MOVED'
                                  : (cancelledSet.has(i.barcode.trim().toUpperCase()) || i.description?.toUpperCase().includes('[CANCEL]'))
                            ).length}
                         </span>
@@ -5299,9 +5409,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                </div>
             )}
 
-            <div className="flex items-center justify-between mb-4 px-1 max-w-5xl mx-auto w-full gap-2">
-               <h3 className={`text-gray-800 dark:text-gray-100 font-bold text-lg items-center gap-2 ${isSearchFocused ? 'hidden md:flex' : 'flex'} whitespace-nowrap transition-all duration-300`}>
-                  {titleOverride || "Today's Scan"}
+            <div className="flex items-center justify-between mb-4 px-1 max-w-6xl mx-auto w-full gap-3">
+               <h3 className={`${isTema3 ? 'text-[#14142B] dark:text-[#FFF5E8] text-xl font-extrabold' : 'text-gray-800 dark:text-gray-100 text-lg font-bold'} items-center gap-2 ${isSearchFocused ? 'hidden md:flex' : 'flex'} whitespace-nowrap transition-all duration-300`}>
+                  {isTema3 && !titleOverride ? 'Scan List' : (titleOverride || "Today's Scan")}
                   {!isOnline && (
                      <span className="text-[10px] bg-red-100 text-red-600 px-2 py-0.5 rounded-full flex items-center gap-1 border border-red-200">
                         <WifiOff size={10} /> OFFLINE MODE
@@ -5310,6 +5420,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                </h3>
 
                <div className="flex items-center gap-2 flex-1 md:flex-none justify-end">
+                  {isTema3 && !isHistoryView && (
+                     <span className="md:hidden text-xs font-medium text-[#7A7A8C] dark:text-[#9A9AAE] whitespace-nowrap">
+                        {filteredList.length} hari ini
+                     </span>
+                  )}
                   {(role === UserRole.PACKING || role === UserRole.PACKING_2 || role === UserRole.ADMIN) && (
                      <button
                         onClick={() => setShowOnlyCancel(!showOnlyCancel)}
@@ -5323,16 +5438,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
                      </button>
                   )}
 
-                  <div className={`relative transition-all duration-300 ease-in-out ${isSearchFocused ? 'flex-1 w-full' : 'w-40'} md:w-56 md:flex-none`}>
-                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <div className={`relative transition-all duration-300 ease-in-out ${isTema3 ? 'hidden md:block md:w-64' : `${isSearchFocused ? 'flex-1 w-full' : 'w-40'} md:w-56 md:flex-none`}`}>
+                     <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                      <input
                         type="text"
                         value={listSearchTerm}
                         onChange={(e) => setListSearchTerm(e.target.value)}
                         onFocus={() => setIsSearchFocused(true)}
                         onBlur={() => !listSearchTerm && setIsSearchFocused(false)}
-                        className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl pl-9 pr-8 py-2 text-sm text-gray-800 dark:text-gray-200 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
-                        placeholder="Search list..."
+                        className={`w-full py-2.5 pl-10 pr-8 text-sm focus:outline-none ${isTema3
+                           ? 'bg-white dark:bg-[#1F1D26] border border-[#F0E2CD] dark:border-white/10 rounded-2xl text-[#14142B] dark:text-[#FFF5E8] placeholder:text-[#9A9AAE] shadow-[0_2px_8px_rgba(20,20,43,0.03)] pk-focus'
+                           : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-800 dark:text-gray-200 placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 shadow-sm'}`}
+                        placeholder={isTema3 ? "Cari resi..." : "Search list..."}
                      />
                      {listSearchTerm && (
                         <button
@@ -5346,25 +5463,33 @@ export const Dashboard: React.FC<DashboardProps> = ({
                </div>
             </div>
 
-            <div className="max-w-5xl mx-auto w-full">
+            <div className={isTema3 ? "max-w-6xl mx-auto w-full" : "max-w-5xl mx-auto w-full"}>
                {isHistoryView ? renderHistoryGroups() : (
                   filteredList.length === 0 ? renderEmptyState() : (
                      <>
-                        <div className={isTema2 ? "mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"}>
-                           {filteredList.slice((scanListPage - 1) * ITEMS_PER_PAGE, scanListPage * ITEMS_PER_PAGE).map((item, index) => (
-                              isTema2 ? renderTema2ScanCard(item, (scanListPage - 1) * ITEMS_PER_PAGE + index, cancelledSet.has(item.barcode.trim().toUpperCase())) : (
-                                 <ScanCard 
-                                    key={item.id} 
-                                    item={item} 
-                                    theme={theme} 
-                                    index={(scanListPage - 1) * ITEMS_PER_PAGE + index} 
-                                    onClick={() => handleScanItemClick(item)} 
-                                    isActuallyCancelled={cancelledSet.has(item.barcode.trim().toUpperCase())}
+                        <div className={isTema3
+                           ? 'mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 md:gap-4'
+                           : isTema2
+                           ? 'mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3'
+                           : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'}>
+                           {filteredList.slice((scanListPage - 1) * ITEMS_PER_PAGE, scanListPage * ITEMS_PER_PAGE).map((item, index) => {
+                              const absIndex = (scanListPage - 1) * ITEMS_PER_PAGE + index;
+                              const cancelled = cancelledSet.has(item.barcode.trim().toUpperCase());
+                              if (isTema3) return renderTema3ScanRow(item, absIndex, cancelled);
+                              if (isTema2) return renderTema2ScanCard(item, absIndex, cancelled);
+                              return (
+                                 <ScanCard
+                                    key={item.id}
+                                    item={item}
+                                    theme={theme}
+                                    index={absIndex}
+                                    onClick={() => handleScanItemClick(item)}
+                                    isActuallyCancelled={cancelled}
                                     role={role}
                                     onDelete={canDeleteCancelItem ? handleDeleteGudangCancelItem : undefined}
                                  />
-                              )
-                           ))}
+                              );
+                           })}
                         </div>
                         {/* Pagination Controls */}
                         {filteredList.length > ITEMS_PER_PAGE && (
@@ -5569,8 +5694,218 @@ export const Dashboard: React.FC<DashboardProps> = ({
       if (currentView === 'FAILED_HISTORY') setCurrentView('SCAN');
    }
 
+   const renderTema3Segmented = (
+      options: { value: string; label: string; icon: React.ReactNode }[],
+      current: string,
+      onChange: (value: string) => void
+   ) => (
+      <div role="tablist" className="mt-4 flex max-w-xl overflow-hidden rounded-2xl bg-white/35 p-1 border border-white/30">
+         {options.map((opt) => {
+            const active = opt.value === current;
+            return (
+               <button
+                  key={opt.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onChange(opt.value)}
+                  className={`pk-focus flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-sm font-bold transition-all cursor-pointer ${active ? 'bg-white text-[#14142B] shadow-xs' : 'text-[#14142B]/75 hover:bg-white/25'}`}
+               >
+                  {opt.icon}
+                  {opt.label}
+               </button>
+            );
+         })}
+      </div>
+   );
+
+   const renderTema3Header = () => {
+      const iconBtn = 'pk-focus grid h-10 w-10 shrink-0 place-items-center rounded-[14px] border border-[#F0E2CD]/90 bg-white text-[#14142B] shadow-[0_2px_8px_rgba(20,20,43,0.04)] transition-colors hover:bg-[#FFFDF9] dark:border-white/10 dark:bg-[#1F1D26] dark:text-[#FFF5E8] cursor-pointer';
+      const showHistoryBtn = isMainView && !['LEADER_GLOBAL', 'LEADER_ORDERS', 'LEADER_DASHBOARD', 'GUDANG_DASHBOARD'].includes(currentView);
+      const showStats = isMainView && !['LEADER_GLOBAL', 'LEADER_ORDERS', 'LEADER_DASHBOARD'].includes(currentView);
+      const showDateFilter = isLeader && ['LEADER_ORDERS', 'LEADER_GLOBAL', 'LEADER_SUMMARY'].includes(currentView);
+      const showPendingCell = isGudang || (isLeader && currentView === 'LEADER_PENDING');
+      const successCount = isLeader && currentView === 'LEADER_PENDING' ? todayItems.length : todayCount;
+      const pendingShown = isLeader && currentView === 'LEADER_PENDING' ? todayItems.length : pendingCount;
+      const inHistory = isHistoryView || isFailedView;
+
+      // "PICKER" -> "Picker", "PICKER_2" -> "Picker 2"; judul lain dipakai apa adanya
+      const title = String(currentTitle) === String(role)
+         ? String(role).replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase())
+         : currentTitle;
+
+      return (
+         <header className="relative z-10 shrink-0 overflow-hidden rounded-b-[1.75rem] bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] shadow-[0_10px_28px_rgba(253,186,75,0.22)] dark:from-[#3A2B18] dark:to-[#241B10] dark:text-[#FFF5E8] lg:rounded-b-[2.5rem]">
+            {/* Warehouse thermal-label & scanner scene on desktop (left of KPI card) & mobile (top-right beside title) */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+               <WarehouseLabelScene className="md:hidden absolute top-11 -right-2 w-[10.5rem] opacity-95" />
+               <WarehouseLabelScene className="hidden md:block absolute -bottom-3 md:right-[368px] lg:right-[395px] xl:right-[420px] w-[15.5rem] lg:w-[17.5rem] opacity-95" />
+               <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#FFC962]/70 via-transparent to-transparent dark:from-[#3A2B18]/80" />
+            </div>
+            <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-5 pt-3.5 sm:pb-6 sm:pt-4 lg:px-8 lg:pb-7 lg:pt-5">
+               {/* Bar atas di dalam header kuning full */}
+               <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                     {hasSidebar && (
+                        <button onClick={() => setIsSidebarOpen(true)} aria-label="Buka menu navigasi" className={iconBtn}>
+                           <Menu size={18} />
+                        </button>
+                     )}
+                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FFFDF9] text-[#14142B] shadow-xs dark:bg-white/15 dark:text-[#FDBA4B]">
+                        <ScanLine size={18} strokeWidth={2.2} />
+                     </span>
+                     <span className="truncate text-base font-extrabold tracking-tight">Kalindo Scan</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                     {!isOnline && (
+                        <span role="status" className="flex items-center gap-1.5 rounded-[14px] bg-[#DC2626] px-2.5 py-2 text-xs font-semibold text-white">
+                           <WifiOff size={14} /> Offline
+                        </span>
+                     )}
+                     {showHistoryBtn && (
+                        <button onClick={handleHistoryClick} aria-label="Riwayat" title="Riwayat" className={iconBtn}>
+                           <History size={17} />
+                        </button>
+                     )}
+                     <button onClick={() => setIsSettingsOpen(true)} aria-label="Pengaturan" title="Pengaturan" className={iconBtn}>
+                        <Settings size={17} />
+                     </button>
+                     <button
+                        onClick={inHistory ? handleHistoryBack : onBack}
+                        aria-label={inHistory ? 'Kembali' : 'Kembali ke menu utama'}
+                        title={inHistory ? 'Kembali' : 'Kembali ke menu utama'}
+                        className={iconBtn}
+                     >
+                        {inHistory ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}
+                     </button>
+                  </div>
+               </div>
+
+               {/* Konten Hero + Thermal Shipping-Slip KPI */}
+               <div className="mt-4 flex flex-col gap-4 sm:mt-5 md:flex-row md:items-end md:justify-between md:gap-8">
+                  <div className="min-w-0 pr-36 md:pr-0">
+                     <p className="text-xs font-semibold text-[#14142B]/80 dark:text-[#FFF5E8]/80 sm:text-sm leading-snug">{currentSubtitle}</p>
+                     <p className="pk-mono text-[11px] font-medium text-[#14142B]/65 dark:text-[#FFF5E8]/65 sm:text-xs mt-0.5">{todayDate}</p>
+                     <h1 className="mt-1 text-[2rem] font-extrabold leading-tight tracking-tight sm:text-[2.5rem]">{title}</h1>
+                     <div className="mt-2 inline-flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-[#14142B]/12 bg-[#FFFDF9]/55 px-3 py-1.5 dark:border-white/10 dark:bg-white/10">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+                           <User size={13} /> {employeeName || role}
+                        </span>
+                        {userEmail && <span className="pk-mono truncate text-xs text-[#14142B]/80 dark:text-[#FFF5E8]/80">{userEmail}</span>}
+                        {isLeader && selectedLeaderProfile && (
+                           <span className="rounded-md bg-[#FFFDF9]/80 px-1.5 py-0.5 text-[10px] font-bold">
+                              Profil {selectedLeaderProfile}
+                           </span>
+                        )}
+                     </div>
+                  </div>
+
+                  {showStats && (
+                     <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-[#14142B]/12 bg-[#FFFDF9] text-[#14142B] shadow-[0_8px_20px_rgba(146,84,12,0.12)] dark:border-white/10 dark:bg-[#1F1D26] dark:text-[#FFF5E8] md:w-[340px] lg:w-[360px] md:shrink-0">
+                        <div className="px-4 py-3.5">
+                           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#047857] dark:text-[#6EE7B7]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                              Berhasil
+                           </p>
+                           <p className="mt-1.5 flex items-baseline gap-1.5">
+                              <span className="text-3xl font-extrabold leading-none tabular-nums">{successCount}</span>
+                              <span className="pk-muted text-xs font-medium">label</span>
+                           </p>
+                        </div>
+                        {showPendingCell ? (
+                           <div className="border-l border-dashed border-[#E2D6C3] px-4 py-3.5 dark:border-white/15">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-[#9A4700] dark:text-[#FDBA4B]">Pending</p>
+                              <p className="mt-1.5 flex items-baseline gap-1.5">
+                                 <span className="text-3xl font-extrabold leading-none tabular-nums">{pendingShown}</span>
+                                 <span className="pk-muted text-xs font-medium">item</span>
+                              </p>
+                           </div>
+                        ) : (
+                           <button
+                              type="button"
+                              onClick={() => setCurrentView('FAILED_HISTORY')}
+                              className="pk-focus border-l border-dashed border-[#E2D6C3] px-4 py-3.5 text-left transition-colors hover:bg-[#FFF5E8]/60 dark:border-white/15 dark:hover:bg-white/5 cursor-pointer"
+                           >
+                              <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#B91C1C] dark:text-[#FCA5A5]">
+                                 Gagal <ChevronRight size={13} />
+                              </p>
+                              <p className="mt-1.5 flex items-baseline gap-1.5">
+                                 <span className="text-3xl font-extrabold leading-none tabular-nums">{failedCount}</span>
+                                 <span className="pk-muted text-xs font-medium">scan</span>
+                              </p>
+                           </button>
+                        )}
+                     </div>
+                  )}
+               </div>
+
+               {/* Filter tanggal (laporan Leader) */}
+               {showDateFilter && (
+                  <div
+                     onClick={() => dateInputRef.current?.showPicker()}
+                     className="relative mt-4 flex max-w-xl cursor-pointer items-center justify-between gap-4 rounded-2xl bg-white/40 px-4 py-3 transition-colors hover:bg-white/55 dark:bg-white/10 dark:hover:bg-white/15"
+                  >
+                     <div className="min-w-0">
+                        <p className="text-xs font-medium opacity-75">Data tanggal</p>
+                        <p className="text-base font-bold">
+                           {new Date(leaderOrdersDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
+                        </p>
+                     </div>
+                     <span className="text-xs font-bold underline underline-offset-4">Ubah</span>
+                     <input
+                        ref={dateInputRef}
+                        type="date"
+                        value={leaderOrdersDate}
+                        onChange={(e) => setLeaderOrdersDate(e.target.value)}
+                        aria-label="Pilih tanggal data"
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                     />
+                  </div>
+               )}
+
+               {/* Pretelan / Satuan */}
+               {isLeader && currentView === 'SCAN_2' && renderTema3Segmented(
+                  [
+                     { value: 'PRETELAN', label: 'Pretelan', icon: <Layers size={16} /> },
+                     { value: 'SATUAN', label: 'Satuan', icon: <Package size={16} /> },
+                  ],
+                  leaderScanType,
+                  (v) => setLeaderScanType(v as LeaderScanType)
+               )}
+               {isLeader && currentView === 'LEADER_ORDERS' && renderTema3Segmented(
+                  [
+                     { value: 'PRETELAN', label: 'Pretelan', icon: <Layers size={16} /> },
+                     { value: 'SATUAN', label: 'Satuan', icon: <Package size={16} /> },
+                  ],
+                  leaderOrdersTypeFilter,
+                  (v) => setLeaderOrdersTypeFilter(v as 'PRETELAN' | 'SATUAN')
+               )}
+
+               {/* Admin: daftar scan / special scan */}
+               {role === UserRole.ADMIN && (currentView === 'SCAN' || currentView === 'SPECIAL_SCAN') && renderTema3Segmented(
+                  [
+                     { value: 'SCAN', label: 'Daftar scan', icon: <ListOrdered size={16} /> },
+                     { value: 'SPECIAL_SCAN', label: 'Special scan', icon: <ScanLine size={16} /> },
+                  ],
+                  currentView,
+                  (v) => setCurrentView(v as DashboardView)
+               )}
+            </div>
+         </header>
+      );
+   };
+
    const renderBottomBar = () => {
       const getScanBtnClass = () => {
+         if (isTema3) {
+            if (isGudang && (currentView === 'CANCEL' || currentView === 'CANCEL_HISTORY')) {
+               return 'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white';
+            }
+            if (isGudang && (currentView === 'READY' || currentView === 'READY_HISTORY')) {
+               return 'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white';
+            }
+            return 'bg-[#FDBA27] hover:bg-[#F59E0B] active:bg-[#D97706] text-[#14142B]';
+         }
          if (isTema2) {
             if (isGudang && (currentView === 'CANCEL' || currentView === 'CANCEL_HISTORY')) {
                return 'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white border border-rose-500';
@@ -5605,34 +5940,34 @@ export const Dashboard: React.FC<DashboardProps> = ({
             }}
             aria-label={`Scan ${currentTitle}`}
             title={`Scan ${currentTitle}`}
-            className={`${getScanBtnClass()} ${isTema2 ? 'pk-focus' : ''} h-14 w-16 rounded-xl shadow-sm flex items-center justify-center transition-transform active:scale-95 shrink-0 z-50 cursor-pointer`}
+            className={`${getScanBtnClass()} ${isCleanTheme ? 'pk-focus' : ''} ${isTema3 ? 'h-12 w-12 rounded-[16px]' : 'h-14 w-16 rounded-xl shadow-sm'} flex items-center justify-center transition-transform active:scale-95 shrink-0 z-50 cursor-pointer`}
          >
-            <ScanLine size={24} strokeWidth={2.2} />
+            <ScanLine size={isTema3 ? 21 : 24} strokeWidth={2.2} />
          </button>
       );
 
       const searchInput = (
-         <form key="search-form" onSubmit={handleManualSubmit} className={`flex-1 relative h-14 flex items-center rounded-xl overflow-hidden ${isTema2 ? 'pk-surface pk-border border' : 'bg-gray-50 dark:bg-gray-700 shadow-sm'} ${!allowManualInput ? 'opacity-70 cursor-not-allowed bg-gray-200 dark:bg-gray-800' : ''}`}>
+         <form key="search-form" onSubmit={handleManualSubmit} className={`flex-1 relative flex items-center overflow-hidden ${isTema3 ? 'h-12 rounded-[16px] bg-[#FFF5E8] dark:bg-white/5' : `h-14 rounded-xl ${isCleanTheme ? 'pk-surface pk-border border' : 'bg-gray-50 dark:bg-gray-700 shadow-sm'}`} ${!allowManualInput ? 'opacity-70 cursor-not-allowed bg-gray-200 dark:bg-gray-800' : ''}`}>
             {!allowManualInput ? (
                <Lock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-red-500 z-10" />
-            ) : (
-               <Search size={18} className={`absolute left-3 top-1/2 -translate-y-1/2 ${isTema2 ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`} />
-            )}
+            ) : !isTema3 ? (
+               <Search size={18} className={`absolute left-3 top-1/2 -translate-y-1/2 ${isCleanTheme ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`} />
+            ) : null}
             <input
                type="text"
                value={manualInput}
                onChange={(e) => setManualInput(e.target.value)}
-               placeholder={allowManualInput ? "Ketik Barcode..." : "Input Manual Terkunci"}
+               placeholder={allowManualInput ? (isTema3 ? "Ketik barcode..." : "Ketik Barcode...") : "Input Manual Terkunci"}
                disabled={!allowManualInput}
                readOnly={!allowManualInput}
                tabIndex={!allowManualInput ? -1 : 0}
-               className={`w-full h-full bg-transparent pl-10 pr-4 text-base font-medium focus:outline-none transition-colors font-mono placeholder:font-sans ${isTema2 ? 'text-[var(--text)] placeholder:text-[var(--muted)]' : 'text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500'} ${!allowManualInput ? 'cursor-not-allowed select-none pointer-events-none text-gray-400' : ''}`}
+               className={`w-full h-full bg-transparent ${isTema3 ? 'pl-4 pr-16 text-sm' : 'pl-10 pr-4 text-base font-mono'} font-medium focus:outline-none transition-colors placeholder:font-sans ${isCleanTheme ? 'text-[var(--text)] placeholder:text-[var(--muted)]' : 'text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500'} ${!allowManualInput ? 'cursor-not-allowed select-none pointer-events-none text-gray-400' : ''}`}
             />
             {allowManualInput && (
                <button
                   type="submit"
                   disabled={isManualSubmitting}
-                  className={`absolute right-0 top-0 h-full px-4 font-semibold text-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${isTema2 ? 'text-[#0E1B2E] dark:text-[#F2B705] hover:bg-black/5 dark:hover:bg-white/5' : 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20'}`}
+                  className={`absolute right-0 top-0 h-full px-4 font-extrabold text-xs tracking-wide transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${isTema3 ? 'text-[#854D0E] hover:bg-black/5 dark:text-[#FDBA4B] dark:hover:bg-white/5' : isTema2 ? 'text-[#0E1B2E] dark:text-[#F2B705] hover:bg-black/5 dark:hover:bg-white/5' : 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20'}`}
                >
                   {isManualSubmitting ? (
                      <Loader2 size={16} className="animate-spin text-blue-500" />
@@ -5642,12 +5977,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                </button>
             )}
          </form>
-      );
-
-      const solidShape = (
-         <div className="flex-1 h-14 bg-gray-100 dark:bg-gray-700/50 rounded-xl border-2 border-gray-100 dark:border-gray-700/50 border-dashed opacity-50 relative overflow-hidden">
-            <div className="absolute inset-0 bg-gray-200/50 dark:bg-gray-600/20 skew-x-12 w-1/2"></div>
-         </div>
       );
 
       if (scanButtonPosition === 'left') {
@@ -5661,15 +5990,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       if (scanButtonPosition === 'center') {
          return (
-            <div className="relative w-full flex items-center justify-center h-14">
-               <div className="absolute inset-0 flex gap-2">
-                  {solidShape}
-                  <div className="w-16 h-14 shrink-0"></div>
-                  {solidShape}
-               </div>
-               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                  {scanBtn}
-               </div>
+            <div className={`flex items-center justify-center ${isTema3 ? 'h-12 w-full' : 'h-14 px-1'}`}>
+               <button
+                  key="scan-btn"
+                  onClick={() => {
+                     setRecentScans([]);
+                     setIsCameraOpen(true);
+                  }}
+                  aria-label={`Scan ${currentTitle}`}
+                  title={`Scan ${currentTitle}`}
+                  className={`${getScanBtnClass()} ${isCleanTheme ? 'pk-focus' : ''} ${isTema3 ? 'h-12 w-full rounded-[16px] text-sm' : 'h-12 px-7 rounded-xl shadow-sm text-sm'} flex items-center justify-center gap-2.5 transition-transform active:scale-95 shrink-0 z-50 cursor-pointer font-bold`}
+               >
+                  <ScanLine size={20} strokeWidth={2.2} />
+                  <span>Scan</span>
+               </button>
             </div>
          );
       }
@@ -5682,10 +6016,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
       );
    };
 
+   const bottomBarWrapCls = isTema3
+      ? 'pointer-events-none px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8 bg-gradient-to-t from-[var(--page)] via-[var(--page)]/90 to-transparent'
+      : `pointer-events-none p-5 pt-10 ${isCleanTheme
+           ? 'bg-gradient-to-t from-[var(--page)] via-[var(--page)]/90 to-transparent'
+           : 'bg-gradient-to-t from-white via-white/90 to-transparent dark:from-gray-950 dark:via-gray-950/90'}`;
+
+   const bottomBarInnerCls = isTema3
+      ? `${scanButtonPosition === 'center' ? 'w-full max-w-xs' : 'w-full max-w-md'} rounded-[24px] bg-white dark:bg-[#1F1D26] p-2 flex items-center gap-2 relative pointer-events-auto border border-[#F0E2CD]/80 dark:border-white/10 shadow-[0_10px_30px_rgba(20,20,43,0.08)]`
+      : `${scanButtonPosition === 'center' ? 'w-auto px-2.5' : 'w-full max-w-md'} rounded-2xl p-2 flex gap-2 items-center transition-colors relative pointer-events-auto border ${isCleanTheme ? 'pk-surface pk-border shadow-lg' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)]'}`;
+
    return (
-      <div className={`flex flex-col h-full w-full overflow-hidden ${isTema2 ? 'pk-root' : 'bg-gray-50 dark:bg-gray-950'} relative transition-colors duration-500 ease-in-out`} data-theme={isDarkMode ? 'dark' : 'light'}>
-         {isTema2 && (
-            <style>{`
+      <div className={`flex flex-col h-full w-full overflow-hidden ${isCleanTheme ? 'pk-root' : 'bg-gray-50 dark:bg-gray-950'} relative transition-colors duration-500 ease-in-out`} data-theme={isDarkMode ? 'dark' : 'light'}>
+         {isCleanTheme && (
+            <style>{isTema3 ? `
+              @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+              .pk-root{--page:#FFF5E8;--surface:#FFFFFF;--text:#14142B;--muted:#7A7A8C;--line:#F0E2CD;--ring:#FDBA27;
+                font-family:'Plus Jakarta Sans','Nunito Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--page);color:var(--text)}
+              .pk-root[data-theme=dark]{--page:#16141A;--surface:#1F1D26;--text:#FFF5E8;--muted:#9A9AAE;--line:#2D2938;--ring:#FDBA4B}
+              .pk-surface{background:var(--surface)} .pk-muted{color:var(--muted)} .pk-border{border-color:var(--line)}
+              .pk-field{background:var(--surface);border-color:var(--line);color:var(--text)}
+              .pk-field::placeholder{color:var(--muted)}
+              .pk-focus:focus-visible,.pk-field:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+              .pk-mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+            ` : `
               @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
               .pk-root{--page:#F3F4F2;--surface:#fff;--text:#16191D;--muted:#5B636B;--line:#D5D9DC;--ring:#B8860B;
                 font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--page);color:var(--text)}
@@ -5745,8 +6099,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         {role === UserRole.CHECKER
                            ? 'PISAHKAN barang ini ke area KHUSUS CANCEL (Data TIDAK masuk sistem)!'
                            : (role === UserRole.SORTIR || role === UserRole.SORTIR_BATCH)
-                           ? 'PISAHKAN orderan ini ke area KHUSUS CANCEL untuk dikembalikan/diproses terpisah!'
-                           : (role === UserRole.ADMIN ? 'PISAHKAN data admin ini ke area KHUSUS CANCEL untuk dikembalikan/diproses terpisah!' : 'PISAHKAN packing ini ke area KHUSUS CANCEL untuk dikembalikan/diproses terpisah!')}
+                              ? 'PISAHKAN orderan ini ke area KHUSUS CANCEL untuk dikembalikan/diproses terpisah!'
+                              : (role === UserRole.ADMIN ? 'PISAHKAN data admin ini ke area KHUSUS CANCEL untuk dikembalikan/diproses terpisah!' : 'PISAHKAN packing ini ke area KHUSUS CANCEL untuk dikembalikan/diproses terpisah!')}
                      </p>
                   </div>
 
@@ -5788,12 +6142,25 @@ export const Dashboard: React.FC<DashboardProps> = ({
          )}
 
          {/* Header Area */}
-         {isTema2 ? (
-            <header className="relative overflow-hidden rounded-b-[1.75rem] bg-[#0E1B2E] text-white lg:rounded-b-[2.25rem] z-10 shrink-0 shadow-lg">
-               <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                  <IllustrationTema2 className="absolute -bottom-10 -right-6 block w-[16rem] max-w-none opacity-20 sm:w-[20rem] sm:opacity-30 md:w-[24rem] md:opacity-40 lg:right-[1%] lg:w-[26rem] lg:opacity-50 xl:w-[30rem] xl:opacity-70 pointer-events-none z-0" />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#0E1B2E] via-[#0E1B2E]/80 to-transparent" />
-               </div>
+         {isTema3 ? renderTema3Header() : isCleanTheme ? (
+            <header className={`relative overflow-hidden rounded-b-[1.75rem] lg:rounded-b-[2.25rem] z-10 shrink-0 ${isTema3
+                  ? 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] dark:from-[#3A2B18] dark:to-[#241B10] text-[#14142B] dark:text-[#FFF5E8] shadow-[0_14px_32px_rgba(253,186,75,0.28)] dark:shadow-[0_14px_32px_rgba(0,0,0,0.4)]'
+                  : 'bg-[#0E1B2E] text-white shadow-lg'
+               }`}>
+               {isTema2 && (
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                     <IllustrationTema2 className="absolute -bottom-10 -right-6 block w-[16rem] max-w-none opacity-20 sm:w-[20rem] sm:opacity-30 md:w-[24rem] md:opacity-40 lg:right-[1%] lg:w-[26rem] lg:opacity-50 xl:w-[30rem] xl:opacity-70 pointer-events-none z-0" />
+                     <div className="absolute inset-0 bg-gradient-to-r from-[#0E1B2E] via-[#0E1B2E]/80 to-transparent" />
+                  </div>
+               )}
+               {isTema3 && (
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                     <div className="md:hidden absolute -top-12 -right-12 w-48 h-48 rounded-full bg-white/20" />
+                     <div className="md:hidden absolute top-8 right-6 w-20 h-20 rounded-2xl border border-white/25 rotate-12" />
+                     <IllustrationTema3 className="hidden md:block absolute -bottom-5 right-[2%] w-[20rem] lg:right-[4%] lg:w-[24rem] max-w-none opacity-95 pointer-events-none z-0" />
+                     <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#FFC962]/85 via-[#FDB447]/30 to-transparent dark:from-[#3A2B18]/90 dark:via-[#241B10]/50" />
+                  </div>
+               )}
                <div className="relative mx-auto w-full max-w-6xl px-4 pb-4 sm:pb-6 pt-3 sm:pt-4 lg:px-8 lg:pb-7 lg:pt-5 z-10">
                   <div className="flex items-start justify-between gap-3">
                      <div className="flex items-center gap-2.5">
@@ -5801,26 +6168,32 @@ export const Dashboard: React.FC<DashboardProps> = ({
                            <button
                               onClick={() => setIsSidebarOpen(true)}
                               aria-label="Buka menu navigasi"
-                              className="pk-focus grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20"
+                              className={`pk-focus grid h-10 w-10 place-items-center transition-colors cursor-pointer ${isTema3
+                                    ? 'rounded-[14px] bg-white/85 hover:bg-white text-[#14142B] shadow-xs dark:bg-white/10 dark:hover:bg-white/15 dark:text-[#FFF5E8]'
+                                    : 'rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20'
+                                 }`}
                            >
                               <Menu size={18} />
                            </button>
                         )}
-                        <Monitor size={19} className="text-white/90" />
-                        <span className="text-base font-bold tracking-tight text-white">Kalindo Scan</span>
+                        <Monitor size={19} className={isTema3 ? 'text-[#14142B] dark:text-[#FDBA4B]' : 'text-white/90'} />
+                        <span className={`text-base font-bold tracking-tight ${isTema3 ? 'text-[#14142B] dark:text-[#FFF5E8]' : 'text-white'}`}>Kalindo Scan</span>
                      </div>
                      <div className="flex flex-col items-end">
                         <div className="flex items-center gap-2">
                            {!isOnline && (
                               <div className="p-2 bg-red-500/20 rounded-full animate-pulse mr-1" title="Offline Mode">
-                                 <WifiOff size={16} className="text-white" />
+                                 <WifiOff size={16} className={isTema3 ? 'text-[#14142B] dark:text-[#FCA5A5]' : 'text-white'} />
                               </div>
                            )}
                            {isMainView && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && currentView !== 'GUDANG_DASHBOARD' && (
                               <button
                                  onClick={handleHistoryClick}
                                  aria-label="Riwayat"
-                                 className="pk-focus grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20"
+                                 className={`pk-focus grid h-10 w-10 place-items-center transition-colors cursor-pointer ${isTema3
+                                       ? 'rounded-[14px] bg-white/85 hover:bg-white text-[#14142B] shadow-xs dark:bg-white/10 dark:hover:bg-white/15 dark:text-[#FFF5E8]'
+                                       : 'rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20'
+                                    }`}
                               >
                                  <History size={17} />
                               </button>
@@ -5828,41 +6201,53 @@ export const Dashboard: React.FC<DashboardProps> = ({
                            <button
                               onClick={() => setIsSettingsOpen(true)}
                               aria-label="Pengaturan"
-                              className="pk-focus grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20"
+                              className={`pk-focus grid h-10 w-10 place-items-center transition-colors cursor-pointer ${isTema3
+                                    ? 'rounded-[14px] bg-white/85 hover:bg-white text-[#14142B] shadow-xs dark:bg-white/10 dark:hover:bg-white/15 dark:text-[#FFF5E8]'
+                                    : 'rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20'
+                                 }`}
                            >
                               <Settings size={17} />
                            </button>
                            <button
                               onClick={isHistoryView || isFailedView ? handleHistoryBack : onBack}
                               aria-label="Kembali ke menu utama"
-                              className="pk-focus grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20"
+                              className={`pk-focus grid h-10 w-10 place-items-center transition-colors cursor-pointer ${isTema3
+                                    ? 'rounded-[14px] bg-white/85 hover:bg-white text-[#14142B] shadow-xs dark:bg-white/10 dark:hover:bg-white/15 dark:text-[#FFF5E8]'
+                                    : 'rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20'
+                                 }`}
                            >
                               <ArrowRight size={17} />
                            </button>
                         </div>
-                        <p className="pk-mono mt-3 sm:mt-4 text-xs text-[#8FA0B8] text-right font-medium">
+                        <p className={`pk-mono mt-2.5 sm:mt-3 text-xs text-right font-medium ${isTema3 ? 'text-[#14142B]/75 dark:text-[#FFF5E8]/70' : 'text-[#8FA0B8]'}`}>
                            {todayDate}
                         </p>
                      </div>
                   </div>
 
-                  <div className="mt-3 sm:mt-4">
-                     <h1 className="text-2xl sm:text-3xl lg:text-3xl font-extrabold tracking-tight text-white uppercase">
+                  <div className="mt-2 sm:mt-3">
+                     <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight uppercase ${isTema3 ? 'text-[#14142B] dark:text-[#FFF5E8]' : 'text-white'}`}>
                         {currentTitle}
                      </h1>
-                     <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-[#8FA0B8]">{currentSubtitle}</p>
+                     <p className={`mt-0.5 sm:mt-1 text-xs sm:text-sm ${isTema3 ? 'text-[#14142B]/80 dark:text-[#FFF5E8]/75' : 'text-[#8FA0B8]'}`}>{currentSubtitle}</p>
                      <div className="mt-2.5 sm:mt-3 flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${isTema3
+                              ? 'bg-white/85 text-[#14142B] shadow-xs dark:bg-white/10 dark:text-[#FDBA4B]'
+                              : 'border border-white/20 bg-white/10 text-white'
+                           }`}>
                            <User size={13} />
                            {employeeName || role}
                         </span>
                         {userEmail && (
-                           <span className="pk-mono max-w-full truncate rounded-full bg-black/25 px-3 py-1 text-xs text-[#C8D3E3]">
+                           <span className={`pk-mono max-w-full truncate rounded-full px-3 py-1 text-xs ${isTema3
+                                 ? 'bg-white/65 text-[#14142B]/85 dark:bg-white/10 dark:text-[#FFF5E8]/80'
+                                 : 'bg-black/25 text-[#C8D3E3]'
+                              }`}>
                               {userEmail}
                            </span>
                         )}
                         {isLeader && selectedLeaderProfile && (
-                           <span className="text-[10px] font-black bg-white/20 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                           <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider ${isTema3 ? 'bg-white/85 text-[#14142B]' : 'bg-white/20 text-white'}`}>
                               Profil: {selectedLeaderProfile}
                            </span>
                         )}
@@ -5871,7 +6256,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
                   {/* DATE FILTER (Leader Reports Only) */}
                   {isLeader && (currentView === 'LEADER_ORDERS' || currentView === 'LEADER_GLOBAL' || currentView === 'LEADER_SUMMARY') && (
-                     <div 
+                     <div
                         onClick={() => dateInputRef.current?.showPicker()}
                         className="flex items-center gap-4 mt-4 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 shadow-lg group hover:bg-white/20 transition-all cursor-pointer overflow-hidden relative"
                      >
@@ -5907,22 +6292,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                      <div className="flex items-center gap-2 mt-3">
                         <button
                            onClick={() => setLeaderScanType('PRETELAN')}
-                           className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${
-                              leaderScanType === 'PRETELAN'
+                           className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${leaderScanType === 'PRETELAN'
                                  ? 'bg-white text-purple-700 border-white shadow-lg shadow-white/20'
                                  : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
-                           }`}
+                              }`}
                         >
                            <Layers size={16} className={leaderScanType === 'PRETELAN' ? 'text-purple-600' : ''} />
                            PRETELAN
                         </button>
                         <button
                            onClick={() => setLeaderScanType('SATUAN')}
-                           className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${
-                              leaderScanType === 'SATUAN'
+                           className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${leaderScanType === 'SATUAN'
                                  ? 'bg-white text-indigo-700 border-white shadow-lg shadow-white/20'
                                  : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
-                           }`}
+                              }`}
                         >
                            <Package size={16} className={leaderScanType === 'SATUAN' ? 'text-indigo-600' : ''} />
                            SATUAN
@@ -5935,22 +6318,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                      <div className="flex items-center gap-2 mt-3">
                         <button
                            onClick={() => setLeaderOrdersTypeFilter('PRETELAN')}
-                           className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${
-                              leaderOrdersTypeFilter === 'PRETELAN'
+                           className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${leaderOrdersTypeFilter === 'PRETELAN'
                                  ? 'bg-white text-purple-700 border-white shadow-lg shadow-white/20'
                                  : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
-                           }`}
+                              }`}
                         >
                            <Layers size={16} className={leaderOrdersTypeFilter === 'PRETELAN' ? 'text-purple-600' : ''} />
                            PRETELAN
                         </button>
                         <button
                            onClick={() => setLeaderOrdersTypeFilter('SATUAN')}
-                           className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${
-                              leaderOrdersTypeFilter === 'SATUAN'
+                           className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${leaderOrdersTypeFilter === 'SATUAN'
                                  ? 'bg-white text-indigo-700 border-white shadow-lg shadow-white/20'
                                  : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
-                           }`}
+                              }`}
                         >
                            <Package size={16} className={leaderOrdersTypeFilter === 'SATUAN' ? 'text-indigo-600' : ''} />
                            SATUAN
@@ -5960,37 +6341,46 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
                   {/* HEADER STATS CARDS */}
                   {isMainView && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && (
-                     <div className="mt-2.5 sm:mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:max-w-md">
-                        <div className="rounded-xl sm:rounded-2xl border border-white/15 bg-white/10 p-2 sm:p-3">
-                           <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#C8D3E3]">COMPLETED</p>
+                     <div className="mt-3 sm:mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:max-w-md">
+                        <div className={`rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 ${isTema3
+                              ? 'bg-white/90 text-[#14142B] shadow-xs dark:bg-white/10 dark:text-[#FFF5E8]'
+                              : 'border border-white/15 bg-white/10'
+                           }`}>
+                           <p className={`text-[11px] sm:text-xs font-bold uppercase tracking-wider ${isTema3 ? 'text-[#B45309] dark:text-[#FDBA4B]' : 'text-[#C8D3E3]'}`}>COMPLETED</p>
                            <p className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
                               <span className="text-2xl sm:text-3xl font-semibold tabular-nums">
                                  {isLeader && currentView === 'LEADER_PENDING' ? todayItems.length : todayCount}
                               </span>
-                              <span className="text-xs sm:text-sm text-[#8FA0B8]">label</span>
+                              <span className={`text-xs sm:text-sm ${isTema3 ? 'text-[#7A7A8C] dark:text-[#A9A6B3]' : 'text-[#8FA0B8]'}`}>label</span>
                            </p>
                         </div>
                         {(isGudang || (isLeader && currentView === 'LEADER_PENDING')) ? (
-                           <div className="rounded-xl sm:rounded-2xl border border-white/15 bg-white/10 p-2 sm:p-3">
-                              <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#C8D3E3]">PENDING</p>
+                           <div className={`rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 ${isTema3
+                                 ? 'bg-white/90 text-[#14142B] shadow-xs dark:bg-white/10 dark:text-[#FFF5E8]'
+                                 : 'border border-white/15 bg-white/10'
+                              }`}>
+                              <p className={`text-[11px] sm:text-xs font-bold uppercase tracking-wider ${isTema3 ? 'text-[#B45309] dark:text-[#FDBA4B]' : 'text-[#C8D3E3]'}`}>PENDING</p>
                               <p className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
                                  <span className="text-2xl sm:text-3xl font-semibold tabular-nums">
                                     {isLeader && currentView === 'LEADER_PENDING' ? todayItems.length : pendingCount}
                                  </span>
-                                 <span className="text-xs sm:text-sm text-[#8FA0B8]">items</span>
+                                 <span className={`text-xs sm:text-sm ${isTema3 ? 'text-[#7A7A8C] dark:text-[#A9A6B3]' : 'text-[#8FA0B8]'}`}>items</span>
                               </p>
                            </div>
                         ) : (
                            <button
                               onClick={() => setCurrentView('FAILED_HISTORY')}
-                              className="pk-focus rounded-xl sm:rounded-2xl border border-white/15 bg-white/10 p-2 sm:p-3 text-left transition-colors hover:bg-white/15"
+                              className={`pk-focus rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 text-left transition-colors cursor-pointer ${isTema3
+                                    ? 'bg-white/90 hover:bg-white text-[#14142B] shadow-xs dark:bg-white/10 dark:hover:bg-white/15 dark:text-[#FFF5E8]'
+                                    : 'border border-white/15 bg-white/10 hover:bg-white/15'
+                                 }`}
                            >
-                              <p className="flex items-center gap-1 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#C8D3E3]">
+                              <p className={`flex items-center gap-1 text-[11px] sm:text-xs font-bold uppercase tracking-wider ${isTema3 ? 'text-[#DC2626] dark:text-[#FCA5A5]' : 'text-[#C8D3E3]'}`}>
                                  FAILED <ChevronRight size={14} />
                               </p>
                               <p className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
                                  <span className="text-2xl sm:text-3xl font-semibold tabular-nums">{failedCount}</span>
-                                 <span className="text-xs sm:text-sm text-[#8FA0B8]">errors</span>
+                                 <span className={`text-xs sm:text-sm ${isTema3 ? 'text-[#7A7A8C] dark:text-[#A9A6B3]' : 'text-[#8FA0B8]'}`}>errors</span>
                               </p>
                            </button>
                         )}
@@ -6000,18 +6390,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   {/* TAB TOGGLE ADMIN */}
                   {role === UserRole.ADMIN && (currentView === 'SCAN' || currentView === 'SPECIAL_SCAN') && (
                      <div className="mt-4 max-w-xl">
-                        <div className="flex bg-white/10 p-1.5 rounded-2xl w-full relative border border-white/20 backdrop-blur-md">
-                           <div className={`absolute inset-1.5 w-[calc(50%-6px)] bg-white rounded-xl shadow-sm transition-all duration-300 ease-out ${currentView === 'SPECIAL_SCAN' ? 'translate-x-full' : 'translate-x-0'}`} />
+                        <div className={`flex p-1.5 rounded-2xl w-full relative border backdrop-blur-md ${isTema3 ? 'bg-[#FFF5E8] border-[#F0E2CD] dark:bg-white/5 dark:border-white/10' : 'bg-white/10 border-white/20'}`}>
+                           <div className={`absolute inset-1.5 w-[calc(50%-6px)] rounded-xl shadow-sm transition-all duration-300 ease-out ${isTema3 ? 'bg-gradient-to-r from-[#FFC962] to-[#FDB447]' : 'bg-white'} ${currentView === 'SPECIAL_SCAN' ? 'translate-x-full' : 'translate-x-0'}`} />
                            <button
                               onClick={() => setCurrentView('SCAN')}
-                              className={`flex-1 flex items-center justify-center gap-2 py-2 relative z-10 transition-colors ${currentView === 'SCAN' ? 'text-blue-900 font-bold' : 'text-white/80 font-medium'}`}
+                              className={`flex-1 flex items-center justify-center gap-2 py-2 relative z-10 transition-colors ${currentView === 'SCAN' ? (isTema3 ? 'text-white font-bold' : 'text-blue-900 font-bold') : (isTema3 ? 'text-[#7A7A8C] dark:text-[#A9A6B3] font-medium' : 'text-white/80 font-medium')}`}
                            >
                               <ListOrdered size={16} />
                               <span className="text-sm">Scan List</span>
                            </button>
                            <button
                               onClick={() => setCurrentView('SPECIAL_SCAN')}
-                              className={`flex-1 flex items-center justify-center gap-2 py-2 relative z-10 transition-colors ${currentView === 'SPECIAL_SCAN' ? 'text-blue-900 font-bold' : 'text-white/80 font-medium'}`}
+                              className={`flex-1 flex items-center justify-center gap-2 py-2 relative z-10 transition-colors ${currentView === 'SPECIAL_SCAN' ? (isTema3 ? 'text-white font-bold' : 'text-blue-900 font-bold') : (isTema3 ? 'text-[#7A7A8C] dark:text-[#A9A6B3] font-medium' : 'text-white/80 font-medium')}`}
                            >
                               <ScanLine size={16} />
                               <span className="text-sm">Special Scan</span>
@@ -6022,286 +6412,282 @@ export const Dashboard: React.FC<DashboardProps> = ({
                </div>
             </header>
          ) : (
-         <div className={`${theme.gradient} pt-safe-top pb-8 rounded-b-[2.5rem] md:rounded-b-[3rem] shadow-xl shadow-gray-200 dark:shadow-none z-10 flex flex-col relative overflow-hidden shrink-0 transition-all duration-500`}>
+            <div className={`${theme.gradient} pt-safe-top pb-8 rounded-b-[2.5rem] md:rounded-b-[3rem] shadow-xl shadow-gray-200 dark:shadow-none z-10 flex flex-col relative overflow-hidden shrink-0 transition-all duration-500`}>
 
-            {/* Role WebP Background Asset - Full Width Left to Right */}
-            {ROLE_BG_IMAGES[role] && (
-               <div className="absolute inset-0 w-full h-full pointer-events-none overflow-hidden opacity-35 sm:opacity-45">
-                  <img
-                     src={ROLE_BG_IMAGES[role]}
-                     alt={`${role} Background`}
-                     className="w-full h-full object-cover object-right"
-                     referrerPolicy="no-referrer"
-                     onError={(e) => {
-                        (e.target as HTMLElement).style.display = 'none';
-                     }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/50 pointer-events-none" />
-               </div>
-            )}
-
-            <div className="px-6 pt-8 flex justify-between items-start text-white mb-6 relative z-10">
-
-               <div className="flex items-center gap-2 mt-2">
-                  {hasSidebar ? (
-                     <button
-                        onClick={() => setIsSidebarOpen(true)}
-                        className="flex items-center gap-2 hover:bg-white/10 p-2 -ml-2 rounded-full transition-all"
-                     >
-                        <Menu size={24} />
-                     </button>
-                  ) : (
-                     <div className="w-6"></div>
-                  )}
-                  <Monitor size={18} className="opacity-80 ml-1" />
-                  <span className="font-bold tracking-wide">Kalindo Scan</span>
-               </div>
-
-               <div className="flex flex-col items-end gap-3">
-                  <div className="flex items-center gap-1 -mr-2">
-                     {!isOnline && (
-                        <div className="p-2 bg-red-500/20 rounded-full mr-1 animate-pulse" title="Offline Mode">
-                           <WifiOff size={18} className="text-white" />
-                        </div>
-                     )}
-
-                     {isMainView && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && currentView !== 'GUDANG_DASHBOARD' && (
-                        <button
-                           onClick={handleHistoryClick}
-                           className="p-2 hover:bg-white/20 rounded-full transition-colors backdrop-blur-sm mr-1"
-                           title="View History"
-                        >
-                           <History size={20} />
-                        </button>
-                     )}
-
-                     <button
-                        onClick={() => setIsSettingsOpen(true)}
-                        className="p-2 hover:bg-white/20 rounded-full transition-colors backdrop-blur-sm"
-                     >
-                        <Settings size={20} />
-                     </button>
-
-                     {(isHistoryView || isFailedView) && (
-                        <button
-                           onClick={handleHistoryBack}
-                           className="p-2 hover:bg-white/20 rounded-full transition-colors backdrop-blur-sm ml-1 bg-white/10"
-                        >
-                           <ArrowLeft size={20} />
-                        </button>
-                     )}
-
-                     {isMainView && (
-                        <button
-                           onClick={onBack}
-                           className="p-2 hover:bg-white/20 rounded-full transition-colors backdrop-blur-sm ml-1 bg-white/10"
-                        >
-                           <ArrowRight size={20} />
-                        </button>
-                     )}
+               {/* Role WebP Background Asset - Full Width Left to Right */}
+               {ROLE_BG_IMAGES[role] && (
+                  <div className="absolute inset-0 w-full h-full pointer-events-none overflow-hidden opacity-35 sm:opacity-45">
+                     <img
+                        src={ROLE_BG_IMAGES[role]}
+                        alt={`${role} Background`}
+                        className="w-full h-full object-cover object-right"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                           (e.target as HTMLElement).style.display = 'none';
+                        }}
+                     />
+                     <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/50 pointer-events-none" />
                   </div>
-                  <div className="text-[10px] font-medium text-white/80 mr-1 font-mono tracking-wide mt-1">
-                     {todayDate}
-                  </div>
-               </div>
-            </div>
+               )}
 
-            <div className="px-6 mb-4 relative z-10">
-               <div className="flex flex-col gap-1">
-                  <h1 className="text-3xl font-bold text-white leading-tight">
-                     {currentView === 'GUDANG_DASHBOARD' && 'Dashboard Gudang'}
-                     {currentView === 'SCAN' ? (role === UserRole.GUDANG ? 'Potong Stok' : role) : ''}
-                     {currentView === 'SCAN_2' && 'Scan Leader'}
-                     {currentView === 'LEADER_PENDING' && 'Pending Scan Leader (LT3)'}
-                     {currentView === 'PENDING' && 'Pending Scans (LT3)'}
-                     {currentView === 'READY' && 'Resi Ready (LT3)'}
-                     {currentView === 'REPORT' && 'Gudang Report'}
-                     {currentView === 'BUNDLING' && 'Scan Bundling'}
-                     {currentView === 'CANCEL' && 'Scan Cancel (LT3)'}
-                     {currentView === 'FAILED_HISTORY' && 'Failed Items'}
-                     {currentView === 'LEADER_ORDERS' && 'Semua Orderan Leader'}
-                     {currentView === 'LEADER_SUMMARY' && 'Rekap Total Leader'}
-                     {isHistoryView && getHistoryTitle()}
-                     {currentView === 'SPECIAL_SCAN' && 'Special Scan'}
-                  </h1>
-                  <p className="text-white/80 text-sm font-medium">{theme.title}</p>
-                  <div className="flex items-center gap-2 text-white opacity-90 mt-1 flex-wrap">
-                     <div className="flex items-center gap-1.5">
-                        <User size={14} className="text-white" />
-                        <span className="text-sm font-medium text-white">{employeeName}</span>
-                     </div>
-                     {userEmail && (
-                        <span className="text-[11px] font-mono font-medium bg-black/25 text-white/90 px-2 py-0.5 rounded-full border border-white/10" title="Akun Email Login">
-                           {userEmail}
-                        </span>
+               <div className="px-6 pt-8 flex justify-between items-start text-white mb-6 relative z-10">
+
+                  <div className="flex items-center gap-2 mt-2">
+                     {hasSidebar ? (
+                        <button
+                           onClick={() => setIsSidebarOpen(true)}
+                           className="flex items-center gap-2 hover:bg-white/10 p-2 -ml-2 rounded-full transition-all"
+                        >
+                           <Menu size={24} />
+                        </button>
+                     ) : (
+                        <div className="w-6"></div>
                      )}
-                     {isLeader && selectedLeaderProfile && (
-                        <span className="text-[10px] font-black bg-white/20 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                           Profil: {selectedLeaderProfile}
-                        </span>
-                     )}
+                     <Monitor size={18} className="opacity-80 ml-1" />
+                     <span className="font-bold tracking-wide">Kalindo Scan</span>
                   </div>
 
-                  {/* DATE FILTER (Leader Reports Only) */}
-                  {isLeader && (currentView === 'LEADER_ORDERS' || currentView === 'LEADER_GLOBAL' || currentView === 'LEADER_SUMMARY') && (
-                     <div 
-                        onClick={() => dateInputRef.current?.showPicker()}
-                        className="flex items-center gap-4 mt-4 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 shadow-lg group hover:bg-white/20 transition-all cursor-pointer overflow-hidden relative"
-                     >
-                        <div className="flex-1 min-w-0">
-                           <div className="flex items-center gap-2 mb-1.5">
-                              <p className="text-[9px] font-black text-indigo-100 uppercase tracking-[0.2em] leading-none text-shadow-sm">DATA TANGGAL PILIHAN</p>
+                  <div className="flex flex-col items-end gap-3">
+                     <div className="flex items-center gap-1 -mr-2">
+                        {!isOnline && (
+                           <div className="p-2 bg-red-500/20 rounded-full mr-1 animate-pulse" title="Offline Mode">
+                              <WifiOff size={18} className="text-white" />
                            </div>
-                           <div className="relative">
-                              <input
-                                 ref={dateInputRef}
-                                 type="date"
-                                 value={leaderOrdersDate}
-                                 onChange={(e) => setLeaderOrdersDate(e.target.value)}
-                                 className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                              />
-                              <p className="text-xl font-black text-white p-0">
-                                 {new Date(leaderOrdersDate).toLocaleDateString('id-ID', {
-                                    day: '2-digit',
-                                    month: 'long',
-                                    year: 'numeric'
-                                 })}
-                              </p>
-                           </div>
-                        </div>
-                        
-                        <div className="bg-white/20 hover:bg-white/30 text-white text-[10px] font-black uppercase px-4 py-2.5 rounded-xl border border-white/20 active:scale-95 transition-all shadow-sm flex-shrink-0 animate-pulse">
-                           TAP UNTUK UBAH
-                        </div>
-                     </div>
-                  )}
+                        )}
 
-                  {/* PRETELAN / SATUAN Toggle for SCAN_2 */}
-                  {isLeader && currentView === 'SCAN_2' && (
-                     <div className="flex items-center gap-2 mt-3">
-                        <button
-                           onClick={() => setLeaderScanType('PRETELAN')}
-                           className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${
-                              leaderScanType === 'PRETELAN'
-                                 ? 'bg-white text-purple-700 border-white shadow-lg shadow-white/20'
-                                 : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
-                           }`}
-                        >
-                           <Layers size={16} className={leaderScanType === 'PRETELAN' ? 'text-purple-600' : ''} />
-                           PRETELAN
-                        </button>
-                        <button
-                           onClick={() => setLeaderScanType('SATUAN')}
-                           className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${
-                              leaderScanType === 'SATUAN'
-                                 ? 'bg-white text-indigo-700 border-white shadow-lg shadow-white/20'
-                                 : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
-                           }`}
-                        >
-                           <Package size={16} className={leaderScanType === 'SATUAN' ? 'text-indigo-600' : ''} />
-                           SATUAN
-                        </button>
-                     </div>
-                  )}
+                        {isMainView && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && currentView !== 'GUDANG_DASHBOARD' && (
+                           <button
+                              onClick={handleHistoryClick}
+                              className="p-2 hover:bg-white/20 rounded-full transition-colors backdrop-blur-sm mr-1"
+                              title="View History"
+                           >
+                              <History size={20} />
+                           </button>
+                        )}
 
-                  {/* PRETELAN / SATUAN Toggle for LEADER_ORDERS (Inside the Purple Header) */}
-                  {isLeader && currentView === 'LEADER_ORDERS' && (
-                     <div className="flex items-center gap-2 mt-3">
                         <button
-                           onClick={() => setLeaderOrdersTypeFilter('PRETELAN')}
-                           className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${
-                              leaderOrdersTypeFilter === 'PRETELAN'
-                                 ? 'bg-white text-purple-700 border-white shadow-lg shadow-white/20'
-                                 : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
-                           }`}
+                           onClick={() => setIsSettingsOpen(true)}
+                           className="p-2 hover:bg-white/20 rounded-full transition-colors backdrop-blur-sm"
                         >
-                           <Layers size={16} className={leaderOrdersTypeFilter === 'PRETELAN' ? 'text-purple-600' : ''} />
-                           PRETELAN
+                           <Settings size={20} />
                         </button>
-                        <button
-                           onClick={() => setLeaderOrdersTypeFilter('SATUAN')}
-                           className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${
-                              leaderOrdersTypeFilter === 'SATUAN'
-                                 ? 'bg-white text-indigo-700 border-white shadow-lg shadow-white/20'
-                                 : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
-                           }`}
-                        >
-                           <Package size={16} className={leaderOrdersTypeFilter === 'SATUAN' ? 'text-indigo-600' : ''} />
-                           SATUAN
-                        </button>
-                     </div>
-                  )}
-               </div>
-            </div>
 
-            {/* HEADER STATS CARDS - Hidden for LEADER_GLOBAL and LEADER_ORDERS */}
-            {isMainView && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && (
-               <div className="px-6 grid grid-cols-2 gap-4 relative z-10 md:max-w-2xl">
-                  {/* CARD 1: COMPLETED */}
-                  <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-3 flex flex-col justify-between h-20">
-                     <div className="text-white/90 text-xs font-bold uppercase tracking-wide">Completed</div>
-                     <div className="text-2xl font-bold text-white flex items-baseline gap-1">
-                        {isLeader && currentView === 'LEADER_PENDING' ? todayItems.length : todayCount} <span className="text-xs font-normal opacity-60">label</span>
+                        {(isHistoryView || isFailedView) && (
+                           <button
+                              onClick={handleHistoryBack}
+                              className="p-2 hover:bg-white/20 rounded-full transition-colors backdrop-blur-sm ml-1 bg-white/10"
+                           >
+                              <ArrowLeft size={20} />
+                           </button>
+                        )}
+
+                        {isMainView && (
+                           <button
+                              onClick={onBack}
+                              className="p-2 hover:bg-white/20 rounded-full transition-colors backdrop-blur-sm ml-1 bg-white/10"
+                           >
+                              <ArrowRight size={20} />
+                           </button>
+                        )}
+                     </div>
+                     <div className="text-[10px] font-medium text-white/80 mr-1 font-mono tracking-wide mt-1">
+                        {todayDate}
                      </div>
                   </div>
+               </div>
 
-                  {/* CARD 2: FAILED/PENDING */}
-                  {(isGudang || (isLeader && currentView === 'LEADER_PENDING')) ? (
-                     // GUDANG & LEADER PENDING STATS
+               <div className="px-6 mb-4 relative z-10">
+                  <div className="flex flex-col gap-1">
+                     <h1 className="text-3xl font-bold text-white leading-tight">
+                        {currentView === 'GUDANG_DASHBOARD' && 'Dashboard Gudang'}
+                        {currentView === 'SCAN' ? (role === UserRole.GUDANG ? 'Potong Stok' : role) : ''}
+                        {currentView === 'SCAN_2' && 'Scan Leader'}
+                        {currentView === 'LEADER_PENDING' && 'Pending Scan Leader (LT3)'}
+                        {currentView === 'PENDING' && 'Pending Scans (LT3)'}
+                        {currentView === 'READY' && 'Resi Ready (LT3)'}
+                        {currentView === 'REPORT' && 'Gudang Report'}
+                        {currentView === 'BUNDLING' && 'Scan Bundling'}
+                        {currentView === 'CANCEL' && 'Scan Cancel (LT3)'}
+                        {currentView === 'FAILED_HISTORY' && 'Failed Items'}
+                        {currentView === 'LEADER_ORDERS' && 'Semua Orderan Leader'}
+                        {currentView === 'LEADER_SUMMARY' && 'Rekap Total Leader'}
+                        {isHistoryView && getHistoryTitle()}
+                        {currentView === 'SPECIAL_SCAN' && 'Special Scan'}
+                     </h1>
+                     <p className="text-white/80 text-sm font-medium">{theme.title}</p>
+                     <div className="flex items-center gap-2 text-white opacity-90 mt-1 flex-wrap">
+                        <div className="flex items-center gap-1.5">
+                           <User size={14} className="text-white" />
+                           <span className="text-sm font-medium text-white">{employeeName}</span>
+                        </div>
+                        {userEmail && (
+                           <span className="text-[11px] font-mono font-medium bg-black/25 text-white/90 px-2 py-0.5 rounded-full border border-white/10" title="Akun Email Login">
+                              {userEmail}
+                           </span>
+                        )}
+                        {isLeader && selectedLeaderProfile && (
+                           <span className="text-[10px] font-black bg-white/20 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                              Profil: {selectedLeaderProfile}
+                           </span>
+                        )}
+                     </div>
+
+                     {/* DATE FILTER (Leader Reports Only) */}
+                     {isLeader && (currentView === 'LEADER_ORDERS' || currentView === 'LEADER_GLOBAL' || currentView === 'LEADER_SUMMARY') && (
+                        <div
+                           onClick={() => dateInputRef.current?.showPicker()}
+                           className="flex items-center gap-4 mt-4 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 shadow-lg group hover:bg-white/20 transition-all cursor-pointer overflow-hidden relative"
+                        >
+                           <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1.5">
+                                 <p className="text-[9px] font-black text-indigo-100 uppercase tracking-[0.2em] leading-none text-shadow-sm">DATA TANGGAL PILIHAN</p>
+                              </div>
+                              <div className="relative">
+                                 <input
+                                    ref={dateInputRef}
+                                    type="date"
+                                    value={leaderOrdersDate}
+                                    onChange={(e) => setLeaderOrdersDate(e.target.value)}
+                                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                                 />
+                                 <p className="text-xl font-black text-white p-0">
+                                    {new Date(leaderOrdersDate).toLocaleDateString('id-ID', {
+                                       day: '2-digit',
+                                       month: 'long',
+                                       year: 'numeric'
+                                    })}
+                                 </p>
+                              </div>
+                           </div>
+
+                           <div className="bg-white/20 hover:bg-white/30 text-white text-[10px] font-black uppercase px-4 py-2.5 rounded-xl border border-white/20 active:scale-95 transition-all shadow-sm flex-shrink-0 animate-pulse">
+                              TAP UNTUK UBAH
+                           </div>
+                        </div>
+                     )}
+
+                     {/* PRETELAN / SATUAN Toggle for SCAN_2 */}
+                     {isLeader && currentView === 'SCAN_2' && (
+                        <div className="flex items-center gap-2 mt-3">
+                           <button
+                              onClick={() => setLeaderScanType('PRETELAN')}
+                              className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${leaderScanType === 'PRETELAN'
+                                    ? 'bg-white text-purple-700 border-white shadow-lg shadow-white/20'
+                                    : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
+                                 }`}
+                           >
+                              <Layers size={16} className={leaderScanType === 'PRETELAN' ? 'text-purple-600' : ''} />
+                              PRETELAN
+                           </button>
+                           <button
+                              onClick={() => setLeaderScanType('SATUAN')}
+                              className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${leaderScanType === 'SATUAN'
+                                    ? 'bg-white text-indigo-700 border-white shadow-lg shadow-white/20'
+                                    : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
+                                 }`}
+                           >
+                              <Package size={16} className={leaderScanType === 'SATUAN' ? 'text-indigo-600' : ''} />
+                              SATUAN
+                           </button>
+                        </div>
+                     )}
+
+                     {/* PRETELAN / SATUAN Toggle for LEADER_ORDERS (Inside the Purple Header) */}
+                     {isLeader && currentView === 'LEADER_ORDERS' && (
+                        <div className="flex items-center gap-2 mt-3">
+                           <button
+                              onClick={() => setLeaderOrdersTypeFilter('PRETELAN')}
+                              className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${leaderOrdersTypeFilter === 'PRETELAN'
+                                    ? 'bg-white text-purple-700 border-white shadow-lg shadow-white/20'
+                                    : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
+                                 }`}
+                           >
+                              <Layers size={16} className={leaderOrdersTypeFilter === 'PRETELAN' ? 'text-purple-600' : ''} />
+                              PRETELAN
+                           </button>
+                           <button
+                              onClick={() => setLeaderOrdersTypeFilter('SATUAN')}
+                              className={`flex-1 py-2.5 rounded-xl text-sm font-black transition-all border-2 flex items-center justify-center gap-2 ${leaderOrdersTypeFilter === 'SATUAN'
+                                    ? 'bg-white text-indigo-700 border-white shadow-lg shadow-white/20'
+                                    : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
+                                 }`}
+                           >
+                              <Package size={16} className={leaderOrdersTypeFilter === 'SATUAN' ? 'text-indigo-600' : ''} />
+                              SATUAN
+                           </button>
+                        </div>
+                     )}
+                  </div>
+               </div>
+
+               {/* HEADER STATS CARDS - Hidden for LEADER_GLOBAL and LEADER_ORDERS */}
+               {isMainView && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && (
+                  <div className="px-6 grid grid-cols-2 gap-4 relative z-10 md:max-w-2xl">
+                     {/* CARD 1: COMPLETED */}
                      <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-3 flex flex-col justify-between h-20">
-                        <div className="text-white/90 text-xs font-bold uppercase tracking-wide">Pending</div>
-                        <div className="text-2xl font-bold text-white flex items-center gap-2">
-                           {isLeader && currentView === 'LEADER_PENDING' ? todayItems.length : pendingCount}
-                           <span className="text-xs font-normal opacity-60">items</span>
+                        <div className="text-white/90 text-xs font-bold uppercase tracking-wide">Completed</div>
+                        <div className="text-2xl font-bold text-white flex items-baseline gap-1">
+                           {isLeader && currentView === 'LEADER_PENDING' ? todayItems.length : todayCount} <span className="text-xs font-normal opacity-60">label</span>
                         </div>
                      </div>
-                  ) : (
-                     // OTHERS: FAILED CARD (Replaces Target)
-                     <button
-                        onClick={() => setCurrentView('FAILED_HISTORY')}
-                        className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 rounded-2xl p-3 flex flex-col justify-between h-20 relative overflow-hidden transition-colors"
-                        style={{ borderColor: 'rgba(255,255,255,0.2)' }}
-                     >
-                        <div className="flex justify-between items-start relative z-10 w-full">
-                           <div className="text-red-100 text-xs font-bold uppercase tracking-wide flex items-center gap-1">
-                              FAILED <ChevronRight size={12} />
-                           </div>
-                        </div>
 
-                        <div className="relative z-10 mt-1">
+                     {/* CARD 2: FAILED/PENDING */}
+                     {(isGudang || (isLeader && currentView === 'LEADER_PENDING')) ? (
+                        // GUDANG & LEADER PENDING STATS
+                        <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-3 flex flex-col justify-between h-20">
+                           <div className="text-white/90 text-xs font-bold uppercase tracking-wide">Pending</div>
                            <div className="text-2xl font-bold text-white flex items-center gap-2">
-                              {failedCount}
-                              <span className="text-xs font-normal opacity-60">errors</span>
+                              {isLeader && currentView === 'LEADER_PENDING' ? todayItems.length : pendingCount}
+                              <span className="text-xs font-normal opacity-60">items</span>
                            </div>
                         </div>
-                     </button>
-                  )}
-               </div>
-            )}
+                     ) : (
+                        // OTHERS: FAILED CARD (Replaces Target)
+                        <button
+                           onClick={() => setCurrentView('FAILED_HISTORY')}
+                           className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 rounded-2xl p-3 flex flex-col justify-between h-20 relative overflow-hidden transition-colors"
+                           style={{ borderColor: 'rgba(255,255,255,0.2)' }}
+                        >
+                           <div className="flex justify-between items-start relative z-10 w-full">
+                              <div className="text-red-100 text-xs font-bold uppercase tracking-wide flex items-center gap-1">
+                                 FAILED <ChevronRight size={12} />
+                              </div>
+                           </div>
 
-            {/* TAB TOGGLE ADMIN */}
-            {role === UserRole.ADMIN && (currentView === 'SCAN' || currentView === 'SPECIAL_SCAN') && (
-               <div className="px-6 mt-4 relative z-10 md:max-w-2xl pb-6">
-                  <div className="flex bg-white/10 p-1.5 rounded-2xl w-full relative border border-white/20 backdrop-blur-md">
-                     <div className={`absolute inset-1.5 w-[calc(50%-6px)] bg-white rounded-xl shadow-sm transition-all duration-300 ease-out ${currentView === 'SPECIAL_SCAN' ? 'translate-x-full' : 'translate-x-0'}`} />
-                     <button
-                        onClick={() => setCurrentView('SCAN')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-2 relative z-10 transition-colors ${currentView === 'SCAN' ? 'text-pink-600 font-bold' : 'text-white/80 font-medium'}`}
-                     >
-                        <ListOrdered size={16} />
-                        <span className="text-sm">Scan List</span>
-                     </button>
-                     <button
-                        onClick={() => setCurrentView('SPECIAL_SCAN')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-2 relative z-10 transition-colors ${currentView === 'SPECIAL_SCAN' ? 'text-pink-600 font-bold' : 'text-white/80 font-medium'}`}
-                     >
-                        <ScanLine size={16} />
-                        <span className="text-sm">Special Scan</span>
-                     </button>
+                           <div className="relative z-10 mt-1">
+                              <div className="text-2xl font-bold text-white flex items-center gap-2">
+                                 {failedCount}
+                                 <span className="text-xs font-normal opacity-60">errors</span>
+                              </div>
+                           </div>
+                        </button>
+                     )}
                   </div>
-               </div>
-            )}
-         </div>
+               )}
+
+               {/* TAB TOGGLE ADMIN */}
+               {role === UserRole.ADMIN && (currentView === 'SCAN' || currentView === 'SPECIAL_SCAN') && (
+                  <div className="px-6 mt-4 relative z-10 md:max-w-2xl pb-6">
+                     <div className="flex bg-white/10 p-1.5 rounded-2xl w-full relative border border-white/20 backdrop-blur-md">
+                        <div className={`absolute inset-1.5 w-[calc(50%-6px)] bg-white rounded-xl shadow-sm transition-all duration-300 ease-out ${currentView === 'SPECIAL_SCAN' ? 'translate-x-full' : 'translate-x-0'}`} />
+                        <button
+                           onClick={() => setCurrentView('SCAN')}
+                           className={`flex-1 flex items-center justify-center gap-2 py-2 relative z-10 transition-colors ${currentView === 'SCAN' ? 'text-pink-600 font-bold' : 'text-white/80 font-medium'}`}
+                        >
+                           <ListOrdered size={16} />
+                           <span className="text-sm">Scan List</span>
+                        </button>
+                        <button
+                           onClick={() => setCurrentView('SPECIAL_SCAN')}
+                           className={`flex-1 flex items-center justify-center gap-2 py-2 relative z-10 transition-colors ${currentView === 'SPECIAL_SCAN' ? 'text-pink-600 font-bold' : 'text-white/80 font-medium'}`}
+                        >
+                           <ScanLine size={16} />
+                           <span className="text-sm">Special Scan</span>
+                        </button>
+                     </div>
+                  </div>
+               )}
+            </div>
          )}
 
 
@@ -6365,11 +6751,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <button
                            key={filter}
                            onClick={() => setLeaderOrdersFilter(filter)}
-                           className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${
-                              leaderOrdersFilter === filter
+                           className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${leaderOrdersFilter === filter
                                  ? 'bg-gradient-to-br from-[#1e1b4b] via-[#3b0764] to-[#1e1b4b] text-white shadow-lg shadow-purple-900/30'
                                  : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
-                           }`}
+                              }`}
                         >
                            <User size={15} className={leaderOrdersFilter === filter ? 'text-white' : ''} />
                            <span>{filter === 'RICKY' ? 'Ricky' : 'Akmal'}</span>
@@ -6431,7 +6816,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               const orderHour = new Date(order.timestamp).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit' });
                               if (orderHour !== leaderOrdersTimeFilter) return false;
                            }
-                           
+
                            if (leaderOrdersSearch) {
                               const lower = leaderOrdersSearch.toLowerCase();
                               return order.barcode?.toLowerCase().includes(lower) ||
@@ -6474,72 +6859,70 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               const batchCount = resiCount / 50;
 
                               return (
-                              <div key={order.id || idx} className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-700 hover:border-indigo-200 dark:hover:border-indigo-800 transition-all flex flex-col">
-                                 <div className="flex justify-between items-start mb-2">
-                                    <div className="flex-1">
-                                       <div className="flex flex-col md:flex-row md:items-center gap-2">
-                                          <span className="font-mono font-bold text-lg text-gray-800 dark:text-gray-200 leading-tight break-all">{order.barcode}</span>
-                                          <div className="flex items-center gap-2 bg-indigo-50 dark:bg-indigo-900/20 px-3 py-1 rounded-xl self-start shrink-0">
-                                             <span className="text-sm font-black text-indigo-600 dark:text-indigo-400">{batchCount.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
-                                             <span className="text-[10px] font-bold text-indigo-400/80 uppercase">Batch</span>
-                                             <span className="text-indigo-200 dark:text-indigo-800">|</span>
-                                             <span className="text-sm font-black text-indigo-600 dark:text-indigo-400">{resiCount}</span>
-                                             <span className="text-[10px] font-bold text-indigo-400/80 uppercase">Resi</span>
+                                 <div key={order.id || idx} className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-700 hover:border-indigo-200 dark:hover:border-indigo-800 transition-all flex flex-col">
+                                    <div className="flex justify-between items-start mb-2">
+                                       <div className="flex-1">
+                                          <div className="flex flex-col md:flex-row md:items-center gap-2">
+                                             <span className="font-mono font-bold text-lg text-gray-800 dark:text-gray-200 leading-tight break-all">{order.barcode}</span>
+                                             <div className="flex items-center gap-2 bg-indigo-50 dark:bg-indigo-900/20 px-3 py-1 rounded-xl self-start shrink-0">
+                                                <span className="text-sm font-black text-indigo-600 dark:text-indigo-400">{batchCount.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
+                                                <span className="text-[10px] font-bold text-indigo-400/80 uppercase">Batch</span>
+                                                <span className="text-indigo-200 dark:text-indigo-800">|</span>
+                                                <span className="text-sm font-black text-indigo-600 dark:text-indigo-400">{resiCount}</span>
+                                                <span className="text-[10px] font-bold text-indigo-400/80 uppercase">Resi</span>
+                                             </div>
+                                          </div>
+                                          <div className="flex items-center gap-2 mt-1.5">
+                                             <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase shadow-sm ${order.leader_name?.toUpperCase() === 'RICKY'
+                                                   ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+                                                   : 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
+                                                }`}>
+                                                {order.leader_name || 'Unknown'}
+                                             </span>
+                                             {order.scan_type && (
+                                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm ${order.scan_type === 'SATUAN'
+                                                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                                                      : 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
+                                                   }`}>
+                                                   {order.scan_type}
+                                                </span>
+                                             )}
                                           </div>
                                        </div>
-                                       <div className="flex items-center gap-2 mt-1.5">
-                                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase shadow-sm ${
-                                             order.leader_name?.toUpperCase() === 'RICKY'
-                                                ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
-                                                : 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
-                                          }`}>
-                                             {order.leader_name || 'Unknown'}
-                                          </span>
-                                          {order.scan_type && (
-                                             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm ${
-                                                order.scan_type === 'SATUAN'
-                                                   ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-                                                   : 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
-                                             }`}>
-                                                {order.scan_type}
-                                             </span>
-                                          )}
+                                       <span className="text-xs font-medium text-gray-400 bg-gray-50 dark:bg-gray-900/50 px-2 py-1 rounded-lg shrink-0 ml-2">
+                                          {new Date(order.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                       </span>
+                                    </div>
+                                    <div className="flex justify-between items-end mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
+                                       <div>
+                                          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">Assign ke:</p>
+                                          <div className="flex flex-wrap gap-1">
+                                             {(order.assignees || []).map((a: string, i: number) => (
+                                                <span key={i} className="text-xs bg-gray-100 dark:bg-gray-700 px-2 py-1.5 rounded-lg font-bold text-gray-600 dark:text-gray-300 border border-gray-200/50 dark:border-gray-600 shadow-sm">{a}</span>
+                                             ))}
+                                             {(!order.assignees || order.assignees.length === 0) && (
+                                                <span className="text-xs text-gray-400 italic">Belum di-assign</span>
+                                             )}
+                                          </div>
+                                       </div>
+                                       <div className="flex items-center gap-1.5 ml-2 border-l border-gray-200 dark:border-gray-700 pl-3">
+                                          <button
+                                             onClick={() => handleAssignmentSwitchConfirm(order.barcode)}
+                                             className="p-2 text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-800/50 rounded-lg transition-colors border border-blue-200 dark:border-blue-800/50 shadow-sm flex items-center justify-center min-w-[32px] min-h-[32px] active:scale-95"
+                                             title={`Pindah ke ${order.scan_type === 'PRETELAN' ? 'SATUAN' : 'PRETELAN'}`}
+                                          >
+                                             <RefreshCw size={14} className={isSwitchingType && pendingSwitchBarcode === order.barcode ? "animate-spin" : ""} />
+                                          </button>
+                                          <button
+                                             onClick={() => handleAssignmentDeleteConfirm(order.barcode)}
+                                             className="p-2 text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-800/50 rounded-lg transition-colors border border-red-200 dark:border-red-800/50 shadow-sm flex items-center justify-center min-w-[32px] min-h-[32px] active:scale-95"
+                                             title="Batalkan/Hapus Penugasan"
+                                          >
+                                             <Trash2 size={14} className={isDeleting && pendingDeleteBarcode === order.barcode ? "animate-pulse" : ""} />
+                                          </button>
                                        </div>
                                     </div>
-                                    <span className="text-xs font-medium text-gray-400 bg-gray-50 dark:bg-gray-900/50 px-2 py-1 rounded-lg shrink-0 ml-2">
-                                       {new Date(order.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                    </span>
                                  </div>
-                                 <div className="flex justify-between items-end mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-                                    <div>
-                                       <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">Assign ke:</p>
-                                       <div className="flex flex-wrap gap-1">
-                                          {(order.assignees || []).map((a: string, i: number) => (
-                                             <span key={i} className="text-xs bg-gray-100 dark:bg-gray-700 px-2 py-1.5 rounded-lg font-bold text-gray-600 dark:text-gray-300 border border-gray-200/50 dark:border-gray-600 shadow-sm">{a}</span>
-                                          ))}
-                                          {(!order.assignees || order.assignees.length === 0) && (
-                                             <span className="text-xs text-gray-400 italic">Belum di-assign</span>
-                                          )}
-                                       </div>
-                                    </div>
-                                    <div className="flex items-center gap-1.5 ml-2 border-l border-gray-200 dark:border-gray-700 pl-3">
-                                       <button 
-                                          onClick={() => handleAssignmentSwitchConfirm(order.barcode)}
-                                          className="p-2 text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-800/50 rounded-lg transition-colors border border-blue-200 dark:border-blue-800/50 shadow-sm flex items-center justify-center min-w-[32px] min-h-[32px] active:scale-95"
-                                          title={`Pindah ke ${order.scan_type === 'PRETELAN' ? 'SATUAN' : 'PRETELAN'}`}
-                                       >
-                                          <RefreshCw size={14} className={isSwitchingType && pendingSwitchBarcode === order.barcode ? "animate-spin" : ""} />
-                                       </button>
-                                       <button 
-                                          onClick={() => handleAssignmentDeleteConfirm(order.barcode)}
-                                          className="p-2 text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-800/50 rounded-lg transition-colors border border-red-200 dark:border-red-800/50 shadow-sm flex items-center justify-center min-w-[32px] min-h-[32px] active:scale-95"
-                                          title="Batalkan/Hapus Penugasan"
-                                       >
-                                          <Trash2 size={14} className={isDeleting && pendingDeleteBarcode === order.barcode ? "animate-pulse" : ""} />
-                                       </button>
-                                    </div>
-                                 </div>
-                              </div>
                               );
                            })
                      )}
@@ -6703,8 +7086,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
          {currentView !== 'GUDANG_DASHBOARD' && currentView !== 'LEADER_DASHBOARD' && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_SUMMARY' && (isFailedView ? renderFailedList() : renderItemList("No items found", isHistoryView ? getHistoryTitle() : (currentView === 'SPECIAL_SCAN' ? "Special Scan" : (role === UserRole.GUDANG ? (currentView === 'SCAN' ? "Potong Stok List" : currentView === 'PENDING' ? "Pending Scans" : currentView === 'READY' ? "Resi Ready" : currentView === 'CANCEL' ? "Scan Cancel List" : currentView === 'BUNDLING' ? "Scan Bundling" : currentView === 'REPORT' ? "Gudang Report" : "Scan List") : (role === UserRole.LEADER && currentView === 'LEADER_PENDING' ? "Pending Scan Leader List" : "Scan List")))))}
 
          {isMainView && currentView !== 'GUDANG_DASHBOARD' && currentView !== 'LEADER_GLOBAL' && currentView !== 'LEADER_ORDERS' && currentView !== 'LEADER_DASHBOARD' && currentView !== 'LEADER_SUMMARY' && (
-            <div className={`fixed bottom-0 left-0 right-0 p-5 z-50 pt-10 transition-colors flex justify-center pointer-events-none ${isTema2 ? 'bg-gradient-to-t from-[var(--page)] via-[var(--page)]/90 to-transparent' : 'bg-gradient-to-t from-white via-white/90 to-transparent dark:from-gray-950 dark:via-gray-950/90'}`}>
-               <div className={`w-full max-w-md rounded-2xl p-2 flex gap-2 items-center transition-colors relative pointer-events-auto border ${isTema2 ? 'pk-surface pk-border shadow-lg' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)]'}`}>
+            <div className={`fixed bottom-0 left-0 right-0 z-50 flex justify-center transition-colors ${bottomBarWrapCls}`}>
+               <div className={bottomBarInnerCls}>
                   {renderBottomBar()}
                </div>
             </div>
@@ -7318,17 +7701,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <button
                            key={profile}
                            onClick={() => handleLeaderProfileSelect(profile)}
-                           className={`w-full flex items-center gap-4 p-5 rounded-2xl border-2 transition-all active:scale-[0.97] ${
-                              selectedLeaderProfile === profile
+                           className={`w-full flex items-center gap-4 p-5 rounded-2xl border-2 transition-all active:scale-[0.97] ${selectedLeaderProfile === profile
                                  ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 dark:border-indigo-600'
                                  : 'border-gray-200 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-600 bg-white dark:bg-gray-800'
-                           }`}
+                              }`}
                         >
-                           <div className={`w-14 h-14 rounded-2xl flex items-center justify-center font-black text-2xl ${
-                              profile === 'RICKY'
+                           <div className={`w-14 h-14 rounded-2xl flex items-center justify-center font-black text-2xl ${profile === 'RICKY'
                                  ? 'bg-gradient-to-br from-blue-500 to-blue-700 text-white'
                                  : 'bg-gradient-to-br from-green-500 to-green-700 text-white'
-                           }`}>
+                              }`}>
                               {profile.charAt(0)}
                            </div>
                            <div className="text-left flex-1">
@@ -7364,17 +7745,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
                      <h3 className="text-xl font-black text-white uppercase tracking-tight">Pindah Data Cancel</h3>
                      <p className="text-red-100 text-sm mt-1">Eliminasi resi dari scan list aktif</p>
                   </div>
-                  
+
                   <div className="p-6">
                      <div className="bg-gray-50 dark:bg-gray-800 rounded-2xl p-4 border border-gray-100 dark:border-gray-700 mb-6">
                         <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Barcode Resi</p>
                         <p className="font-mono font-bold text-lg text-gray-800 dark:text-gray-100">{pendingMoveCancelItem.barcode}</p>
                      </div>
-                     
+
                      <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed mb-6">
                         Data ini akan dipindahkan ke <span className="font-bold text-gray-900 dark:text-gray-200">Riwayat Satuan (Staff Admin)</span> untuk eliminasi. Serahkan resi fisik ke admin setelah memindahkan data ini.
                      </p>
-                     
+
                      <div className="flex gap-3">
                         <button
                            onClick={() => {
@@ -7410,21 +7791,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <form onSubmit={submitReportScan} className="p-5 space-y-4">
                      <div className="relative">
                         <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Keterangan</label>
-                        <div 
+                        <div
                            onClick={() => setShowKeteranganDropdown(true)}
                            className="w-full p-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg text-sm text-gray-800 dark:text-gray-200 cursor-pointer flex justify-between items-center focus:ring-2 focus:ring-gudang-500"
                         >
                            <span className={!reportKeterangan ? 'text-gray-400 dark:text-gray-500' : ''}>{reportKeterangan || 'Pilih Keterangan...'}</span>
                            <ChevronDown size={16} className="text-gray-500" />
                         </div>
-                        
+
                         {/* Desktop Dropdown */}
                         {showKeteranganDropdown && (
                            <>
                               <div className="hidden md:block fixed inset-0 z-0" onClick={() => setShowKeteranganDropdown(false)}></div>
                               <ul className="hidden md:block absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg overflow-y-auto">
                                  {["Kirim seadanya", "Batal barang kosong", "Rusak / Reject", "Lainnya"].map((ket) => (
-                                    <li 
+                                    <li
                                        key={ket}
                                        onClick={() => {
                                           setReportKeterangan(ket);
@@ -7444,8 +7825,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                            <div className="md:hidden fixed inset-0 z-[120] bg-gray-50 dark:bg-gray-900 flex flex-col">
                               <div className="p-4 bg-white dark:bg-gray-800 shadow-sm flex items-center justify-between border-b border-gray-200 dark:border-gray-700">
                                  <h3 className="font-bold text-gray-800 dark:text-gray-100 text-lg ml-2">Pilih Keterangan</h3>
-                                 <button 
-                                    type="button" 
+                                 <button
+                                    type="button"
                                     onClick={() => setShowKeteranganDropdown(false)}
                                     className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-full transition-colors"
                                  >
@@ -7454,7 +7835,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               </div>
                               <div className="flex-1 overflow-y-auto p-3">
                                  {["Kirim seadanya", "Batal barang kosong", "Rusak / Reject", "Lainnya"].map((ket) => (
-                                    <div 
+                                    <div
                                        key={ket}
                                        onClick={() => {
                                           setReportKeterangan(ket);
@@ -7474,9 +7855,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                      </div>
                      <div className="relative">
                         <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Nama Barang (MSKU)</label>
-                        <input 
-                           type="text" 
-                           value={reportNamaBarang} 
+                        <input
+                           type="text"
+                           value={reportNamaBarang}
                            onChange={(e) => {
                               setReportNamaBarang(e.target.value);
                               setShowSkuDropdown(true);
@@ -7494,12 +7875,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         {isFetchingSkus && (
                            <div className="absolute right-3 top-[38px] w-4 h-4 border-2 border-gudang-500 border-t-transparent rounded-full animate-spin"></div>
                         )}
-                        
+
                         {/* Desktop Dropdown */}
                         {showSkuDropdown && skuOptions.length > 0 && (
                            <ul className="hidden md:block absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg max-h-40 overflow-y-auto">
                               {skuOptions.filter(s => s.toLowerCase().includes(reportNamaBarang.toLowerCase())).slice(0, 50).map((sku) => (
-                                 <li 
+                                 <li
                                     key={sku}
                                     onClick={() => {
                                        setReportNamaBarang(sku);
@@ -7524,7 +7905,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                        <Search size={18} className="text-gray-400" />
                                     </div>
-                                    <input 
+                                    <input
                                        type="text"
                                        value={reportNamaBarang}
                                        onChange={(e) => setReportNamaBarang(e.target.value)}
@@ -7533,8 +7914,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                        autoFocus
                                     />
                                  </div>
-                                 <button 
-                                    type="button" 
+                                 <button
+                                    type="button"
                                     onClick={() => setShowSkuDropdown(false)}
                                     className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-full transition-colors"
                                  >
@@ -7546,7 +7927,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                     <div className="p-4 text-center text-gray-500 italic">MSKU tidak ditemukan</div>
                                  )}
                                  {skuOptions.filter(s => s.toLowerCase().includes(reportNamaBarang.toLowerCase())).slice(0, 100).map((sku) => (
-                                    <div 
+                                    <div
                                        key={sku}
                                        onClick={() => {
                                           setReportNamaBarang(sku);
@@ -7563,25 +7944,25 @@ export const Dashboard: React.FC<DashboardProps> = ({
                      </div>
                      <div>
                         <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Qty</label>
-                        <input 
-                           type="number" 
+                        <input
+                           type="number"
                            min="1"
-                           value={reportQty} 
+                           value={reportQty}
                            onChange={(e) => setReportQty(e.target.value)}
                            className="w-full p-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
                            placeholder="Contoh: 5"
                         />
                      </div>
                      <div className="flex gap-3 pt-2">
-                        <button 
-                           type="button" 
+                        <button
+                           type="button"
                            onClick={() => setPendingReportScan(null)}
                            className="flex-1 py-2.5 rounded-xl font-bold text-sm bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200"
                         >
                            Batal
                         </button>
-                        <button 
-                           type="submit" 
+                        <button
+                           type="submit"
                            className="flex-1 py-2.5 rounded-xl font-bold text-sm bg-gudang-600 text-white hover:bg-gudang-700 shadow-md transition-colors"
                         >
                            Simpan Data

@@ -604,6 +604,266 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
     );
 
   /* =========================================================================
+     RENDER TEMA 3: WARM CREAM & ORANGE SOFT (DESIGN.MD)
+     ========================================================================= */
+  if (activeTheme === 'tema_3') {
+    const activeProfiles = profileConfig
+      .filter((p) => p.is_active)
+      .sort((a, b) => a.sort_order - b.sort_order);
+
+    const tilePalette: Record<string, { tile: string; iconColor: string }> = {
+      PICKER: { tile: '#FFE3C6', iconColor: '#D97706' },
+      PICKER_2: { tile: '#FFE3C6', iconColor: '#D97706' },
+      PACKING: { tile: '#FFDCCF', iconColor: '#EA580C' },
+      PACKING_2: { tile: '#FFDCCF', iconColor: '#EA580C' },
+      GUDANG: { tile: '#EAF9C9', iconColor: '#4D7C0F' },
+      OJOL: { tile: '#FFE7C2', iconColor: '#B45309' },
+      LEADER: { tile: '#FFD0D3', iconColor: '#BE123C' },
+      ADMIN: { tile: '#E7ECFF', iconColor: '#3730A3' },
+      CHECKER: { tile: '#D1FAE5', iconColor: '#047857' },
+      SORTIR: { tile: '#F3E8FF', iconColor: '#7E22CE' },
+      SORTIR_BATCH: { tile: '#F3E8FF', iconColor: '#7E22CE' },
+    };
+
+    const softIconBtn = isDarkMode
+      ? 'w-10 h-10 rounded-[14px] bg-white/10 text-[#FFF5E8] hover:bg-white/15 border border-white/10 flex items-center justify-center transition-colors cursor-pointer'
+      : 'w-10 h-10 rounded-[14px] bg-white/90 text-[#14142B] hover:bg-white border border-white/60 shadow-xs flex items-center justify-center transition-colors cursor-pointer';
+
+    return (
+      <div
+        className={`min-h-full select-none transition-colors duration-300 ${
+          isDarkMode ? 'bg-[#16141A] text-[#FFF5E8]' : 'bg-[#FFF5E8] text-[#14142B]'
+        }`}
+      >
+        {/* Full-Width Warm Amber Header */}
+        <header
+          className={`relative overflow-hidden rounded-b-[1.75rem] lg:rounded-b-[2.5rem] shadow-[0_10px_28px_rgba(253,186,75,0.22)] ${
+            isDarkMode
+              ? 'bg-gradient-to-br from-[#3A2B18] to-[#241B10] text-[#FFF5E8]'
+              : 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B]'
+          }`}
+        >
+          {/* Warehouse parcel & scanner illustration */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 360 220"
+            fill="none"
+            className="pointer-events-none hidden md:block absolute -bottom-3 md:right-[310px] lg:right-[335px] w-[14.5rem] lg:w-[16.5rem] opacity-90"
+          >
+            <ellipse cx="220" cy="198" rx="115" ry="10" fill="#92400E" opacity="0.16" />
+            <g transform="translate(132 76)">
+              <path d="M18 14 L78 0 L138 14 L126 30 L18 30 Z" fill="#FFF7EB" opacity="0.92" />
+              <rect x="14" y="24" width="114" height="94" rx="12" fill="#FFFDF9" />
+              <path d="M126 24 L140 14 L140 104 C140 110 135 115 128 118 L126 24 Z" fill="#FDE6C4" />
+              <rect x="60" y="10" width="22" height="28" rx="3" fill="#B45309" opacity="0.24" />
+              <rect x="28" y="46" width="86" height="56" rx="6" fill="#FFFFFF" stroke="#E8DCCB" strokeWidth="1.5" />
+              <rect x="36" y="54" width="34" height="5" rx="2" fill="#14142B" opacity="0.82" />
+              <rect x="36" y="63" width="52" height="3.5" rx="1.5" fill="#7A7A8C" opacity="0.55" />
+              <g fill="#14142B" opacity="0.86">
+                <rect x="36" y="74" width="3" height="20" />
+                <rect x="42" y="74" width="1.5" height="20" />
+                <rect x="46" y="74" width="4.5" height="20" />
+                <rect x="53" y="74" width="2" height="20" />
+                <rect x="58" y="74" width="3.5" height="20" />
+                <rect x="64" y="74" width="1.5" height="20" />
+                <rect x="69" y="74" width="5" height="20" />
+                <rect x="77" y="74" width="2" height="20" />
+                <rect x="82" y="74" width="3" height="20" />
+                <rect x="88" y="74" width="1.5" height="20" />
+                <rect x="93" y="74" width="4" height="20" />
+                <rect x="100" y="74" width="2.5" height="20" />
+              </g>
+            </g>
+            <line x1="172" y1="158" x2="254" y2="158" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+            <g transform="translate(262 24) rotate(18)">
+              <rect x="30" y="38" width="16" height="48" rx="8" fill="#14142B" />
+              <rect x="34" y="46" width="4" height="22" rx="2" fill="#FDBA27" opacity="0.9" />
+              <rect x="4" y="12" width="50" height="30" rx="12" fill="#14142B" />
+              <rect x="14" y="18" width="32" height="8" rx="4" fill="#2A2A4A" />
+              <rect x="0" y="16" width="8" height="22" rx="4" fill="#B91C1C" opacity="0.85" />
+            </g>
+          </svg>
+
+          <div className="relative z-10 mx-auto w-full max-w-5xl px-4 sm:px-8 pt-4 pb-6 sm:pt-5 sm:pb-7">
+            {/* Top Bar */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#FFFDF9] text-[#14142B] flex items-center justify-center shadow-xs dark:bg-white/15 dark:text-[#FDBA4B]">
+                  <Monitor size={18} />
+                </div>
+                <div>
+                  <p className="text-base font-extrabold tracking-tight leading-tight">Kalindo Scan</p>
+                  <p className={`text-[11px] font-medium ${isDarkMode ? 'text-[#FFF5E8]/70' : 'text-[#14142B]/70'}`}>
+                    v2.3 Cloud
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {onOpenGodMode && (
+                  <button
+                    onClick={onOpenGodMode}
+                    className={softIconBtn}
+                    title="Developer Mode"
+                  >
+                    <Crown size={18} />
+                  </button>
+                )}
+                <button
+                  onClick={toggleTheme}
+                  className={softIconBtn}
+                  title="Ganti Mode"
+                >
+                  {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
+                </button>
+                <button
+                  onClick={() => setShowLogoutConfirm(true)}
+                  className={softIconBtn}
+                  title="Keluar"
+                >
+                  <LogOut size={18} />
+                </button>
+              </div>
+            </div>
+
+            {/* Hero Content + System Ready Slip */}
+            <div className="mt-5 flex flex-col md:flex-row md:items-end justify-between gap-5">
+              <div>
+                <p className={`text-sm font-medium ${isDarkMode ? 'text-[#FFF5E8]/75' : 'text-[#14142B]/75'}`}>
+                  Selamat bekerja,
+                </p>
+                <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-0.5">
+                  {getDisplayName(userEmail)}
+                </h1>
+                <span
+                  className={`mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border ${
+                    isDarkMode
+                      ? 'bg-white/10 border-white/10 text-[#FDBA4B]'
+                      : 'bg-[#FFFDF9]/65 border-[#14142B]/12 text-[#14142B]'
+                  }`}
+                >
+                  <Shield size={13} />
+                  <span>{getUserTitle(userEmail, permissions)}</span>
+                </span>
+              </div>
+
+              {/* Clean Shipping-Slip Status Card */}
+              <div
+                className={`rounded-2xl px-4 py-3.5 flex items-center gap-3.5 md:min-w-[260px] border shadow-[0_8px_20px_rgba(146,84,12,0.12)] ${
+                  isDarkMode
+                    ? 'bg-[#1F1D26] border-white/10 text-[#FFF5E8]'
+                    : 'bg-[#FFFDF9] border-[#14142B]/12 text-[#14142B]'
+                }`}
+              >
+                <div
+                  className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                    isDarkMode
+                      ? 'bg-white/5 border-white/10 text-[#FDBA4B]'
+                      : 'bg-[#FFF5E8] border-[#F0E2CD] text-[#9A4700]'
+                  }`}
+                >
+                  <Cloud size={20} />
+                </div>
+                <div>
+                  <p className="text-sm font-bold leading-tight">System Ready</p>
+                  <p className={`text-xs mt-0.5 flex items-center gap-1.5 ${isDarkMode ? 'text-[#9A9AAE]' : 'text-[#7A7A8C]'}`}>
+                    <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                    <span>Server Cloud &bull; Online</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div className="mx-auto w-full max-w-5xl px-4 sm:px-8 py-6 sm:py-8 space-y-5">
+          {/* Section Title */}
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-base sm:text-lg font-extrabold tracking-tight">Menu utama</h2>
+            <span className={`text-xs font-medium ${isDarkMode ? 'text-[#9A9AAE]' : 'text-[#7A7A8C]'}`}>
+              Pilih profil kerja
+            </span>
+          </div>
+
+          {/* Role Cards Grid (Tactile Manifest Cards) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {activeProfiles.map((profile) => {
+              const config =
+                roleCardConfigTema2[profile.role] || {
+                  icon: Package,
+                  color: '#9A4700',
+                  title: profile.role,
+                  subtitle: 'Akses sistem',
+                };
+              const Icon = config.icon;
+              const palette = tilePalette[profile.role] || {
+                tile: '#FFF5E8',
+                iconColor: '#9A4700',
+              };
+
+              return (
+                <button
+                  key={profile.role}
+                  onClick={() => handleRoleClick(profile.role as UserRole)}
+                  className={`group rounded-2xl p-4 sm:p-5 flex items-center gap-4 text-left border transition-colors cursor-pointer ${
+                    isDarkMode
+                      ? 'bg-[#1F1D26] border-white/10 hover:border-[#FDBA4B]/50'
+                      : 'bg-[#FFFDF9] border-[#E8DCCB] hover:border-[#D9A75A] shadow-[0_1px_3px_rgba(20,20,43,0.04)]'
+                  }`}
+                >
+                  <span
+                    className={`w-12 h-12 rounded-xl border flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                      isDarkMode ? 'border-white/10' : 'border-[#F0E2CD]'
+                    }`}
+                    style={{
+                      backgroundColor: isDarkMode ? `${palette.iconColor}20` : '#FFF5E8',
+                      color: isDarkMode ? '#FDBA4B' : palette.iconColor,
+                    }}
+                  >
+                    <Icon size={22} strokeWidth={1.8} />
+                  </span>
+
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-bold leading-snug truncate">
+                      {config.title}
+                    </span>
+                    <span
+                      className={`block text-xs sm:text-[13px] mt-0.5 truncate ${
+                        isDarkMode ? 'text-[#9A9AAE]' : 'text-[#7A7A8C]'
+                      }`}
+                    >
+                      {config.subtitle}
+                    </span>
+                  </span>
+
+                  <span
+                    className={`w-9 h-9 rounded-[14px] flex items-center justify-center shrink-0 transition-colors ${
+                      isDarkMode
+                        ? 'bg-white/5 text-[#9A9AAE] group-hover:bg-[#FDBA4B] group-hover:text-[#14142B]'
+                        : 'bg-[#FFF5E8] text-[#F5A623] group-hover:bg-[#FDBA4B] group-hover:text-white'
+                    }`}
+                  >
+                    <ChevronRight size={18} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className={`pt-2 pb-4 text-center text-xs flex items-center justify-center gap-1.5 ${isDarkMode ? 'text-[#7A7A8C]' : 'text-[#B5B5B5]'}`}>
+            <Lock size={12} />
+            <span>Authorized access only &bull; Kalindo WMS</span>
+          </p>
+        </div>
+
+        {renderErrorToast()}
+        {renderLogoutModal()}
+        {renderThemeModal()}
+      </div>
+    );
+  }
+
+  /* =========================================================================
      RENDER TEMA 2: DESAIN MODERN DARK NAVY & CLEAN MENU GRID
      ========================================================================= */
   if (activeTheme === 'tema_2') {
@@ -735,7 +995,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
           <section className="hm-surface hm-border relative -mt-7 flex items-center gap-4 rounded-2xl border p-4 shadow-[0_16px_40px_-24px_rgba(14,27,46,0.45)] sm:p-5 transition-colors duration-200">
             <div className="hm-tile relative grid h-12 w-12 shrink-0 place-items-center rounded-xl">
               <Cloud size={22} className="text-blue-500 dark:text-blue-400" />
-              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--surface)] bg-emerald-500 animate-pulse" />
+              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--surface)] bg-emerald-500" />
             </div>
             <div className="min-w-0">
               <div className="font-semibold text-base">System Ready</div>
@@ -754,9 +1014,9 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
             </span>
           </div>
 
-          {/* Grid Kartu Peran 2-3 Kolom dengan Border-L [5px] */}
+          {/* Grid Kartu Peran 2-3 Kolom - Kalindo WMS Station Cards */}
           <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {activeProfiles.map((profile) => {
+            {activeProfiles.map((profile, idx) => {
               const config =
                 roleCardConfigTema2[profile.role] || {
                   icon: Package,
@@ -765,30 +1025,57 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
                   subtitle: 'Akses sistem'
                 };
               const Icon = config.icon;
+              const stationCode = String(idx + 1).padStart(2, '0');
 
               return (
                 <li key={profile.role}>
                   <button
                     onClick={() => handleRoleClick(profile.role as UserRole)}
-                    className="hm-focus hm-card group flex w-full items-center gap-4 rounded-2xl border border-l-[5px] p-4 text-left transition-all hover:shadow-md active:scale-[0.99] sm:p-5 cursor-pointer"
-                    style={{ borderLeftColor: config.color }}
+                    className="hm-focus hm-card group relative flex w-full items-center gap-4 rounded-2xl border p-4 sm:p-5 text-left overflow-hidden transition-all duration-200 hover:shadow-[0_12px_28px_-18px_rgba(14,27,46,0.35)] hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer"
                   >
+                    {/* Subtle corner tint per role */}
                     <span
-                      className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-white shadow-xs"
-                      style={{ background: config.color }}
+                      className="pointer-events-none absolute inset-0 opacity-70 transition-opacity duration-200 group-hover:opacity-100"
+                      style={{
+                        background: `radial-gradient(circle at 100% 0%, ${config.color}16 0%, transparent 55%)`
+                      }}
+                    />
+
+                    {/* Tinted Role Icon Tile */}
+                    <span
+                      className="relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-2xl border transition-transform duration-200 group-hover:scale-105"
+                      style={{
+                        backgroundColor: `${config.color}18`,
+                        borderColor: `${config.color}33`,
+                        color: config.color
+                      }}
                     >
-                      <Icon size={22} />
+                      <Icon size={22} strokeWidth={1.75} />
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-base font-semibold leading-tight">{config.title}</span>
-                      <span className="hm-muted block text-xs sm:text-sm mt-0.5 truncate">
+
+                    <span className="relative z-10 min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="block text-[15px] sm:text-base font-semibold leading-snug truncate">
+                          {config.title}
+                        </span>
+                        <span
+                          className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums shrink-0"
+                          style={{
+                            backgroundColor: `${config.color}14`,
+                            color: config.color
+                          }}
+                        >
+                          {stationCode}
+                        </span>
+                      </span>
+                      <span className="hm-muted block text-xs sm:text-[13px] mt-0.5 truncate">
                         {config.subtitle}
                       </span>
                     </span>
-                    <ChevronRight
-                      size={18}
-                      className="hm-muted shrink-0 transition-transform group-hover:translate-x-1"
-                    />
+
+                    <span className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-black/[0.04] dark:bg-white/[0.06] hm-muted transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-[#0E1B2E] group-hover:text-white dark:group-hover:bg-[#F2B705] dark:group-hover:text-[#0E1B2E]">
+                      <ChevronRight size={16} strokeWidth={1.75} />
+                    </span>
                   </button>
                 </li>
               );
@@ -874,7 +1161,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
             </button>
             <button
               onClick={() => setShowLogoutConfirm(true)}
-              className="w-9 h-9 rounded-full bg-white hover:bg-red-50 flex items-center justify-center text-red-500 transition-all shadow-md active:scale-95 cursor-pointer"
+              className="w-9 h-9 rounded-full bg-white hover:bg-red-50 dark:bg-slate-900/60 dark:hover:bg-slate-900/80 dark:border dark:border-white/20 backdrop-blur-md flex items-center justify-center text-red-500 dark:text-rose-300 transition-all shadow-md active:scale-95 cursor-pointer"
               title="Keluar"
             >
               <LogOut size={18} />
@@ -921,10 +1208,10 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
                 <h3 className="text-slate-900 dark:text-white font-extrabold text-sm sm:text-base leading-tight">
                   System Ready
                 </h3>
-                <p className="text-blue-600 dark:text-blue-400 text-xs font-medium mt-0.5 flex items-center gap-1">
+                <p className="text-slate-500 dark:text-gray-400 text-xs font-medium mt-0.5 flex items-center gap-1.5">
                   <span>Server Cloud</span>
-                  <span className="inline-block w-1 h-1 rounded-full bg-blue-600 dark:bg-blue-400"></span>
-                  <span>Online</span>
+                  <span className="inline-block w-1 h-1 rounded-full bg-emerald-500"></span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Online</span>
                 </p>
               </div>
             </div>
@@ -942,8 +1229,8 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
           </span>
         </div>
 
-        {/* Role Cards List - Horizontal Design */}
-        <div className="flex flex-col gap-3.5 sm:gap-4 max-w-3xl mx-auto">
+        {/* Role Cards Grid - Match Tema 2 Desktop Format */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4 w-full">
           {profileConfig
             .filter((p) => p.is_active)
             .sort((a, b) => a.sort_order - b.sort_order)
@@ -963,7 +1250,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
                     <img
                       src={config.bgImage}
                       alt={config.title}
-                      className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none z-0 transition-transform duration-500 group-hover:scale-105"
+                      className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none z-0 transition-transform duration-500 group-hover:scale-105 dark:brightness-90"
                       referrerPolicy="no-referrer"
                       onError={(e) => {
                         (e.target as HTMLElement).style.display = 'none';
@@ -978,11 +1265,11 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
                   )}
 
                   {/* Left Side: Squircle Icon & Text */}
-                  <div className="flex items-center gap-3.5 relative z-10 min-w-0">
+                  <div className="flex items-center gap-3.5 relative z-10 min-w-0 flex-1">
                     <div className="w-12 h-12 sm:w-13 sm:h-13 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white border border-white/30 shadow-inner shrink-0">
                       <Icon size={24} className="sm:w-7 sm:h-7" />
                     </div>
-                    <div className="truncate">
+                    <div className="min-w-0 flex-1">
                       <h3 className="text-lg sm:text-xl font-black text-white tracking-wider drop-shadow-xs truncate">
                         {config.title}
                       </h3>
@@ -1005,7 +1292,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
 
         {/* Footer Security Badge */}
         <div className="mt-8 flex justify-center pb-2">
-          <p className="text-[11px] font-medium text-slate-400 dark:text-gray-600 flex items-center gap-1.5">
+          <p className="text-[11px] font-medium text-slate-400 dark:text-gray-400 flex items-center gap-1.5">
             <Lock size={12} /> Authorized Access Only &bull; Kalindo WMS
           </p>
         </div>

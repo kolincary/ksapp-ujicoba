@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient';
 
-export type LoginThemeVariant = 'tema_1' | 'tema_2';
+export type LoginThemeVariant = 'tema_1' | 'tema_2' | 'tema_3';
 
 export const STORAGE_KEY_LOGIN_THEME = 'kalindo_login_theme';
 export const DEFAULT_LOGIN_THEME: LoginThemeVariant = 'tema_1';
@@ -14,14 +14,14 @@ export const getActiveLoginTheme = (userEmail?: string): LoginThemeVariant => {
     if (userEmail) {
       const userKey = userEmail.toLowerCase().trim();
       const userSaved = localStorage.getItem(`${STORAGE_KEY_LOGIN_THEME}_${userKey}`);
-      if (userSaved === 'tema_1' || userSaved === 'tema_2') {
+      if (userSaved === 'tema_1' || userSaved === 'tema_2' || userSaved === 'tema_3') {
         return userSaved;
       }
       // Jika user spesifik ini belum pernah memilih tema, SELALU DEFAULT ke 'tema_1' (Biru)
       return DEFAULT_LOGIN_THEME;
     }
     const saved = localStorage.getItem(STORAGE_KEY_LOGIN_THEME);
-    if (saved === 'tema_1' || saved === 'tema_2') {
+    if (saved === 'tema_1' || saved === 'tema_2' || saved === 'tema_3') {
       return saved;
     }
   } catch (e) {
@@ -104,7 +104,7 @@ export const syncUserLoginThemeFromCloud = async (
 
       if (!error && data?.setting_value) {
         const cloudTheme = data.setting_value as LoginThemeVariant;
-        if (cloudTheme === 'tema_1' || cloudTheme === 'tema_2') {
+        if (cloudTheme === 'tema_1' || cloudTheme === 'tema_2' || cloudTheme === 'tema_3') {
           // Update device theme with user's cloud preference
           localStorage.setItem(STORAGE_KEY_LOGIN_THEME, cloudTheme);
           if (userEmail) {

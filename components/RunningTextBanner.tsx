@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { Megaphone } from 'lucide-react';
 import { UserRole } from '../types';
+import { getActiveLoginTheme, LoginThemeVariant } from '../services/themeSyncService';
 
 interface RunningText {
    id: string;
@@ -20,7 +21,18 @@ interface RunningTextBannerProps {
 export const RunningTextBanner: React.FC<RunningTextBannerProps> = ({ role }) => {
    const [texts, setTexts] = useState<RunningText[]>([]);
    const [activeText, setActiveText] = useState<RunningText | null>(null);
+   const [activeTheme, setActiveTheme] = useState<LoginThemeVariant>(() => getActiveLoginTheme());
    const lastShownRef = useRef<Record<string, number>>({});
+
+   useEffect(() => {
+      const handleThemeChange = () => setActiveTheme(getActiveLoginTheme());
+      window.addEventListener('storage', handleThemeChange);
+      window.addEventListener('kalindo_theme_changed', handleThemeChange);
+      return () => {
+         window.removeEventListener('storage', handleThemeChange);
+         window.removeEventListener('kalindo_theme_changed', handleThemeChange);
+      };
+   }, []);
 
    useEffect(() => {
       let isMounted = true;
@@ -95,11 +107,30 @@ export const RunningTextBanner: React.FC<RunningTextBannerProps> = ({ role }) =>
 
    if (!activeText) return null;
 
+   const isTema2 = activeTheme === 'tema_2';
+   const isTema3 = activeTheme === 'tema_3';
+
+   const barCls = isTema3
+      ? 'bg-[#14142B] text-[#FFF5E8] border-b border-[#FDBA4B]/30'
+      : isTema2
+      ? 'bg-[#0E1B2E] text-white border-b border-white/10'
+      : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-b border-white/10';
+
+   const badgeWrapCls = isTema3
+      ? 'bg-gradient-to-r from-[#14142B] via-[#14142B]/95 to-transparent'
+      : isTema2
+      ? 'bg-gradient-to-r from-[#0E1B2E] via-[#0E1B2E]/95 to-transparent'
+      : 'bg-gradient-to-r from-blue-700 to-transparent';
+
+   const iconCls = isTema3 ? 'text-[#FDBA4B]' : isTema2 ? 'text-[#F2B705]' : 'text-blue-200';
+   const labelCls = isTema3 ? 'text-[#FDBA4B]' : isTema2 ? 'text-[#F2B705]' : 'text-blue-100';
+   const sepCls = isTema3 ? 'text-[#FDBA4B]/60' : isTema2 ? 'text-[#F2B705]/50' : 'text-blue-300/50';
+
    return (
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md relative overflow-hidden flex items-center z-[50] animate-in slide-in-from-top-2 fade-in duration-500 border-b border-white/10">
-         <div className="pl-4 pr-3 py-2.5 flex-shrink-0 flex items-center gap-2 bg-gradient-to-r from-blue-700 to-transparent relative z-10 backdrop-blur-sm">
-            <Megaphone size={16} className="animate-pulse text-blue-200" />
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-100 hidden sm:inline-block">Info</span>
+      <div className={`${barCls} shadow-md relative overflow-hidden flex items-center z-[50] animate-in slide-in-from-top-2 fade-in duration-500`}>
+         <div className={`pl-4 pr-3 py-2.5 flex-shrink-0 flex items-center gap-2 ${badgeWrapCls} relative z-10 backdrop-blur-sm`}>
+            <Megaphone size={16} className={iconCls} />
+            <span className={`text-xs font-bold uppercase tracking-wider ${labelCls} hidden sm:inline-block`}>Info</span>
          </div>
          
          {/* Marquee Container */}
@@ -111,7 +142,7 @@ export const RunningTextBanner: React.FC<RunningTextBannerProps> = ({ role }) =>
                }}
             >
                {activeText.text}
-               <span className="mx-32 text-blue-300/50">✦</span>
+               <span className={`mx-32 ${sepCls}`}>✦</span>
                {activeText.text}
             </div>
          </div>
