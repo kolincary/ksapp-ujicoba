@@ -394,7 +394,13 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBack }) => 
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2 px-4 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-xl text-xs shadow-md transition-colors cursor-pointer"
+                  className={`flex-1 py-2 px-4 font-semibold rounded-xl text-xs shadow-md transition-colors cursor-pointer ${
+                    activeTheme === 'tema_3'
+                      ? 'bg-[#F5A623] hover:bg-[#E09212] text-white'
+                      : activeTheme === 'tema_2'
+                        ? 'bg-[#0E1B2E] hover:bg-[#17294A] text-[#F2B705] dark:bg-[#F2B705] dark:text-[#0E1B2E]'
+                        : 'bg-blue-600 hover:bg-blue-500 text-white'
+                  }`}
                 >
                   Masuk
                 </button>
@@ -459,6 +465,290 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBack }) => 
       )}
     </>
   );
+
+  /* =========================================================================
+     VIEW: TEMA 3 (WARM CREAM & AMBER - FULL-BLEED SPLIT MATCHING LOGIN SCREEN)
+     ========================================================================= */
+  if (activeTheme === 'tema_3') {
+    const renderWarmAdminIllustration = (className: string) => (
+      <svg viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+        <path d="M36 90 Q140 24 260 66 T392 42" stroke="#14142B" strokeWidth="1.75" strokeDasharray="5 7" opacity="0.22" />
+        <ellipse cx="215" cy="232" rx="135" ry="12" fill="#92400E" opacity="0.18" />
+
+        {/* Corrugated Parcel */}
+        <g transform="translate(115 98)">
+          <path d="M18 14 L84 0 L150 14 L136 32 L18 32 Z" fill="#FFF7EB" opacity="0.95" />
+          <rect x="14" y="26" width="124" height="102" rx="14" fill="#FFFDF9" />
+          <path d="M136 26 L152 14 L152 112 C152 119 146 125 138 128 L136 26 Z" fill="#FDE6C4" />
+          <rect x="65" y="10" width="24" height="30" rx="3" fill="#B45309" opacity="0.24" />
+          <rect x="30" y="50" width="92" height="60" rx="8" fill="#FFFFFF" stroke="#E8DCCB" strokeWidth="1.5" />
+          <rect x="38" y="59" width="38" height="5.5" rx="2" fill="#14142B" opacity="0.82" />
+          <rect x="38" y="69" width="56" height="3.5" rx="1.5" fill="#7A7A8C" opacity="0.55" />
+          <g fill="#14142B" opacity="0.88">
+            <rect x="38" y="81" width="3.5" height="21" />
+            <rect x="44" y="81" width="1.5" height="21" />
+            <rect x="49" y="81" width="5" height="21" />
+            <rect x="57" y="81" width="2" height="21" />
+            <rect x="62" y="81" width="4" height="21" />
+            <rect x="69" y="81" width="1.5" height="21" />
+            <rect x="74" y="81" width="5.5" height="21" />
+            <rect x="83" y="81" width="2" height="21" />
+            <rect x="88" y="81" width="3.5" height="21" />
+            <rect x="95" y="81" width="1.5" height="21" />
+            <rect x="100" y="81" width="4.5" height="21" />
+            <rect x="108" y="81" width="2.5" height="21" />
+          </g>
+        </g>
+
+        {/* Checklist Card */}
+        <g transform="translate(274 114) rotate(5)">
+          <rect x="0" y="10" width="68" height="86" rx="12" fill="#FFFDF9" stroke="#E8DCCB" strokeWidth="1.5" />
+          <rect x="20" y="2" width="28" height="14" rx="5" fill="#14142B" opacity="0.85" />
+          <path d="M13 34 L18 39 L26 30" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="32" y="33" width="24" height="4" rx="2" fill="#E2D6C5" />
+          <path d="M13 52 L18 57 L26 48" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="32" y="51" width="24" height="4" rx="2" fill="#E2D6C5" />
+          <path d="M13 70 L18 75 L26 66" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="32" y="69" width="20" height="4" rx="2" fill="#E2D6C5" />
+        </g>
+
+        <line x1="158" y1="186" x2="250" y2="186" stroke="#B91C1C" strokeWidth="2.2" strokeLinecap="round" opacity="0.72" />
+
+        <g transform="translate(254 44) rotate(18)">
+          <rect x="30" y="38" width="16" height="48" rx="8" fill="#14142B" />
+          <rect x="34" y="46" width="4" height="22" rx="2" fill="#FDBA27" opacity="0.95" />
+          <rect x="4" y="12" width="52" height="32" rx="12" fill="#14142B" />
+          <rect x="14" y="19" width="32" height="8" rx="4" fill="#2A2A4A" />
+          <rect x="0" y="17" width="8" height="22" rx="4" fill="#B91C1C" opacity="0.88" />
+        </g>
+      </svg>
+    );
+
+    return (
+      <div
+        className={`min-h-[100dvh] h-[100dvh] w-full lg:grid lg:grid-cols-2 select-none overflow-x-hidden overflow-y-auto lg:overflow-hidden transition-colors duration-300 ${
+          dark ? 'bg-[#16141A] text-[#FFF5E8]' : 'bg-[#FFF5E8] text-[#14142B]'
+        }`}
+      >
+        {/* Kolom Kiri: Brand & Ilustrasi (Desktop, Full-Bleed Top-Bottom & Left-Right) */}
+        <aside
+          className={`relative hidden lg:flex lg:flex-col lg:justify-between p-10 xl:p-14 overflow-hidden ${
+            dark
+              ? 'bg-gradient-to-br from-[#3A2B18] to-[#241B10] text-[#FFF5E8]'
+              : 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B]'
+          }`}
+        >
+          <div className="relative z-10 max-w-md">
+            <h1 className="text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight">
+              Admin Portal
+            </h1>
+            <p className={`mt-2.5 text-sm xl:text-base leading-relaxed ${dark ? 'text-[#FFF5E8]/80' : 'text-[#14142B]/80'}`}>
+              Akses konsol manajemen untuk pengaturan peran, PIN, dan audit sistem Kalindo Scan.
+            </p>
+          </div>
+
+          <div className="relative z-10 my-auto flex items-center justify-center py-6">
+            {renderWarmAdminIllustration('w-full max-w-[26rem] xl:max-w-[29rem] h-auto drop-shadow-sm')}
+          </div>
+
+          <div className={`relative z-10 flex items-center justify-between text-xs font-semibold ${dark ? 'text-[#FFF5E8]/65' : 'text-[#14142B]/70'}`}>
+            <span>Warehouse Management Console</span>
+            <span className="font-mono">v2.3 Cloud</span>
+          </div>
+        </aside>
+
+        {/* Kolom Kanan: Card Login Admin */}
+        <main
+          className={`relative flex min-h-[100dvh] lg:h-[100dvh] w-full flex-col items-center justify-between gap-4 overflow-y-auto px-4 py-5 sm:px-6 lg:px-10 lg:py-6 ${
+            dark
+              ? 'bg-[#241B10] lg:bg-[#16141A]'
+              : 'bg-gradient-to-b from-[#FFC962] to-[#FDB447] lg:bg-none lg:bg-[#FFF5E8]'
+          }`}
+        >
+          {/* Mobile Watermark */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 lg:hidden overflow-hidden">
+            {renderWarmAdminIllustration('absolute bottom-0 left-1/2 w-[125%] max-w-none -translate-x-1/2 opacity-25 sm:w-[82%]')}
+          </div>
+
+          {/* Mobile Header Branding */}
+          <header className="relative flex flex-col items-center text-center lg:hidden pt-2">
+            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${dark ? 'bg-white/10 text-[#FDBA4B]' : 'bg-[#FFFDF9] text-[#14142B]'}`}>
+              <Shield size={22} strokeWidth={2.2} />
+            </div>
+            <div className="mt-3 text-2xl font-extrabold tracking-tight">Admin Portal</div>
+            <p className={`mt-0.5 text-xs font-medium ${dark ? 'text-[#FFF5E8]/75' : 'text-[#14142B]/75'}`}>
+              Warehouse Management Console
+            </p>
+          </header>
+
+          {/* Card Form Admin Login */}
+          <div className="relative w-full max-w-[28rem] my-auto py-2">
+            <section
+              className={`relative rounded-3xl border p-6 sm:p-8 transition-colors duration-200 ${
+                dark
+                  ? 'bg-[#1F1D26] border-white/10 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.55)]'
+                  : 'bg-[#FFFDF9] border-[#EFE2CE] shadow-[0_24px_60px_-24px_rgba(180,120,40,0.22)]'
+              }`}
+            >
+              {/* Header Bar Inside Card: Kembali & Toggle Mode */}
+              <div className="flex items-center justify-between mb-4">
+                <button
+                  type="button"
+                  onClick={onBack}
+                  aria-label="Kembali ke login utama"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all active:scale-95 cursor-pointer ${
+                    dark
+                      ? 'bg-white/5 border-white/15 text-[#FFF5E8] hover:bg-white/10'
+                      : 'bg-[#FFF5E8] border-[#EFE2CE] text-[#14142B] hover:bg-[#FFE7C2]'
+                  }`}
+                >
+                  <ArrowLeft size={13} />
+                  <span>Kembali</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleToggleTheme}
+                  aria-label={dark ? 'Mode terang' : 'Mode gelap'}
+                  className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                    dark
+                      ? 'bg-white/10 border-white/10 text-[#FDBA4B] hover:bg-white/15'
+                      : 'bg-[#FFF5E8] border-[#EFE2CE] text-[#B45309] hover:bg-[#FFE7C2]'
+                  }`}
+                  title="Ganti Mode"
+                >
+                  {dark ? <Sun size={15} /> : <Moon size={15} />}
+                </button>
+              </div>
+
+              {/* Brand Header di Dalam Card */}
+              <div className="text-left">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shadow-xs ${dark ? 'bg-[#FDBA4B]/15 text-[#FDBA4B] border border-[#FDBA4B]/30' : 'bg-[#FDB447] text-[#14142B]'}`}>
+                  <Shield size={20} strokeWidth={2.2} />
+                </div>
+                <div className="mt-3.5 text-2xl font-bold tracking-tight">Admin Portal</div>
+                <p className={`mt-0.5 text-xs ${dark ? 'text-[#9A9AAE]' : 'text-[#7A7A8C]'}`}>
+                  Warehouse Management Console
+                </p>
+              </div>
+
+              <div className="mt-4 text-left">
+                <h2 className="text-base font-bold">Masuk Administrator</h2>
+                <p className={`mt-0.5 text-xs ${dark ? 'text-[#9A9AAE]' : 'text-[#7A7A8C]'}`}>
+                  Silakan isi kredensial akun admin Anda.
+                </p>
+              </div>
+
+              {error && (
+                <div
+                  role="alert"
+                  className="mt-3.5 flex items-start gap-2.5 rounded-2xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs sm:text-sm text-red-600 animate-[fadeIn_0.2s_ease-out]"
+                >
+                  <AlertCircle size={15} className="mt-0.5 shrink-0" />
+                  <span className="flex-1">{error}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+                <div className="relative">
+                  <User size={15} className={`absolute left-3.5 top-1/2 -translate-y-1/2 ${dark ? 'text-[#9A9AAE]' : 'text-[#8C7A6B]'}`} />
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Username Admin"
+                    className={`w-full h-11 rounded-xl border pl-10 pr-4 text-sm focus:outline-none transition-all ${
+                      dark
+                        ? 'bg-white/5 border-white/15 text-[#FFF5E8] placeholder:text-[#88889A] focus:border-[#FDBA4B] focus:ring-2 focus:ring-[#FDBA4B]/20'
+                        : 'bg-[#FFF5E8]/60 border-[#EFE2CE] text-[#14142B] placeholder:text-[#9A8A78] focus:bg-white focus:border-[#F5A623] focus:ring-2 focus:ring-[#F5A623]/20'
+                    }`}
+                    autoFocus
+                  />
+                </div>
+
+                <div className="relative">
+                  <Lock size={15} className={`absolute left-3.5 top-1/2 -translate-y-1/2 ${dark ? 'text-[#9A9AAE]' : 'text-[#8C7A6B]'}`} />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Password Admin"
+                    className={`w-full h-11 rounded-xl border pl-10 pr-10 text-sm focus:outline-none transition-all ${
+                      dark
+                        ? 'bg-white/5 border-white/15 text-[#FFF5E8] placeholder:text-[#88889A] focus:border-[#FDBA4B] focus:ring-2 focus:ring-[#FDBA4B]/20'
+                        : 'bg-[#FFF5E8]/60 border-[#EFE2CE] text-[#14142B] placeholder:text-[#9A8A78] focus:bg-white focus:border-[#F5A623] focus:ring-2 focus:ring-[#F5A623]/20'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className={`absolute right-3 top-1/2 -translate-y-1/2 p-1 cursor-pointer transition-colors ${dark ? 'text-[#9A9AAE] hover:text-white' : 'text-[#8C7A6B] hover:text-[#14142B]'}`}
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+
+                {adminLockoutSeconds > 0 && (
+                  <div className="bg-amber-500/10 text-amber-700 dark:text-amber-400 p-2.5 rounded-xl text-xs flex items-center gap-2 border border-amber-500/30">
+                    <AlertCircle size={14} className="shrink-0" />
+                    <span>
+                      Terlalu banyak percobaan gagal. Tunggu <b>{adminLockoutSeconds}s</b>
+                    </span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isLoading || adminLockoutSeconds > 0}
+                  aria-busy={isLoading}
+                  className="mt-2 w-full h-12 rounded-full bg-gradient-to-b from-[#FDBE55] to-[#F9B13C] text-[#14142B] font-bold text-sm flex items-center justify-center gap-2 shadow-[0_10px_20px_rgba(253,186,75,0.35)] hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-70 cursor-pointer"
+                >
+                  {isLoading && <Loader2 size={16} className="animate-spin text-[#14142B]" />}
+                  <span>
+                    {isLoading
+                      ? 'Memverifikasi kredensial…'
+                      : adminLockoutSeconds > 0
+                      ? `Terkunci (${adminLockoutSeconds}s)`
+                      : 'Verifikasi Akses'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isLoading || adminLockoutSeconds > 0}
+                  onClick={() => setShowPinModal(true)}
+                  className={`w-full h-11 rounded-full border text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 ${
+                    dark
+                      ? 'border-white/15 bg-white/5 text-[#FFF5E8] hover:bg-white/10'
+                      : 'border-[#EFE2CE] bg-[#FFF5E8] text-[#14142B] hover:bg-[#FFE7C2]'
+                  }`}
+                >
+                  <KeyRound size={15} className={dark ? 'text-[#FDBA4B]' : 'text-[#B45309]'} />
+                  <span>Masuk sebagai tamu</span>
+                </button>
+              </form>
+
+              <p className={`mt-5 text-center text-[11px] leading-relaxed ${dark ? 'text-[#88889A]' : 'text-[#8C7A6B]'}`}>
+                Akses ini hanya untuk personel berwenang. Semua aktivitas masuk akan dicatat untuk audit keamanan.
+              </p>
+
+              <div className={`mt-4 pt-3.5 border-t flex items-center justify-between text-xs ${dark ? 'border-white/10 text-[#9A9AAE]' : 'border-[#EFE2CE] text-[#7A7A8C]'}`}>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span>Konsol aman</span>
+                </span>
+                <span className="font-mono text-[11px]">ADMIN-SECURE</span>
+              </div>
+            </section>
+          </div>
+
+          <div className="h-2 lg:hidden" />
+        </main>
+
+        {renderModals()}
+      </div>
+    );
+  }
 
   /* =========================================================================
      VIEW: TEMA 2 (DARK NAVY & MODERN MINIMALIST CARD - MATCHING SCREENSHOT)
@@ -600,7 +890,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBack }) => 
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="Username Admin"
-                    className="ks-focus ks-field w-full h-10 sm:h-10.5 rounded-xl sm:rounded-2xl border pl-9 pr-4 text-xs sm:text-sm focus:outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                    className="ks-focus ks-field w-full h-11 rounded-xl sm:rounded-2xl border pl-9 pr-4 text-xs sm:text-sm focus:outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-gray-500"
                     autoFocus
                   />
                 </div>
@@ -612,7 +902,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBack }) => 
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Password Admin"
-                    className="ks-focus ks-field w-full h-10 sm:h-10.5 rounded-xl sm:rounded-2xl border pl-9 pr-9 text-xs sm:text-sm focus:outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                    className="ks-focus ks-field w-full h-11 rounded-xl sm:rounded-2xl border pl-9 pr-9 text-xs sm:text-sm focus:outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-gray-500"
                   />
                   <button
                     type="button"

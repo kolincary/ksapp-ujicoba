@@ -6,6 +6,12 @@ export const STORAGE_KEY_LOGIN_THEME = 'kalindo_login_theme';
 export const DEFAULT_LOGIN_THEME: LoginThemeVariant = 'tema_1';
 
 /**
+ * Bump this version string (e.g. 'v3' -> 'v4') whenever you add or update a theme in code.
+ * Both new users and existing users whose localStorage version differs will see the theme picker once.
+ */
+export const THEME_CATALOG_VERSION = 'v3';
+
+/**
  * Get the currently active login theme for this device or specific user.
  * Defaults to 'tema_1' (Desain Klasik Biru).
  */

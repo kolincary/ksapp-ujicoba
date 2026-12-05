@@ -1202,105 +1202,169 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   }
 
   /* =========================================================================
-     RENDER TEMA 3 (WARM CREAM & ORANGE SOFT - DESIGN.MD)
+     RENDER TEMA 3 (WARM CREAM & AMBER - FULL-BLEED SPLIT FORMAT)
      ========================================================================= */
   if (activeTheme === 'tema_3') {
+    const renderWarmWarehouseIllustration = (className: string) => (
+      <svg viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+        <path d="M36 90 Q140 24 260 66 T392 42" stroke="#14142B" strokeWidth="1.75" strokeDasharray="5 7" opacity="0.22" />
+        <ellipse cx="215" cy="232" rx="135" ry="12" fill="#92400E" opacity="0.18" />
+
+        {/* Corrugated Parcel */}
+        <g transform="translate(115 98)">
+          <path d="M18 14 L84 0 L150 14 L136 32 L18 32 Z" fill="#FFF7EB" opacity="0.95" />
+          <rect x="14" y="26" width="124" height="102" rx="14" fill="#FFFDF9" />
+          <path d="M136 26 L152 14 L152 112 C152 119 146 125 138 128 L136 26 Z" fill="#FDE6C4" />
+          <rect x="65" y="10" width="24" height="30" rx="3" fill="#B45309" opacity="0.24" />
+          {/* Shipping Label */}
+          <rect x="30" y="50" width="92" height="60" rx="8" fill="#FFFFFF" stroke="#E8DCCB" strokeWidth="1.5" />
+          <rect x="38" y="59" width="38" height="5.5" rx="2" fill="#14142B" opacity="0.82" />
+          <rect x="38" y="69" width="56" height="3.5" rx="1.5" fill="#7A7A8C" opacity="0.55" />
+          <g fill="#14142B" opacity="0.88">
+            <rect x="38" y="81" width="3.5" height="21" />
+            <rect x="44" y="81" width="1.5" height="21" />
+            <rect x="49" y="81" width="5" height="21" />
+            <rect x="57" y="81" width="2" height="21" />
+            <rect x="62" y="81" width="4" height="21" />
+            <rect x="69" y="81" width="1.5" height="21" />
+            <rect x="74" y="81" width="5.5" height="21" />
+            <rect x="83" y="81" width="2" height="21" />
+            <rect x="88" y="81" width="3.5" height="21" />
+            <rect x="95" y="81" width="1.5" height="21" />
+            <rect x="100" y="81" width="4.5" height="21" />
+            <rect x="108" y="81" width="2.5" height="21" />
+          </g>
+        </g>
+
+        {/* Checklist Card */}
+        <g transform="translate(274 114) rotate(5)">
+          <rect x="0" y="10" width="68" height="86" rx="12" fill="#FFFDF9" stroke="#E8DCCB" strokeWidth="1.5" />
+          <rect x="20" y="2" width="28" height="14" rx="5" fill="#14142B" opacity="0.85" />
+          <path d="M13 34 L18 39 L26 30" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="32" y="33" width="24" height="4" rx="2" fill="#E2D6C5" />
+          <path d="M13 52 L18 57 L26 48" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="32" y="51" width="24" height="4" rx="2" fill="#E2D6C5" />
+          <path d="M13 70 L18 75 L26 66" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="32" y="69" width="20" height="4" rx="2" fill="#E2D6C5" />
+        </g>
+
+        {/* Laser Scan Line */}
+        <line x1="158" y1="186" x2="250" y2="186" stroke="#B91C1C" strokeWidth="2.2" strokeLinecap="round" opacity="0.72" />
+
+        {/* Handheld Scanner */}
+        <g transform="translate(254 44) rotate(18)">
+          <rect x="30" y="38" width="16" height="48" rx="8" fill="#14142B" />
+          <rect x="34" y="46" width="4" height="22" rx="2" fill="#FDBA27" opacity="0.95" />
+          <rect x="4" y="12" width="52" height="32" rx="12" fill="#14142B" />
+          <rect x="14" y="19" width="32" height="8" rx="4" fill="#2A2A4A" />
+          <rect x="0" y="17" width="8" height="22" rx="4" fill="#B91C1C" opacity="0.88" />
+        </g>
+      </svg>
+    );
+
     return (
       <div
-        className={`min-h-[100dvh] w-full flex items-center justify-center p-0 sm:p-6 lg:p-8 select-none transition-colors duration-300 ${
+        className={`min-h-[100dvh] h-[100dvh] w-full lg:grid lg:grid-cols-2 select-none overflow-x-hidden overflow-y-auto lg:overflow-hidden transition-colors duration-300 ${
           dark ? 'bg-[#16141A] text-[#FFF5E8]' : 'bg-[#FFF5E8] text-[#14142B]'
         }`}
       >
-        <div
-          className={`w-full min-h-[100dvh] sm:min-h-0 sm:max-w-4xl sm:rounded-[40px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 transition-colors ${
+        {/* Kolom Kiri: Brand & Ilustrasi (Desktop, Full-Bleed Top-Bottom & Left-Right) */}
+        <aside
+          className={`relative hidden lg:flex lg:flex-col lg:justify-between p-10 xl:p-14 overflow-hidden ${
             dark
-              ? 'bg-[#1F1D26] border border-white/10 shadow-[0_30px_60px_rgba(0,0,0,0.45)]'
-              : 'bg-white shadow-[0_30px_60px_rgba(214,170,120,0.28)]'
+              ? 'bg-gradient-to-br from-[#3A2B18] to-[#241B10] text-[#FFF5E8]'
+              : 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B]'
           }`}
         >
-          {/* Left Warm Showcase Panel (Desktop) */}
-          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between p-8 bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] relative overflow-hidden">
-            <div className="relative z-10 flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-[14px] bg-white/85 flex items-center justify-center shadow-xs">
-                <ScanLine size={20} className="text-[#F5A623]" />
-              </div>
-              <span className="font-bold text-lg tracking-tight">Kalindo Scan</span>
-            </div>
-
-            <div className="relative z-10 space-y-4 my-auto py-8">
-              <div className="rounded-[28px] bg-white/90 p-5 shadow-[0_18px_30px_rgba(245,166,35,0.25)] space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#FFE7C2] text-[#B45309]">
-                    Warehouse WMS
-                  </span>
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                </div>
-                <div>
-                  <p className="text-lg font-bold text-[#14142B]">Cepat, Hangat &amp; Presisi</p>
-                  <p className="text-xs text-[#6E6E82] mt-1 leading-relaxed">
-                    Pantau scan picker, packing, sortir, dan logistik dalam satu tampilan yang lembut di mata.
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-[22px] bg-[#FF9C8E] text-white p-4 shadow-sm flex items-center justify-between">
-                <div>
-                  <p className="text-xs opacity-90">Status Server</p>
-                  <p className="text-sm font-bold">Cloud Real-Time Aktif</p>
-                </div>
-                <CheckCircle2 size={22} />
-              </div>
-            </div>
-
-            <p className="relative z-10 text-xs font-medium text-[#14142B]/70">
-              v2.3 Cloud &bull; Kalindo WMS
+          <div className="relative z-10 max-w-md">
+            <h1 className="text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight">
+              Kalindo Scan
+            </h1>
+            <p className={`mt-2.5 text-sm xl:text-base leading-relaxed ${dark ? 'text-[#FFF5E8]/80' : 'text-[#14142B]/80'}`}>
+              Scan, sortir, dan packing yang efisien untuk gudang modern.
             </p>
           </div>
 
-          {/* Right Login Form */}
-          <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between min-h-[100dvh] sm:min-h-[540px]">
-            {/* Top Bar */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5 lg:hidden">
-                <div className="w-9 h-9 rounded-[14px] bg-[#FFE7C2] flex items-center justify-center">
-                  <ScanLine size={18} className="text-[#F5A623]" />
-                </div>
-                <span className="font-bold text-base">Kalindo Scan</span>
-              </div>
-              <span className="hidden lg:inline-block text-xs font-medium px-3 py-1 rounded-full bg-[#FFE7C2] text-[#B45309]">
-                Tema 3 &bull; Warm Cream
-              </span>
+          <div className="relative z-10 my-auto flex items-center justify-center py-6">
+            {renderWarmWarehouseIllustration('w-full max-w-[26rem] xl:max-w-[29rem] h-auto drop-shadow-sm')}
+          </div>
 
+          <div className={`relative z-10 flex items-center justify-between text-xs font-semibold ${dark ? 'text-[#FFF5E8]/65' : 'text-[#14142B]/70'}`}>
+            <span>Warehouse Management System</span>
+            <span className="font-mono">v2.3 Cloud</span>
+          </div>
+        </aside>
+
+        {/* Kolom Kanan: Card Login & Aksi */}
+        <main
+          className={`relative flex min-h-[100dvh] lg:h-[100dvh] w-full flex-col items-center justify-between gap-6 overflow-y-auto px-4 py-6 sm:px-6 lg:px-10 lg:py-6 ${
+            dark
+              ? 'bg-[#241B10] lg:bg-[#16141A]'
+              : 'bg-gradient-to-b from-[#FFC962] to-[#FDB447] lg:bg-none lg:bg-[#FFF5E8]'
+          }`}
+        >
+          {/* Mobile Watermark */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 lg:hidden overflow-hidden">
+            {renderWarmWarehouseIllustration('absolute bottom-0 left-1/2 w-[125%] max-w-none -translate-x-1/2 opacity-25 sm:w-[82%]')}
+          </div>
+
+          {/* Mobile Header Branding */}
+          <header className="relative flex flex-col items-center text-center lg:hidden pt-2">
+            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${dark ? 'bg-white/10 text-[#FDBA4B]' : 'bg-[#FFFDF9] text-[#14142B]'}`}>
+              <ScanLine size={22} strokeWidth={2.2} />
+            </div>
+            <div className="mt-3 text-2xl font-extrabold tracking-tight">Kalindo Scan</div>
+            <p className={`mt-0.5 text-xs font-medium ${dark ? 'text-[#FFF5E8]/75' : 'text-[#14142B]/75'}`}>
+              Warehouse Management System
+            </p>
+          </header>
+
+          {/* Card Form Login (Proporsi identik dengan Tema 2 / Gambar 1) */}
+          <div className="relative w-full max-w-[28rem] my-auto py-4">
+            <section
+              className={`relative rounded-3xl border p-6 pt-10 sm:p-8 sm:pt-11 lg:p-8 transition-colors duration-200 ${
+                dark
+                  ? 'bg-[#1F1D26] border-white/10 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.55)]'
+                  : 'bg-[#FFFDF9] border-[#EFE2CE] shadow-[0_24px_60px_-24px_rgba(180,120,40,0.22)]'
+              }`}
+            >
+              {/* Toggle Dark/Light Mode */}
               <button
                 type="button"
                 onClick={() => setDark(!dark)}
-                className={`w-9 h-9 rounded-[14px] flex items-center justify-center transition-colors cursor-pointer ${
+                aria-label={dark ? 'Mode terang' : 'Mode gelap'}
+                className={`absolute right-4 top-4 w-8 h-8 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
                   dark
-                    ? 'bg-white/10 text-[#FDBA4B] hover:bg-white/15'
-                    : 'bg-[#FFE7C2] text-[#F5A623] hover:bg-[#FDBA4B]/30'
+                    ? 'bg-white/10 border-white/10 text-[#FDBA4B] hover:bg-white/15'
+                    : 'bg-[#FFF5E8] border-[#EFE2CE] text-[#B45309] hover:bg-[#FFE7C2]'
                 }`}
                 title="Ganti Mode"
               >
-                {dark ? <Sun size={18} /> : <Moon size={18} />}
+                {dark ? <Sun size={15} /> : <Moon size={15} />}
               </button>
-            </div>
 
-            {/* Heading + Buttons */}
-            <div className="my-auto py-8 max-w-sm w-full mx-auto">
-              <p className={`text-xl font-normal ${dark ? 'text-[#C8C8D4]' : 'text-[#14142B]'}`}>
-                Selamat datang,
-              </p>
-              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight mt-0.5">
-                Masuk ke Kalindo Scan
-              </h1>
-              <p className={`text-sm mt-2 leading-relaxed ${dark ? 'text-[#9A9AAE]' : 'text-[#7A7A8C]'}`}>
-                Gunakan akun Google terdaftar untuk mulai scan atau masuk ke Admin Panel.
-              </p>
+              {/* Desktop Brand Header di Dalam Card */}
+              <div className="hidden lg:block">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shadow-xs ${dark ? 'bg-[#FDBA4B]/15 text-[#FDBA4B] border border-[#FDBA4B]/30' : 'bg-[#FDB447] text-[#14142B]'}`}>
+                  <ScanLine size={20} strokeWidth={2.2} />
+                </div>
+                <div className="mt-4 text-2xl xl:text-3xl font-bold tracking-tight">Kalindo Scan</div>
+                <p className={`mt-0.5 text-xs xl:text-sm ${dark ? 'text-[#9A9AAE]' : 'text-[#7A7A8C]'}`}>
+                  Warehouse Management System
+                </p>
+              </div>
+
+              <div className="text-center lg:mt-6 lg:text-left">
+                <h2 className="text-base xl:text-lg font-bold">Selamat datang</h2>
+                <p className={`mt-0.5 text-xs xl:text-sm ${dark ? 'text-[#9A9AAE]' : 'text-[#7A7A8C]'}`}>
+                  Silakan masuk untuk mengakses sistem gudang.
+                </p>
+              </div>
 
               {error && (
                 <div
                   role="alert"
-                  className="mt-5 flex items-start gap-2.5 rounded-[16px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600"
+                  className="mt-5 flex items-start gap-2.5 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600"
                 >
                   <AlertTriangle size={16} className="mt-0.5 shrink-0" />
                   <span className="flex-1">{error}</span>
@@ -1313,9 +1377,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <button
                 onClick={handleGoogleClick}
                 disabled={loading}
-                className="mt-6 w-full h-12 rounded-[16px] bg-gradient-to-b from-[#FDBE55] to-[#F9B13C] text-white font-semibold text-sm flex items-center justify-center gap-3 shadow-[0_10px_20px_rgba(253,186,75,0.45)] hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-70 cursor-pointer"
+                className="mt-6 w-full h-12 rounded-full bg-gradient-to-b from-[#FDBE55] to-[#F9B13C] text-[#14142B] font-bold text-sm flex items-center justify-center gap-3 shadow-[0_10px_20px_rgba(253,186,75,0.35)] hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-70 cursor-pointer relative"
               >
-                <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-2xs">
+                <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-2xs absolute left-2.5">
                   {loading ? <Loader2 size={15} className="animate-spin text-[#F5A623]" /> : <GoogleLogo />}
                 </span>
                 <span>{loading ? 'Memeriksa akun…' : 'Login dengan Google'}</span>
@@ -1324,29 +1388,41 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <div className="hidden" ref={gRefTema2} />
 
               <div className="my-5 flex items-center gap-3">
-                <span className={`flex-1 border-t ${dark ? 'border-white/10' : 'border-[#F0EAE0]'}`} />
-                <span className={`text-xs ${dark ? 'text-[#88889A]' : 'text-[#B5B5B5]'}`}>atau</span>
-                <span className={`flex-1 border-t ${dark ? 'border-white/10' : 'border-[#F0EAE0]'}`} />
+                <span className={`flex-1 border-t ${dark ? 'border-white/10' : 'border-[#EFE2CE]'}`} />
+                <span className={`text-[11px] font-semibold uppercase tracking-wider ${dark ? 'text-[#88889A]' : 'text-[#9A8A78]'}`}>
+                  SISTEM AMAN
+                </span>
+                <span className={`flex-1 border-t ${dark ? 'border-white/10' : 'border-[#EFE2CE]'}`} />
               </div>
 
               <button
                 onClick={handleAdminClick}
-                className={`w-full h-11 rounded-[16px] border text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                className={`w-full h-11 rounded-full border text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                   dark
                     ? 'border-white/15 bg-white/5 text-[#FFF5E8] hover:bg-white/10'
-                    : 'border-[#F0E2CD] bg-[#FFF5E8] text-[#14142B] hover:bg-[#FFE7C2]'
+                    : 'border-[#EFE2CE] bg-[#FFF5E8] text-[#14142B] hover:bg-[#FFE7C2]'
                 }`}
               >
-                <ShieldCheck size={16} className="text-[#F5A623]" />
+                <ShieldCheck size={16} className={dark ? 'text-[#FDBA4B]' : 'text-[#B45309]'} />
                 <span>Login Admin Panel</span>
               </button>
-            </div>
 
-            <p className={`text-center text-xs ${dark ? 'text-[#88889A]' : 'text-[#B5B5B5]'}`}>
-              Protokol Keselamatan Gudang &bull; Kalindo WMS
-            </p>
+              <p className={`mt-5 text-center text-[11px] leading-relaxed ${dark ? 'text-[#88889A]' : 'text-[#8C7A6B]'}`}>
+                Dengan masuk, Anda menyetujui Protokol Keselamatan Gudang dan Kebijakan Privasi Data internal.
+              </p>
+
+              <div className={`mt-5 pt-4 border-t flex items-center justify-between text-xs ${dark ? 'border-white/10 text-[#9A9AAE]' : 'border-[#EFE2CE] text-[#7A7A8C]'}`}>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span>Sistem normal</span>
+                </span>
+                <span className="font-mono text-[11px]">ID-JKT-01</span>
+              </div>
+            </section>
           </div>
-        </div>
+
+          <div className="h-2 lg:hidden" />
+        </main>
 
         {toast && (
           <div

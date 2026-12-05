@@ -5947,11 +5947,25 @@ export const Dashboard: React.FC<DashboardProps> = ({
       );
 
       const searchInput = (
-         <form key="search-form" onSubmit={handleManualSubmit} className={`flex-1 relative flex items-center overflow-hidden ${isTema3 ? 'h-12 rounded-[16px] bg-[#FFF5E8] dark:bg-white/5' : `h-14 rounded-xl ${isCleanTheme ? 'pk-surface pk-border border' : 'bg-gray-50 dark:bg-gray-700 shadow-sm'}`} ${!allowManualInput ? 'opacity-70 cursor-not-allowed bg-gray-200 dark:bg-gray-800' : ''}`}>
+         <form
+            key="search-form"
+            onSubmit={handleManualSubmit}
+            className={`flex-1 relative flex items-center overflow-hidden ${
+               isTema3
+                  ? `h-12 rounded-[16px] ${!allowManualInput ? 'bg-[#F5EFE6] border border-[#E8DCCB] dark:bg-white/5 dark:border-white/10 cursor-not-allowed' : 'bg-[#FFF5E8] dark:bg-white/5'}`
+                  : `h-14 rounded-xl ${
+                       !allowManualInput
+                          ? 'bg-slate-100 dark:bg-gray-800/80 border border-slate-200/80 dark:border-gray-700 cursor-not-allowed'
+                          : isCleanTheme
+                             ? 'pk-surface pk-border border'
+                             : 'bg-gray-50 dark:bg-gray-700 shadow-sm'
+                    }`
+            }`}
+         >
             {!allowManualInput ? (
-               <Lock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-red-500 z-10" />
+               <Lock size={16} className={`absolute left-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none ${isTema3 ? 'text-[#B45309]/80 dark:text-[#FDBA4B]/80' : 'text-rose-500/85'}`} />
             ) : !isTema3 ? (
-               <Search size={18} className={`absolute left-3 top-1/2 -translate-y-1/2 ${isCleanTheme ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`} />
+               <Search size={18} className={`absolute left-3.5 top-1/2 -translate-y-1/2 ${isCleanTheme ? 'pk-muted' : 'text-gray-400 dark:text-gray-500'}`} />
             ) : null}
             <input
                type="text"
@@ -5961,7 +5975,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
                disabled={!allowManualInput}
                readOnly={!allowManualInput}
                tabIndex={!allowManualInput ? -1 : 0}
-               className={`w-full h-full bg-transparent ${isTema3 ? 'pl-4 pr-16 text-sm' : 'pl-10 pr-4 text-base font-mono'} font-medium focus:outline-none transition-colors placeholder:font-sans ${isCleanTheme ? 'text-[var(--text)] placeholder:text-[var(--muted)]' : 'text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500'} ${!allowManualInput ? 'cursor-not-allowed select-none pointer-events-none text-gray-400' : ''}`}
+               className={`w-full h-full bg-transparent ${
+                  !allowManualInput
+                     ? `pl-10 pr-4 ${isTema3 ? 'text-sm' : 'text-sm sm:text-base'}`
+                     : isTema3
+                        ? 'pl-4 pr-16 text-sm'
+                        : 'pl-10 pr-4 text-base font-mono'
+               } font-medium focus:outline-none transition-colors placeholder:font-sans ${
+                  !allowManualInput
+                     ? (isTema3 ? 'cursor-not-allowed select-none pointer-events-none text-[#8C7A6B] placeholder:text-[#8C7A6B]/85 dark:text-[#9A9AAE] dark:placeholder:text-[#9A9AAE]/80' : 'cursor-not-allowed select-none pointer-events-none text-slate-400 placeholder:text-slate-400')
+                     : isCleanTheme
+                        ? 'text-[var(--text)] placeholder:text-[var(--muted)]'
+                        : 'text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500'
+               }`}
             />
             {allowManualInput && (
                <button

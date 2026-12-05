@@ -24,7 +24,7 @@ import {
   Palette,
   Check
 } from 'lucide-react';
-import { getActiveLoginTheme, saveUserLoginTheme, LoginThemeVariant } from '../services/themeSyncService';
+import { getActiveLoginTheme, saveUserLoginTheme, LoginThemeVariant, THEME_CATALOG_VERSION } from '../services/themeSyncService';
 
 interface RoleSelectorProps {
   onSelectRole: (role: UserRole) => void;
@@ -306,11 +306,12 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
 
   const userKey = userEmail ? userEmail.toLowerCase().trim() : 'guest';
   const THEME_CHOSEN_KEY = `kalindo_theme_chosen_${userKey}`;
+  const THEME_CHOSEN_VERSION_KEY = `kalindo_theme_chosen_version_${userKey}`;
 
-  // Modal selector muncul sekali setelah login jika belum pernah memilih tema
+  // Modal selector muncul sekali untuk user baru maupun user lama setiap kali THEME_CATALOG_VERSION diperbarui
   const [showThemeModal, setShowThemeModal] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(THEME_CHOSEN_KEY) !== 'true';
+      return localStorage.getItem(THEME_CHOSEN_VERSION_KEY) !== THEME_CATALOG_VERSION;
     } catch {
       return false;
     }
@@ -339,6 +340,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
     saveUserLoginTheme(selectedThemeOption, userEmail);
     try {
       localStorage.setItem(THEME_CHOSEN_KEY, 'true');
+      localStorage.setItem(THEME_CHOSEN_VERSION_KEY, THEME_CATALOG_VERSION);
     } catch (e) {
       console.warn('Storage error', e);
     }
@@ -483,114 +485,147 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
       </div>
     );
 
-  // Modal Pilih Tema (Muncul sekali setelah login ke halaman profil)
-  const renderThemeModal = () =>
-    showThemeModal && (
+  // Modal Pilih Tema (Muncul sekali untuk user baru & user lama saat ada update tema baru)
+  const renderThemeModal = () => {
+    if (!showThemeModal) return null;
+
+    const isPreviewTema2 = selectedThemeOption === 'tema_2';
+    const isPreviewTema3 = selectedThemeOption === 'tema_3';
+    const headerIconCls = isPreviewTema3
+      ? 'bg-[#FFE7C2] text-[#B45309] border-[#FDBA4B]/40 dark:bg-amber-950/50 dark:text-amber-400 dark:border-amber-900/50'
+      : isPreviewTema2
+        ? 'bg-[#0E1B2E] text-[#F2B705] border-[#0E1B2E] dark:bg-[#F2B705]/15 dark:text-[#F2B705] dark:border-[#F2B705]/30'
+        : 'bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800/40';
+    const ctaBtnCls = isPreviewTema3
+      ? 'bg-[#F5A623] hover:bg-[#E09212] text-white shadow-[#F5A623]/25'
+      : isPreviewTema2
+        ? 'bg-[#0E1B2E] hover:bg-[#162742] text-[#F2B705] dark:bg-[#F2B705] dark:hover:bg-[#E0A800] dark:text-[#0E1B2E] shadow-[#0E1B2E]/20'
+        : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20';
+
+    const themeChoices: Array<{
+      id: LoginThemeVariant;
+      code: string;
+      title: string;
+      badge: string;
+      desc: string;
+      thumbCls: string;
+      badgeCls: string;
+      activeCardCls: string;
+      activeCheckCls: string;
+    }> = [
+      {
+        id: 'tema_1',
+        code: 'T1',
+        title: 'Tema 1: Kalindo Klasik',
+        badge: 'Standar',
+        desc: 'Desain biru khas Kalindo dengan kartu peran horizontal.',
+        thumbCls: 'bg-blue-600 text-white',
+        badgeCls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
+        activeCardCls: 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 ring-1 ring-blue-500/20',
+        activeCheckCls: 'border-blue-600 bg-blue-600 text-white',
+      },
+      {
+        id: 'tema_2',
+        code: 'T2',
+        title: 'Tema 2: Modern Warehouse',
+        badge: 'Dark Navy',
+        desc: 'Desain industrial dark navy & emas dengan layout menu grid.',
+        thumbCls: 'bg-[#0E1B2E] border border-amber-500/30 text-[#F2B705]',
+        badgeCls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
+        activeCardCls: 'border-[#0E1B2E] dark:border-[#F2B705] bg-[#0E1B2E]/[0.04] dark:bg-[#F2B705]/10 ring-1 ring-[#0E1B2E]/20 dark:ring-[#F2B705]/30',
+        activeCheckCls: 'border-[#0E1B2E] bg-[#0E1B2E] text-[#F2B705] dark:border-[#F2B705] dark:bg-[#F2B705] dark:text-[#0E1B2E]',
+      },
+      {
+        id: 'tema_3',
+        code: 'T3',
+        title: 'Tema 3: Warm Cream',
+        badge: 'Baru',
+        desc: 'Krem hangat, sudut membulat lembut & aksen kuning oranye.',
+        thumbCls: 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B]',
+        badgeCls: 'bg-[#FFE7C2] text-[#B45309] dark:bg-amber-900/50 dark:text-amber-300',
+        activeCardCls: 'border-[#F5A623] dark:border-amber-400 bg-[#FFF5E8] dark:bg-amber-950/30 ring-1 ring-[#FDBA4B]/40',
+        activeCheckCls: 'border-[#F5A623] bg-[#F5A623] text-white',
+      },
+    ];
+
+    return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300" />
-        <div 
-          className="bg-white dark:bg-[#16191D] w-[92vw] sm:w-[460px] max-w-[460px] rounded-3xl shadow-2xl relative z-10 p-5 sm:p-6 border border-gray-100 dark:border-gray-800 text-gray-900 dark:text-white transition-none select-none"
+        <div
+          className="bg-white dark:bg-[#16191D] w-[92vw] sm:w-[460px] max-w-[460px] rounded-2xl shadow-2xl relative z-10 p-5 sm:p-6 border border-slate-200/80 dark:border-gray-800 text-slate-900 dark:text-white transition-none select-none"
         >
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-              <Palette size={20} />
+            <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${headerIconCls}`}>
+              <Palette size={20} strokeWidth={1.75} />
             </div>
             <div>
-              <h3 className="text-lg font-bold">Pilih Tampilan Desain</h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <h3 className="text-lg font-bold tracking-tight">Pilih Tampilan Desain</h3>
+              <p className="text-xs text-slate-500 dark:text-gray-400">
                 Pilih gaya tampilan yang paling nyaman untuk Anda bekerja
               </p>
             </div>
           </div>
 
-          <div className="mt-5 space-y-3.5">
-            {/* Opsi 1: Tema 1 */}
-            <div
-              onClick={() => handlePreviewTheme('tema_1')}
-              className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                selectedThemeOption === 'tema_1'
-                  ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/30 shadow-md ring-2 ring-blue-500/20'
-                  : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 bg-gray-50/50 dark:bg-gray-800/40'
-              }`}
-            >
-              <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center font-bold text-sm shadow-sm">
-                  T1
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm">Tema 1: Kalindo Klasik</span>
-                    <span className="text-[10px] bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-semibold">
-                      Standar
-                    </span>
+          <div className="mt-4 space-y-2.5">
+            {themeChoices.map((choice) => {
+              const isSelected = selectedThemeOption === choice.id;
+              return (
+                <button
+                  key={choice.id}
+                  type="button"
+                  onClick={() => handlePreviewTheme(choice.id)}
+                  className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                    isSelected
+                      ? choice.activeCardCls
+                      : 'border-slate-200 dark:border-gray-800 hover:border-slate-300 dark:hover:border-gray-700 bg-slate-50/70 dark:bg-gray-800/40'
+                  }`}
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs ${choice.thumbCls}`}>
+                      {choice.code}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-sm">{choice.title}</span>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-md font-semibold ${choice.badgeCls}`}>
+                          {choice.badge}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5 leading-snug">
+                        {choice.desc}
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    Desain warna biru khas Kalindo dengan kartu peran horizontal
-                  </p>
-                </div>
-              </div>
-              <div
-                className={`w-6 h-6 rounded-full flex items-center justify-center border-2 shrink-0 ${
-                  selectedThemeOption === 'tema_1'
-                    ? 'border-blue-600 bg-blue-600 text-white'
-                    : 'border-gray-300 dark:border-gray-600'
-                }`}
-              >
-                {selectedThemeOption === 'tema_1' && <Check size={14} strokeWidth={3} />}
-              </div>
-            </div>
-
-            {/* Opsi 2: Tema 2 */}
-            <div
-              onClick={() => handlePreviewTheme('tema_2')}
-              className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                selectedThemeOption === 'tema_2'
-                  ? 'border-amber-500 bg-amber-50/40 dark:bg-amber-950/20 shadow-md ring-2 ring-amber-500/20'
-                  : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 bg-gray-50/50 dark:bg-gray-800/40'
-              }`}
-            >
-              <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-xl bg-[#0E1B2E] border border-[#2B3A55] text-[#F2B705] flex items-center justify-center font-bold text-sm shadow-sm">
-                  T2
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm">Tema 2: Modern Warehouse</span>
-                    <span className="text-[10px] bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 px-2 py-0.5 rounded-full font-semibold">
-                      Baru
-                    </span>
+                  <div
+                    className={`w-5 h-5 rounded-full flex items-center justify-center border-2 shrink-0 transition-colors ${
+                      isSelected
+                        ? choice.activeCheckCls
+                        : 'border-slate-300 dark:border-gray-600'
+                    }`}
+                  >
+                    {isSelected && <Check size={12} strokeWidth={3} />}
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    Desain industrial modern navy & emas dengan layout menu grid
-                  </p>
-                </div>
-              </div>
-              <div
-                className={`w-6 h-6 rounded-full flex items-center justify-center border-2 shrink-0 ${
-                  selectedThemeOption === 'tema_2'
-                    ? 'border-amber-500 bg-amber-500 text-white'
-                    : 'border-gray-300 dark:border-gray-600'
-                }`}
-              >
-                {selectedThemeOption === 'tema_2' && <Check size={14} strokeWidth={3} />}
-              </div>
-            </div>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="mt-6 flex flex-col gap-2.5">
+          <div className="mt-5 flex flex-col gap-2.5">
             <button
+              type="button"
               onClick={handleApplyTheme}
-              className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-2xl text-sm transition-all active:scale-[0.99] shadow-md shadow-blue-500/20 cursor-pointer"
+              className={`w-full py-3 font-semibold rounded-xl text-sm transition-all active:scale-[0.99] shadow-md cursor-pointer ${ctaBtnCls}`}
             >
               Terapkan Pilihan
             </button>
-            <p className="text-[11px] text-center text-gray-400 dark:text-gray-500">
-              💡 Pilihan tersimpan di profil Anda. Anda dapat mengganti tema kapan saja melalui menu <b>Pengaturan</b>.
+            <p className="text-[11px] text-center text-slate-400 dark:text-gray-500">
+              Pilihan tersimpan di profil Anda dan dapat diubah kapan saja melalui menu <span className="font-semibold text-slate-500 dark:text-gray-400">Pengaturan</span>.
             </p>
           </div>
         </div>
       </div>
     );
+  };
 
   // Common Toast: Error Alert
   const renderErrorToast = () =>
@@ -629,6 +664,48 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
       ? 'w-10 h-10 rounded-[14px] bg-white/10 text-[#FFF5E8] hover:bg-white/15 border border-white/10 flex items-center justify-center transition-colors cursor-pointer'
       : 'w-10 h-10 rounded-[14px] bg-white/90 text-[#14142B] hover:bg-white border border-white/60 shadow-xs flex items-center justify-center transition-colors cursor-pointer';
 
+    const renderWarehouseIllustration = (className: string) => (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 360 220"
+        fill="none"
+        className={className}
+      >
+        <ellipse cx="220" cy="198" rx="115" ry="10" fill="#92400E" opacity="0.16" />
+        <g transform="translate(132 76)">
+          <path d="M18 14 L78 0 L138 14 L126 30 L18 30 Z" fill="#FFF7EB" opacity="0.92" />
+          <rect x="14" y="24" width="114" height="94" rx="12" fill="#FFFDF9" />
+          <path d="M126 24 L140 14 L140 104 C140 110 135 115 128 118 L126 24 Z" fill="#FDE6C4" />
+          <rect x="60" y="10" width="22" height="28" rx="3" fill="#B45309" opacity="0.24" />
+          <rect x="28" y="46" width="86" height="56" rx="6" fill="#FFFFFF" stroke="#E8DCCB" strokeWidth="1.5" />
+          <rect x="36" y="54" width="34" height="5" rx="2" fill="#14142B" opacity="0.82" />
+          <rect x="36" y="63" width="52" height="3.5" rx="1.5" fill="#7A7A8C" opacity="0.55" />
+          <g fill="#14142B" opacity="0.86">
+            <rect x="36" y="74" width="3" height="20" />
+            <rect x="42" y="74" width="1.5" height="20" />
+            <rect x="46" y="74" width="4.5" height="20" />
+            <rect x="53" y="74" width="2" height="20" />
+            <rect x="58" y="74" width="3.5" height="20" />
+            <rect x="64" y="74" width="1.5" height="20" />
+            <rect x="69" y="74" width="5" height="20" />
+            <rect x="77" y="74" width="2" height="20" />
+            <rect x="82" y="74" width="3" height="20" />
+            <rect x="88" y="74" width="1.5" height="20" />
+            <rect x="93" y="74" width="4" height="20" />
+            <rect x="100" y="74" width="2.5" height="20" />
+          </g>
+        </g>
+        <line x1="172" y1="158" x2="254" y2="158" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+        <g transform="translate(262 24) rotate(18)">
+          <rect x="30" y="38" width="16" height="48" rx="8" fill="#14142B" />
+          <rect x="34" y="46" width="4" height="22" rx="2" fill="#FDBA27" opacity="0.9" />
+          <rect x="4" y="12" width="50" height="30" rx="12" fill="#14142B" />
+          <rect x="14" y="18" width="32" height="8" rx="4" fill="#2A2A4A" />
+          <rect x="0" y="16" width="8" height="22" rx="4" fill="#B91C1C" opacity="0.85" />
+        </g>
+      </svg>
+    );
+
     return (
       <div
         className={`min-h-full select-none transition-colors duration-300 ${
@@ -643,47 +720,6 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
               : 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B]'
           }`}
         >
-          {/* Warehouse parcel & scanner illustration */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 360 220"
-            fill="none"
-            className="pointer-events-none hidden md:block absolute -bottom-3 md:right-[310px] lg:right-[335px] w-[14.5rem] lg:w-[16.5rem] opacity-90"
-          >
-            <ellipse cx="220" cy="198" rx="115" ry="10" fill="#92400E" opacity="0.16" />
-            <g transform="translate(132 76)">
-              <path d="M18 14 L78 0 L138 14 L126 30 L18 30 Z" fill="#FFF7EB" opacity="0.92" />
-              <rect x="14" y="24" width="114" height="94" rx="12" fill="#FFFDF9" />
-              <path d="M126 24 L140 14 L140 104 C140 110 135 115 128 118 L126 24 Z" fill="#FDE6C4" />
-              <rect x="60" y="10" width="22" height="28" rx="3" fill="#B45309" opacity="0.24" />
-              <rect x="28" y="46" width="86" height="56" rx="6" fill="#FFFFFF" stroke="#E8DCCB" strokeWidth="1.5" />
-              <rect x="36" y="54" width="34" height="5" rx="2" fill="#14142B" opacity="0.82" />
-              <rect x="36" y="63" width="52" height="3.5" rx="1.5" fill="#7A7A8C" opacity="0.55" />
-              <g fill="#14142B" opacity="0.86">
-                <rect x="36" y="74" width="3" height="20" />
-                <rect x="42" y="74" width="1.5" height="20" />
-                <rect x="46" y="74" width="4.5" height="20" />
-                <rect x="53" y="74" width="2" height="20" />
-                <rect x="58" y="74" width="3.5" height="20" />
-                <rect x="64" y="74" width="1.5" height="20" />
-                <rect x="69" y="74" width="5" height="20" />
-                <rect x="77" y="74" width="2" height="20" />
-                <rect x="82" y="74" width="3" height="20" />
-                <rect x="88" y="74" width="1.5" height="20" />
-                <rect x="93" y="74" width="4" height="20" />
-                <rect x="100" y="74" width="2.5" height="20" />
-              </g>
-            </g>
-            <line x1="172" y1="158" x2="254" y2="158" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
-            <g transform="translate(262 24) rotate(18)">
-              <rect x="30" y="38" width="16" height="48" rx="8" fill="#14142B" />
-              <rect x="34" y="46" width="4" height="22" rx="2" fill="#FDBA27" opacity="0.9" />
-              <rect x="4" y="12" width="50" height="30" rx="12" fill="#14142B" />
-              <rect x="14" y="18" width="32" height="8" rx="4" fill="#2A2A4A" />
-              <rect x="0" y="16" width="8" height="22" rx="4" fill="#B91C1C" opacity="0.85" />
-            </g>
-          </svg>
-
           <div className="relative z-10 mx-auto w-full max-w-5xl px-4 sm:px-8 pt-4 pb-6 sm:pt-5 sm:pb-7">
             {/* Top Bar */}
             <div className="flex items-center justify-between gap-3">
@@ -726,35 +762,41 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
               </div>
             </div>
 
-            {/* Hero Content + System Ready Slip */}
+            {/* Hero Content + Illustration + System Ready Slip */}
             <div className="mt-5 flex flex-col md:flex-row md:items-end justify-between gap-5">
-              <div>
-                <p className={`text-sm font-medium ${isDarkMode ? 'text-[#FFF5E8]/75' : 'text-[#14142B]/75'}`}>
-                  Selamat bekerja,
-                </p>
-                <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-0.5">
-                  {getDisplayName(userEmail)}
-                </h1>
-                <span
-                  className={`mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border ${
-                    isDarkMode
-                      ? 'bg-white/10 border-white/10 text-[#FDBA4B]'
-                      : 'bg-[#FFFDF9]/65 border-[#14142B]/12 text-[#14142B]'
-                  }`}
-                >
-                  <Shield size={13} />
-                  <span>{getUserTitle(userEmail, permissions)}</span>
-                </span>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className={`text-sm font-medium ${isDarkMode ? 'text-[#FFF5E8]/75' : 'text-[#14142B]/75'}`}>
+                    Selamat bekerja,
+                  </p>
+                  <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-0.5">
+                    {getDisplayName(userEmail)}
+                  </h1>
+                  <span
+                    className={`mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border ${
+                      isDarkMode
+                        ? 'bg-white/10 border-white/10 text-[#FDBA4B]'
+                        : 'bg-[#FFFDF9]/65 border-[#14142B]/12 text-[#14142B]'
+                    }`}
+                  >
+                    <Shield size={13} />
+                    <span>{getUserTitle(userEmail, permissions)}</span>
+                  </span>
+                </div>
+                {renderWarehouseIllustration('md:hidden pointer-events-none select-none w-[9.5rem] shrink-0 -mr-2 opacity-95')}
               </div>
 
-              {/* Clean Shipping-Slip Status Card */}
-              <div
-                className={`rounded-2xl px-4 py-3.5 flex items-center gap-3.5 md:min-w-[260px] border shadow-[0_8px_20px_rgba(146,84,12,0.12)] ${
-                  isDarkMode
-                    ? 'bg-[#1F1D26] border-white/10 text-[#FFF5E8]'
-                    : 'bg-[#FFFDF9] border-[#14142B]/12 text-[#14142B]'
-                }`}
-              >
+              <div className="flex items-end gap-4 lg:gap-6 shrink-0">
+                {renderWarehouseIllustration('hidden md:block pointer-events-none select-none w-[13.5rem] lg:w-[15rem] shrink-0 -mb-6 sm:-mb-7 opacity-95')}
+
+                {/* Clean Shipping-Slip Status Card */}
+                <div
+                  className={`w-full md:w-auto rounded-2xl px-4 py-3.5 flex items-center gap-3.5 md:min-w-[250px] border shadow-[0_8px_20px_rgba(146,84,12,0.12)] ${
+                    isDarkMode
+                      ? 'bg-[#1F1D26] border-white/10 text-[#FFF5E8]'
+                      : 'bg-[#FFFDF9] border-[#14142B]/12 text-[#14142B]'
+                  }`}
+                >
                 <div
                   className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
                     isDarkMode
@@ -771,6 +813,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
                     <span>Server Cloud &bull; Online</span>
                   </p>
                 </div>
+              </div>
               </div>
             </div>
           </div>
