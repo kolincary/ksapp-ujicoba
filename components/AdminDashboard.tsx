@@ -2272,10 +2272,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
          alert("Masukkan minimal 1 nomor resi/barcode (minimal 3 karakter per resi).");
          return;
       }
-      if (barcodes.length > 500) {
-         alert(`Maksimal 500 resi per pencarian massal agar tetap cepat dan rapi (saat ini terdeteksi ${barcodes.length} resi).`);
-         return;
-      }
 
       setIsGlobalSearching(true);
       setGlobalMassQueries(barcodes);
@@ -4291,7 +4287,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
    const earlierLookbackCacheRef = useRef<Map<string, { timestamp: number; map: Map<string, string> }>>(new Map());
    const [adminImports, setAdminImports] = useState<AdminBatchImport[]>([]);
    const [isLoadingAdminImports, setIsLoadingAdminImports] = useState(false);
-   const [activeStaffTab, setActiveStaffTab] = useState<string>('IRDA');
+   // Default ke SEMUA agar Rekap Admin Print menampilkan seluruh staff saat dibuka
+   const [activeStaffTab, setActiveStaffTab] = useState<string>('SEMUA');
    const [expandedRekapId, setExpandedRekapId] = useState<string | null>(null);
    const [selectedRekapIds, setSelectedRekapIds] = useState<string[]>([]);
    const [selectedAdminResi, setSelectedAdminResi] = useState<string[]>([]);
@@ -17736,7 +17733,7 @@ if (filterPackingShift !== 'ALL') {
                                                 <textarea
                                                    value={globalMassInput}
                                                    onChange={(e) => setGlobalMassInput(e.target.value)}
-                                                   placeholder={"Tempel daftar nomor resi (satu per baris atau pisahkan koma, maksimal 500 resi)\nSPXID06581228468B\nJY2241264400\n006922634762"}
+                                                   placeholder={"Tempel daftar nomor resi (satu per baris atau pisahkan koma, tanpa batas jumlah)\nSPXID06581228468B\nJY2241264400\n006922634762"}
                                                    rows={4}
                                                    className="w-full p-3 pr-24 sm:pr-28 bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:bg-white dark:focus:bg-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 text-xs sm:text-sm font-mono text-gray-900 dark:text-gray-100 placeholder:font-sans placeholder:text-gray-400 transition-colors duration-150 resize-y"
                                                 />
