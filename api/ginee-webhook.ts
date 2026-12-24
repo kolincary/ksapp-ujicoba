@@ -33,6 +33,37 @@ function safeIsoDate(val: any): string | null {
   }
 }
 
+function toWibDateKey(val: any): string | null {
+  const iso = safeIsoDate(val);
+  if (!iso) return null;
+  const ms = new Date(iso).getTime();
+  if (isNaN(ms)) return null;
+  return new Date(ms + 7 * 3600000).toISOString().slice(0, 10);
+}
+
+function resolveEffectiveCancelIso(dataObj: any, fallback?: any): string | null {
+  if (!dataObj || typeof dataObj !== 'object') return safeIsoDate(fallback);
+  const candidates = [
+    dataObj.cancelTime,
+    dataObj.cancelledTime,
+    dataObj.cancelAt,
+    dataObj.cancelledAt,
+    dataObj.externalCancelAt,
+    dataObj.externalCancelTime,
+    dataObj.externalUpdateAt,
+    dataObj.externalUpdateTime,
+    dataObj.lastUpdateAt,
+    dataObj.updateTime,
+    dataObj.updatedAt,
+    fallback,
+  ];
+  for (const c of candidates) {
+    const parsed = safeIsoDate(c);
+    if (parsed) return parsed;
+  }
+  return null;
+}
+
 /**
  * Panggil Ginee API V3 untuk mengambil data pesanan terbaru secara detail
  */
@@ -107,10 +138,11 @@ export default async function handler(req: any, res: any) {
     if (challenge) {
       return res.status(200).send(challenge);
     }
+    const host = req.headers?.host || 'kalindo-scan.vercel.app';
     return res.status(200).json({
       status: 'active',
-      service: 'Kalindo Ginee Webhook Handler V3 (VPS Direct Edge / Supabase Realtime)',
-      endpoint: 'https://light-specialty-cadillac-successful.trycloudflare.com/functions/v1/ginee-webhook',
+      service: 'Kalindo Ginee Webhook Handler V3 (Real-Time Same-Day Guard -> Supabase Realtime)',
+      webhook_url: `https://${host}/api/ginee-webhook`,
       timestamp: new Date().toISOString(),
     });
   }
@@ -329,11 +361,47 @@ export default async function handler(req: any, res: any) {
 
     if (isCancelEvent) {
       const cancelReason = enrichedData.cancelReason || enrichedData.reason || data.cancelReason || 'Pesanan dibatalkan di Marketplace / Ginee OMS';
-      const safeCancelledAt = safeIsoDate(enrichedData.cancelTime || enrichedData.lastUpdateAt || enrichedData.updateTime) || safeCreated;
+      const safeCancelledAt = resolveEffectiveCancelIso(enrichedData, enrichedData.updateTime || data.updateTime) || new Date().toISOString();
+      const cancelWibDate = toWibDateKey(safeCancelledAt);
 
-      // 1. Simpan pembatalan HANYA untuk Nomor Resi Kurir (AWB) yang valid — INILAH YANG DI-SCAN PACKING
-      // Jangan simpan ID internal (SO...) atau Nomor Pesanan Marketplace ke tabel cancelled_orders
-      for (const awb of trackingCandidates) {
+      // Validasi Ketat Kalindo: Wajib cocok dengan batch_items + batches di hari operasional WIB yang sama
+      // (Tetap menangkap resi hari sama yg sudah scan LOGISTIK di tumpukan tunggu pickup; menolak retur lama lintas hari)
+      const batchAwbsMatched = new Set<string>();
+      try {
+        const lookupOrderIds = Array.from(new Set([orderId, channelSn].map(x => String(x || '').trim().toUpperCase()).filter(Boolean)));
+        const lookupBarcodes = Array.from(trackingCandidates).map(x => String(x || '').trim().toUpperCase()).filter(Boolean);
+        const batchRows: any[] = [];
+
+        if (lookupOrderIds.length > 0) {
+          const { data: byOrder } = await supabase
+            .from('batch_items')
+            .select('barcode, order_id, created_at, batches(id, created_at)')
+            .in('order_id', lookupOrderIds);
+          if (Array.isArray(byOrder)) batchRows.push(...byOrder);
+        }
+        if (lookupBarcodes.length > 0) {
+          const { data: byBc } = await supabase
+            .from('batch_items')
+            .select('barcode, order_id, created_at, batches(id, created_at)')
+            .in('barcode', lookupBarcodes);
+          if (Array.isArray(byBc)) batchRows.push(...byBc);
+        }
+
+        for (const b of batchRows) {
+          const awb = String(b?.barcode || '').trim().toUpperCase();
+          if (!awb || awb === orderId || awb === channelSn) continue;
+          const batchObj = Array.isArray(b?.batches) ? b.batches[0] : b?.batches;
+          const batchWibDate = toWibDateKey(batchObj?.created_at || b?.created_at);
+          if (batchWibDate && cancelWibDate && batchWibDate === cancelWibDate) {
+            batchAwbsMatched.add(awb);
+          }
+        }
+      } catch (batchGuardErr) {
+        console.warn('[GineeWebhook] Warning validasi batch_items:', batchGuardErr);
+      }
+
+      // 1. Simpan pembatalan HANYA untuk Nomor Resi Kurir (AWB) yang terdaftar di batch hari operasional WIB yang sama
+      for (const awb of batchAwbsMatched) {
         const cancelPayloadAwb: any = {
           barcode: awb,
           tracking_no: awb,
@@ -354,7 +422,7 @@ export default async function handler(req: any, res: any) {
         if (cancelErr1) {
           console.warn('[GineeWebhook] Error recording cancelled_orders tracking to Supabase:', cancelErr1.message);
         } else {
-          console.log(`[GineeWebhook] 🚨 Pesanan Batal dicatat di Supabase via RESI KURIR (AWB): ${awb} (${orderId})`);
+          console.log(`[GineeWebhook] 🚨 Pesanan Batal hari sama (${cancelWibDate}) dicatat di Supabase via AWB: ${awb} (${orderId})`);
         }
       }
     } else if (isExplicitActive) {

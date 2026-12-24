@@ -12,6 +12,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { UserRole } from '../types';
+import { SelectionActionDock } from './SelectionActionDock';
 
 interface SupabaseItem {
   id: string;
@@ -524,44 +525,44 @@ export function SupabaseManagerView() {
       )}
 
       {selectedIds.length > 0 && (
-        <div className="mb-4 p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 shadow-sm">
-          <div className="text-sm text-emerald-900 dark:text-emerald-200 font-medium flex items-center gap-2">
-            <span className="bg-emerald-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-xs">
-              {selectedIds.length} Data Terpilih
-            </span>
-            <span>Aksi massal untuk data terpilih:</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-            {/* Action 1: Bulk Edit Date (Preserve Original Time) */}
-            <div className="flex items-center gap-1.5 bg-white dark:bg-gray-800 p-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 shadow-2xs">
-              <Calendar size={14} className="text-emerald-600 dark:text-emerald-400 ml-1 shrink-0" />
-              <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Tanggal:</span>
-              <input 
-                type="date"
-                value={bulkTargetDate}
-                onChange={(e) => setBulkTargetDate(e.target.value)}
-                className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-xs font-bold outline-none cursor-pointer"
-                disabled={isBulkUpdatingDate || isSyncing}
-              />
+        <div className="mb-4">
+          <SelectionActionDock
+            count={selectedIds.length}
+            label="data"
+            subtitle="Aksi massal Supabase"
+            accent="emerald"
+            placement="inline"
+            onClear={() => setSelectedIds([])}
+          >
+            {/* Action 1: Bulk Edit Date */}
+            <div className="flex items-center gap-1.5">
+              <div className="relative flex items-center h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700">
+                <Calendar size={14} className="text-slate-400 mr-1.5 shrink-0" />
+                <input
+                  type="date"
+                  value={bulkTargetDate}
+                  onChange={(e) => setBulkTargetDate(e.target.value)}
+                  className="bg-transparent text-slate-800 dark:text-slate-100 text-xs font-medium outline-none cursor-pointer tabular-nums"
+                  disabled={isBulkUpdatingDate || isSyncing}
+                />
+              </div>
               <button
                 type="button"
                 onClick={handleBulkUpdateDate}
                 disabled={isBulkUpdatingDate || isSyncing}
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                className="h-9 px-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                {isBulkUpdatingDate ? <RefreshCw size={14} className="animate-spin" /> : <Calendar size={14} />}
-                {isBulkUpdatingDate ? 'Proses...' : 'Ubah Tanggal Massal'}
+                {isBulkUpdatingDate ? <RefreshCw size={13} className="animate-spin" /> : <Calendar size={13} />}
+                <span>{isBulkUpdatingDate ? 'Proses...' : 'Ubah tanggal'}</span>
               </button>
             </div>
 
             {/* Action 2: Sync Role Timestamp */}
-            <div className="flex items-center gap-1.5 bg-white dark:bg-gray-800 p-1.5 rounded-lg border border-blue-300 dark:border-blue-700 shadow-2xs">
-              <span className="text-xs font-bold text-gray-700 dark:text-gray-300 ml-1">Sync ke Role:</span>
-              <select 
-                value={syncRole} 
+            <div className="flex items-center gap-1.5">
+              <select
+                value={syncRole}
                 onChange={(e) => setSyncRole(e.target.value)}
-                className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-xs font-bold outline-none cursor-pointer"
+                className="h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 text-slate-800 dark:text-slate-100 text-xs font-medium outline-none cursor-pointer"
                 disabled={isSyncing || isBulkUpdatingDate}
               >
                 {Object.values(UserRole).map(role => (
@@ -572,27 +573,25 @@ export function SupabaseManagerView() {
                 type="button"
                 onClick={handleSyncTimestamp}
                 disabled={isSyncing || isBulkUpdatingDate || isBulkDeleting}
-                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                className="h-9 px-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                {isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Role'}
+                <span>{isSyncing ? 'Menyinkronkan...' : 'Sinkron role'}</span>
               </button>
             </div>
 
             {/* Action 3: Bulk Delete Selected */}
-            <div className="flex items-center bg-white dark:bg-gray-800 p-1.5 rounded-lg border border-red-300 dark:border-red-700 shadow-2xs">
-              <button
-                type="button"
-                onClick={handleBulkDelete}
-                disabled={isBulkDeleting || isBulkUpdatingDate || isSyncing}
-                className="px-3 py-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
-                title="Hapus data terpilih secara permanen dari Supabase"
-              >
-                {isBulkDeleting ? <RefreshCw size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                <span>{isBulkDeleting ? 'Menghapus...' : `Hapus Terpilih (${selectedIds.length})`}</span>
-              </button>
-            </div>
-          </div>
+            <button
+              type="button"
+              onClick={handleBulkDelete}
+              disabled={isBulkDeleting || isBulkUpdatingDate || isSyncing}
+              className="h-9 px-3 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-600 dark:hover:text-white border border-rose-200 dark:border-rose-900/60 disabled:opacity-50 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap tabular-nums"
+              title="Hapus data terpilih secara permanen dari Supabase"
+            >
+              {isBulkDeleting ? <RefreshCw size={13} className="animate-spin" /> : <Trash2 size={13} />}
+              <span>{isBulkDeleting ? 'Menghapus...' : `Hapus (${selectedIds.length})`}</span>
+            </button>
+          </SelectionActionDock>
         </div>
       )}
 

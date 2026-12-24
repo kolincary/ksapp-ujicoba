@@ -660,9 +660,8 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
       SORTIR_BATCH: { tile: '#F3E8FF', iconColor: '#7E22CE' },
     };
 
-    const softIconBtn = isDarkMode
-      ? 'w-10 h-10 rounded-[14px] bg-white/10 text-[#FFF5E8] hover:bg-white/15 border border-white/10 flex items-center justify-center transition-colors cursor-pointer'
-      : 'w-10 h-10 rounded-[14px] bg-white/90 text-[#14142B] hover:bg-white border border-white/60 shadow-xs flex items-center justify-center transition-colors cursor-pointer';
+    const softIconBtn =
+      'w-10 h-10 rounded-[14px] bg-white/90 text-[#14142B] hover:bg-white border border-white/60 shadow-xs flex items-center justify-center transition-colors cursor-pointer';
 
     const renderWarehouseIllustration = (className: string) => (
       <svg
@@ -712,24 +711,20 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
           isDarkMode ? 'bg-[#16141A] text-[#FFF5E8]' : 'bg-[#FFF5E8] text-[#14142B]'
         }`}
       >
-        {/* Full-Width Warm Amber Header */}
+        {/* Full-Width Warm Amber Header (stays bright amber in both light & dark mode) */}
         <header
-          className={`relative overflow-hidden rounded-b-[1.75rem] lg:rounded-b-[2.5rem] shadow-[0_10px_28px_rgba(253,186,75,0.22)] ${
-            isDarkMode
-              ? 'bg-gradient-to-br from-[#3A2B18] to-[#241B10] text-[#FFF5E8]'
-              : 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B]'
-          }`}
+          className="relative overflow-hidden rounded-b-[1.75rem] lg:rounded-b-[2.5rem] bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] shadow-[0_10px_28px_rgba(253,186,75,0.22)]"
         >
           <div className="relative z-10 mx-auto w-full max-w-5xl px-4 sm:px-8 pt-4 pb-6 sm:pt-5 sm:pb-7">
             {/* Top Bar */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#FFFDF9] text-[#14142B] flex items-center justify-center shadow-xs dark:bg-white/15 dark:text-[#FDBA4B]">
+                <div className="w-9 h-9 rounded-xl bg-[#FFFDF9] text-[#14142B] flex items-center justify-center shadow-xs">
                   <Monitor size={18} />
                 </div>
                 <div>
                   <p className="text-base font-extrabold tracking-tight leading-tight">Kalindo Scan</p>
-                  <p className={`text-[11px] font-medium ${isDarkMode ? 'text-[#FFF5E8]/70' : 'text-[#14142B]/70'}`}>
+                  <p className="text-[11px] font-medium text-[#14142B]/70">
                     v2.3 Cloud
                   </p>
                 </div>
@@ -766,18 +761,14 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
             <div className="mt-5 flex flex-col md:flex-row md:items-end justify-between gap-5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className={`text-sm font-medium ${isDarkMode ? 'text-[#FFF5E8]/75' : 'text-[#14142B]/75'}`}>
+                  <p className="text-sm font-medium text-[#14142B]/75">
                     Selamat bekerja,
                   </p>
                   <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-0.5">
                     {getDisplayName(userEmail)}
                   </h1>
                   <span
-                    className={`mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border ${
-                      isDarkMode
-                        ? 'bg-white/10 border-white/10 text-[#FDBA4B]'
-                        : 'bg-[#FFFDF9]/65 border-[#14142B]/12 text-[#14142B]'
-                    }`}
+                    className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border bg-[#FFFDF9]/75 border-[#14142B]/12 text-[#14142B]"
                   >
                     <Shield size={13} />
                     <span>{getUserTitle(userEmail, permissions)}</span>

@@ -367,9 +367,8 @@ function PinModal({
               {Array.from({ length: LEN }).map((_, i) => (
                 <span
                   key={i}
-                  className={`h-3.5 w-3.5 rounded-full border transition-colors ${
-                    i < pin.length ? 'pm-dot-on' : 'pm-border'
-                  }`}
+                  className={`h-3.5 w-3.5 rounded-full border transition-colors ${i < pin.length ? 'pm-dot-on' : 'pm-border'
+                    }`}
                 />
               ))}
             </div>
@@ -699,7 +698,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 }
                 setError(
                   'Gagal login Google: ' +
-                    (tokenResponse.error_description || tokenResponse.error)
+                  (tokenResponse.error_description || tokenResponse.error)
                 );
                 setLoading(false);
                 return;
@@ -834,7 +833,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               if (tokenResponse.error !== 'popup_closed_by_user') {
                 setError(
                   'Gagal login Google: ' +
-                    (tokenResponse.error_description || tokenResponse.error)
+                  (tokenResponse.error_description || tokenResponse.error)
                 );
               }
               setLoading(false);
@@ -942,262 +941,312 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   if (activeTheme === 'tema_1') {
     return (
       <div className="h-full min-h-[100dvh] w-full flex flex-col lg:flex-row bg-[#f8fafc] dark:bg-gray-950 transition-colors duration-500 ease-in-out relative overflow-x-hidden overflow-y-auto lg:overflow-hidden select-none">
-      {/* ================= MOBILE & TABLET LAYOUT (< lg) ================= */}
-      <div className="lg:hidden relative w-full min-h-[100dvh] flex flex-col justify-between items-center p-4 sm:p-6 overflow-hidden bg-gradient-to-b from-[#1d63ed] via-[#2563eb] to-[#0f172a] text-white">
-        {/* Full Screen Background Graphic */}
-        <div className="absolute inset-0 w-full h-full pointer-events-none z-0">
-          <picture className="w-full h-full block">
-            <source media="(max-width: 639px)" srcSet="/assets/login-illustration-mobile.webp" type="image/webp" />
-            <source media="(min-width: 640px) and (max-width: 1023px)" srcSet="/assets/login-illustration-tablet.webp" type="image/webp" />
-            <img
-              src="/assets/login-illustration-mobile.webp"
-              alt="Kalindo Scan Mobile Illustration"
-              className="w-full h-full object-cover object-center opacity-30 mix-blend-overlay"
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = '/assets/login-illustration.webp';
-              }}
-            />
-          </picture>
-          <div className="absolute inset-0 bg-gradient-to-t from-gray-950/80 via-blue-950/30 to-blue-900/10 pointer-events-none"></div>
-        </div>
+        {/* ================= MOBILE & TABLET LAYOUT (< lg) =================
+            Acuan: /public/prompt-login-kalindo-scan.md (390 x 844). */}
+        <div
+          className="lg:hidden relative flex min-h-[100dvh] w-full flex-col items-center overflow-hidden px-6 pb-6 pt-8"
+          style={{
+            fontFamily:
+              "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+            background: 'linear-gradient(to bottom, #1553DA 0%, #1540A8 45%, #050F2E 100%)'
+          }}
+        >
+          {/* Dekorasi garis isometrik, opacity 9-12%, satu lapis di belakang konten */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 390 844"
+            preserveAspectRatio="xMidYMid slice"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <g
+              fill="none"
+              stroke="#C4DAFF"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              opacity="0.11"
+            >
+              {/* Kubus isometrik kanan atas */}
+              <g>
+                <path d="M300 46 L336 68 L336 112 L300 134 L264 112 L264 68 Z" />
+                <path d="M264 68 L300 90 L336 68" />
+                <path d="M300 90 L300 134" />
+              </g>
+              {/* Kubus isometrik kiri tengah */}
+              <g>
+                <path d="M58 500 L88 518 L88 554 L58 572 L28 554 L28 518 Z" />
+                <path d="M28 518 L58 536 L88 518" />
+                <path d="M58 536 L58 572" />
+              </g>
+              {/* Tumpukan kardus bawah kiri */}
+              <g>
+                <path d="M96 742 L150 770 L150 826 L96 854 L42 826 L42 770 Z" />
+                <path d="M42 770 L96 798 L150 770" />
+                <path d="M96 798 L96 854" />
+              </g>
+              {/* Kardus bawah tengah */}
+              <g>
+                <path d="M190 786 L232 808 L232 852 L190 874 L148 852 L148 808 Z" />
+                <path d="M148 808 L190 830 L232 808" />
+                <path d="M190 830 L190 874" />
+              </g>
+              {/* Kardus bawah kanan */}
+              <g>
+                <path d="M286 730 L334 756 L334 806 L286 832 L238 806 L238 756 Z" />
+                <path d="M238 756 L286 782 L334 756" />
+                <path d="M286 782 L286 832" />
+              </g>
+              {/* Lengkung putus-putus */}
+              <path
+                d="M-20 330 Q95 250 210 330 T440 330"
+                strokeDasharray="7 9"
+                opacity="0.85"
+              />
+              <path
+                d="M-20 400 Q95 320 210 400 T440 400"
+                strokeDasharray="7 9"
+                opacity="0.6"
+              />
+            </g>
+          </svg>
 
-        {/* Ambient Glows */}
-        <div className="absolute -top-10 -left-10 w-44 h-44 bg-blue-300/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute -bottom-10 -right-10 w-44 h-44 bg-indigo-400/20 rounded-full blur-3xl pointer-events-none"></div>
-
-        {/* Top Header Branding Badge */}
-        <div className="relative z-10 pt-2 sm:pt-4 flex flex-col items-center text-center">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mb-1.5 border border-white/40 shadow-xl">
-            <Monitor size={24} className="text-white" strokeWidth={1.75} />
+          {/* 1. Kotak ikon Monitor */}
+          <div className="relative grid h-[60px] w-[60px] shrink-0 place-items-center rounded-[18px] border border-white/25 bg-white/15">
+            <Monitor size={30} className="text-white" strokeWidth={1.7} />
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight drop-shadow-md">
-            Kalindo <span className="text-blue-200">Scan</span>
+          {/* 2-3. Judul dan subjudul */}
+          <h1 className="relative mt-4 text-[32px] font-extrabold leading-tight tracking-tight text-white">
+            Kalindo <span className="text-[#C4DAFF]">Scan</span>
           </h1>
-          <p className="text-blue-100/90 text-xs sm:text-sm font-medium mt-0.5 max-w-xs leading-tight drop-shadow">
+          <p className="relative mt-1 text-[15px] font-semibold text-white/90">
             Warehouse Management System
           </p>
-        </div>
 
-        {/* Center/Bottom Glassmorphic Login Card */}
-        <div className="relative z-10 w-full max-w-[24rem] sm:max-w-[26rem] bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/60 dark:border-gray-800 p-5 sm:p-6 my-auto">
-          <div className="space-y-3.5">
-            <div className="text-center">
-              <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">Selamat Datang</h2>
-              <p className="text-gray-500 dark:text-gray-400 text-xs mt-0.5">
-                Silakan masuk untuk mengakses sistem gudang
-              </p>
-            </div>
-
-            {error && (
-              <div className="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 p-2.5 rounded-xl text-xs flex items-center gap-2 border border-red-100 dark:border-red-800/50">
-                <AlertCircle size={15} className="shrink-0 text-red-500" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {/* Google Login Button */}
-            <button
-              onClick={handleGoogleClick}
-              disabled={loading}
-              className="w-full h-11 bg-[#1a73e8] hover:bg-[#1557b0] text-white font-medium rounded-full shadow-md hover:shadow-lg transition-all active:scale-[0.99] flex items-center justify-center gap-3 px-4 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center shrink-0 shadow-xs">
-                {loading ? (
-                  <Loader2 size={16} className="animate-spin text-[#1a73e8]" />
-                ) : (
-                  <GoogleLogo />
-                )}
-              </div>
-              <span className="text-xs sm:text-sm font-medium tracking-wide">
-                {loading ? 'Memeriksa akun…' : 'Login dengan Google'}
-              </span>
-            </button>
-
-            {/* Divider */}
-            <div className="relative pt-1">
-              <div className="absolute inset-0 flex items-center pt-1">
-                <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
-              </div>
-              <div className="relative flex justify-center text-xs pt-1">
-                <span className="px-3 bg-white dark:bg-gray-900 text-gray-400 font-semibold tracking-wider text-[10px] uppercase rounded-full">
-                  SECURE SYSTEM
-                </span>
-              </div>
-            </div>
-
-            {/* Admin Login Button */}
-            <button
-              onClick={handleAdminClick}
-              className="w-full h-10 px-4 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium rounded-full border border-slate-200/80 dark:border-slate-700/80 transition-all duration-200 active:scale-[0.99] flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
-            >
-              <Shield size={15} className="text-slate-500 dark:text-slate-400 group-hover:text-blue-600 transition-colors shrink-0" />
-              <span>Login Admin Panel</span>
-            </button>
-          </div>
-
-          <div className="mt-3.5 text-center">
-            <p className="text-[10px] text-gray-400 dark:text-gray-500 leading-tight">
-              By signing in, you agree to the internal <br className="hidden sm:inline" />
-              Warehouse Safety Protocols and Data Privacy Policy.
-            </p>
-          </div>
-        </div>
-
-        {/* Footer Copyright */}
-        <div className="relative z-10 pb-1 text-[10px] text-blue-200/70 font-medium">
-          Kalindo Scan &copy; {new Date().getFullYear()}
-        </div>
-      </div>
-
-      {/* ================= DESKTOP LAYOUT (>= lg) ================= */}
-      <div className="hidden lg:flex w-full h-[100dvh] flex-row overflow-hidden">
-        {/* Desktop Left Side - Illustration & Branding */}
-        <div className="w-1/2 h-full bg-gradient-to-br from-[#1d63ed] via-[#2563eb] to-[#1e40af] relative flex items-center justify-center overflow-hidden">
-          {/* WebP Illustration Asset */}
-          <div className="absolute inset-0 w-full h-full pointer-events-none">
-            <img
-              src="/assets/login-illustration.webp"
-              alt="Kalindo Scan Illustration"
-              className="w-full h-full object-cover object-center"
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = '/assets/login-illustration.svg';
-              }}
-            />
-          </div>
-
-          <div className="absolute inset-0 bg-gradient-to-t from-blue-950/60 via-transparent to-blue-900/20 pointer-events-none"></div>
-
-          {/* Branding Overlay */}
-          <div className="relative z-10 text-left p-6 lg:p-8 xl:p-12 max-w-lg my-auto">
-            <div className="w-14 h-14 lg:w-16 lg:h-16 xl:w-20 xl:h-20 bg-white/20 backdrop-blur-md rounded-2xl xl:rounded-3xl flex items-center justify-center mb-3 xl:mb-5 border border-white/40 shadow-xl relative group">
-              <div className="absolute inset-0 bg-blue-400/20 rounded-2xl xl:rounded-3xl blur-lg opacity-60 group-hover:opacity-100 transition-opacity"></div>
-              <Monitor size={30} className="text-white relative z-10 lg:w-8 lg:h-8 xl:w-10 xl:h-10" strokeWidth={1.75} />
-            </div>
-
-            <h1 className="text-3xl lg:text-4xl xl:text-5xl font-black text-white mb-2 xl:mb-3 tracking-tight leading-tight drop-shadow-md">
-              Kalindo Scan
-            </h1>
-            <p className="text-blue-100/90 text-sm lg:text-base xl:text-lg font-medium leading-relaxed max-w-sm xl:max-w-md drop-shadow">
-              Efficient scanning, sorting, and packing for the modern warehouse.
-            </p>
-
-            <div className="absolute -top-8 -left-6 animate-bounce duration-[3500ms] pointer-events-none opacity-40">
-              <Box className="text-white w-8 h-8 lg:w-9 lg:h-9" />
-            </div>
-            <div className="absolute top-1/2 -right-8 animate-bounce duration-[4500ms] pointer-events-none opacity-40">
-              <Package className="text-white w-9 h-9 lg:w-10 lg:h-10" />
-            </div>
-            <div className="absolute bottom-1 right-8 animate-pulse pointer-events-none opacity-30">
-              <Shuffle className="text-white w-6 h-6 lg:w-7 lg:h-7" />
-            </div>
-          </div>
-        </div>
-
-        {/* Desktop Right Side - Login Form */}
-        <div className="w-1/2 h-full bg-[#f8fafc] dark:bg-gray-950 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 relative z-10 overflow-y-auto">
-          <div className="w-full max-w-[26rem] xl:max-w-[28rem] my-auto py-2 sm:py-4">
-            <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-[0_20px_50px_-20px_rgba(29,99,237,0.18)] border border-gray-100 dark:border-gray-800 p-5 sm:p-6 lg:p-6 xl:p-8 relative z-10 animate-[fadeIn_0.3s_ease-out] transition-colors duration-200">
-              <div className="text-left">
-                <div className="inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 bg-blue-50 dark:bg-blue-900/40 rounded-xl mb-2.5 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-800/50">
-                  <Monitor size={22} strokeWidth={2} />
-                </div>
-                <h1 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight mb-0.5">
-                  Kalindo <span className="text-blue-600 dark:text-blue-500">Scan</span>
-                </h1>
-                <p className="text-gray-400 dark:text-gray-500 font-medium text-xs">Warehouse Management System</p>
-              </div>
-
-              <div className="text-left mt-3">
-                <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white">Selamat Datang</h2>
-                <p className="text-gray-400 dark:text-gray-500 text-xs mt-0.5">Silakan masuk untuk mengakses sistem gudang</p>
-              </div>
-
-              {error && (
-                <div className="mt-3 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 p-2.5 rounded-xl text-xs flex items-center gap-2 border border-red-100 dark:border-red-800/50">
-                  <AlertCircle size={15} className="shrink-0 text-red-500" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {/* Google Login Button */}
-              <button
-                onClick={handleGoogleClick}
-                disabled={loading}
-                className="mt-3.5 sm:mt-4 w-full h-11 bg-[#1a73e8] hover:bg-[#1557b0] text-white font-medium rounded-full shadow-sm hover:shadow-md transition-all active:scale-[0.99] flex items-center justify-center gap-3 px-4 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center shrink-0 shadow-xs">
-                  {loading ? (
-                    <Loader2 size={16} className="animate-spin text-[#1a73e8]" />
-                  ) : (
-                    <GoogleLogo />
-                  )}
-                </div>
-                <span className="text-xs sm:text-sm font-medium tracking-wide">
-                  {loading ? 'Memeriksa akun…' : 'Login dengan Google'}
-                </span>
-              </button>
-
-              {/* Divider */}
-              <div className="my-2.5 sm:my-3 flex items-center gap-3">
-                <span className="flex-1 border-t border-gray-200 dark:border-gray-800" />
-                <span className="text-[10px] tracking-wider uppercase font-semibold text-gray-400 dark:text-gray-500">
-                  SECURE SYSTEM
-                </span>
-                <span className="flex-1 border-t border-gray-200 dark:border-gray-800" />
-              </div>
-
-              {/* Admin Login Button */}
-              <button
-                onClick={handleAdminClick}
-                className="w-full h-10 px-4 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium rounded-full border border-slate-200/80 dark:border-slate-700/80 transition-all active:scale-[0.99] flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
-              >
-                <Shield size={15} className="text-slate-500 dark:text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors shrink-0" />
-                <span>Login Admin Panel</span>
-              </button>
-
-              <div className="mt-2.5 sm:mt-3 text-center">
-                <p className="text-[10px] sm:text-[11px] text-gray-400 dark:text-gray-500 leading-tight">
-                  By signing in, you agree to the internal <br className="hidden sm:inline" />
-                  Warehouse Safety Protocols and Data Privacy Policy.
+          {/* 4. Kartu — di tengah ruang tersisa */}
+          <div className="relative my-auto w-full max-w-[400px] pt-6">
+            <div className="rounded-[28px] bg-[#F5F7FB] px-6 py-7 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.45)]">
+              <div className="text-center">
+                <h2 className="text-[21px] font-bold text-[#101828]">Selamat Datang</h2>
+                <p className="mx-auto mt-1.5 max-w-[19rem] text-[14px] leading-relaxed text-[#5A6478]">
+                  Silakan masuk untuk mengakses sistem gudang
                 </p>
               </div>
 
-              {/* Status Footer */}
-              <div className="mt-2.5 sm:mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-800 pt-2.5 text-[10px] sm:text-[11px] font-medium text-gray-400 dark:text-gray-500">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Sistem normal
+              {error && (
+                <div
+                  role="alert"
+                  aria-live="polite"
+                  className="mt-4 flex items-start gap-2 rounded-2xl border border-[#D93025]/25 bg-[#D93025]/[0.08] px-3.5 py-3 text-[13px] leading-snug text-[#B3261E]"
+                >
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <span className="flex-1">{error}</span>
+                  <button
+                    type="button"
+                    onClick={() => setError(null)}
+                    aria-label="Tutup pesan kesalahan"
+                    className="-mr-0.5 shrink-0 rounded p-0.5 hover:opacity-70 cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+
+              {/* Tombol pil Google */}
+              <button
+                type="button"
+                onClick={handleGoogleClick}
+                disabled={loading}
+                aria-busy={loading}
+                className="mt-5 flex h-[54px] w-full items-center justify-center gap-3 rounded-full bg-[#1765D6] px-4 text-[17px] font-bold text-white transition-colors hover:bg-[#1355B8] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1765D6]/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F7FB]"
+              >
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white">
+                  {loading ? (
+                    <Loader2 size={16} className="animate-spin text-[#1765D6]" />
+                  ) : (
+                    <GoogleLogo />
+                  )}
                 </span>
-                <span className="font-mono tracking-wider">{regionId}</span>
+                <span>{loading ? 'Memeriksa akun…' : 'Login dengan Google'}</span>
+              </button>
+
+              {/* Pemisah SECURE SYSTEM */}
+              <div className="mt-5 flex items-center gap-3">
+                <span className="h-px flex-1 bg-[#D6DBE6]" />
+                <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#8A93A6]">
+                  Secure System
+                </span>
+                <span className="h-px flex-1 bg-[#D6DBE6]" />
+              </div>
+
+              {/* Tombol pil Admin */}
+              <button
+                type="button"
+                onClick={handleAdminClick}
+                className="mt-5 flex h-[50px] w-full items-center justify-center gap-2.5 rounded-full border border-[#D6DBE6] bg-white text-[17px] font-semibold text-[#101828] transition-colors hover:bg-[#EDF1F8] active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1765D6]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F7FB]"
+              >
+                <Shield size={19} className="shrink-0" strokeWidth={2} />
+                <span>Login Admin Panel</span>
+              </button>
+
+              <p className="mx-auto mt-5 max-w-[19rem] text-center text-[13px] leading-relaxed text-[#7A849B]">
+                By signing in, you agree to the internal Warehouse Safety Protocols and Data Privacy Policy.
+              </p>
+            </div>
+          </div>
+
+          {/* 5. Footer */}
+          <p className="relative mt-6 text-center text-[13px] font-medium text-white/60">
+            Kalindo Scan &copy; {new Date().getFullYear()}
+          </p>
+        </div>
+
+        {/* ================= DESKTOP LAYOUT (>= lg) ================= */}
+        <div className="hidden lg:flex w-full h-[100dvh] flex-row overflow-hidden">
+          {/* Desktop Left Side - Illustration & Branding */}
+          <div className="w-1/2 h-full bg-gradient-to-br from-[#1d63ed] via-[#2563eb] to-[#1e40af] relative flex items-center justify-center overflow-hidden">
+            {/* WebP Illustration Asset */}
+            <div className="absolute inset-0 w-full h-full pointer-events-none">
+              <img
+                src="/assets/login-illustration.webp"
+                alt="Kalindo Scan Illustration"
+                className="w-full h-full object-cover object-center"
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = '/assets/login-illustration.svg';
+                }}
+              />
+            </div>
+
+            <div className="absolute inset-0 bg-gradient-to-t from-blue-950/60 via-transparent to-blue-900/20 pointer-events-none"></div>
+
+            {/* Branding Overlay */}
+            <div className="relative z-10 text-left p-6 lg:p-8 xl:p-12 max-w-lg my-auto">
+              <div className="w-14 h-14 lg:w-16 lg:h-16 xl:w-20 xl:h-20 bg-white/20 backdrop-blur-md rounded-2xl xl:rounded-3xl flex items-center justify-center mb-3 xl:mb-5 border border-white/40 shadow-xl relative group">
+                <div className="absolute inset-0 bg-blue-400/20 rounded-2xl xl:rounded-3xl blur-lg opacity-60 group-hover:opacity-100 transition-opacity"></div>
+                <Monitor size={30} className="text-white relative z-10 lg:w-8 lg:h-8 xl:w-10 xl:h-10" strokeWidth={1.75} />
+              </div>
+
+              <h1 className="text-3xl lg:text-4xl xl:text-5xl font-black text-white mb-2 xl:mb-3 tracking-tight leading-tight drop-shadow-md">
+                Kalindo Scan
+              </h1>
+              <p className="text-blue-100/90 text-sm lg:text-base xl:text-lg font-medium leading-relaxed max-w-sm xl:max-w-md drop-shadow">
+                Efficient scanning, sorting, and packing for the modern warehouse.
+              </p>
+
+              <div className="absolute -top-8 -left-6 animate-bounce duration-[3500ms] pointer-events-none opacity-40">
+                <Box className="text-white w-8 h-8 lg:w-9 lg:h-9" />
+              </div>
+              <div className="absolute top-1/2 -right-8 animate-bounce duration-[4500ms] pointer-events-none opacity-40">
+                <Package className="text-white w-9 h-9 lg:w-10 lg:h-10" />
+              </div>
+              <div className="absolute bottom-1 right-8 animate-pulse pointer-events-none opacity-30">
+                <Shuffle className="text-white w-6 h-6 lg:w-7 lg:h-7" />
+              </div>
+            </div>
+          </div>
+
+          {/* Desktop Right Side - Login Form */}
+          <div className="w-1/2 h-full bg-[#f8fafc] dark:bg-gray-950 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 relative z-10 overflow-y-auto">
+            <div className="w-full max-w-[26rem] xl:max-w-[28rem] my-auto py-2 sm:py-4">
+              <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-[0_20px_50px_-20px_rgba(29,99,237,0.18)] border border-gray-100 dark:border-gray-800 p-5 sm:p-6 lg:p-6 xl:p-8 relative z-10 animate-[fadeIn_0.3s_ease-out] transition-colors duration-200">
+                <div className="text-left">
+                  <div className="inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 bg-blue-50 dark:bg-blue-900/40 rounded-xl mb-2.5 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-800/50">
+                    <Monitor size={22} strokeWidth={2} />
+                  </div>
+                  <h1 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight mb-0.5">
+                    Kalindo <span className="text-blue-600 dark:text-blue-500">Scan</span>
+                  </h1>
+                  <p className="text-gray-400 dark:text-gray-500 font-medium text-xs">Warehouse Management System</p>
+                </div>
+
+                <div className="text-left mt-3">
+                  <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white">Selamat Datang</h2>
+                  <p className="text-gray-400 dark:text-gray-500 text-xs mt-0.5">Silakan masuk untuk mengakses sistem gudang</p>
+                </div>
+
+                {error && (
+                  <div className="mt-3 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 p-2.5 rounded-xl text-xs flex items-center gap-2 border border-red-100 dark:border-red-800/50">
+                    <AlertCircle size={15} className="shrink-0 text-red-500" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                {/* Google Login Button */}
+                <button
+                  onClick={handleGoogleClick}
+                  disabled={loading}
+                  className="mt-3.5 sm:mt-4 w-full h-11 bg-[#1a73e8] hover:bg-[#1557b0] text-white font-medium rounded-full shadow-sm hover:shadow-md transition-all active:scale-[0.99] flex items-center justify-center gap-3 px-4 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center shrink-0 shadow-xs">
+                    {loading ? (
+                      <Loader2 size={16} className="animate-spin text-[#1a73e8]" />
+                    ) : (
+                      <GoogleLogo />
+                    )}
+                  </div>
+                  <span className="text-xs sm:text-sm font-medium tracking-wide">
+                    {loading ? 'Memeriksa akun…' : 'Login dengan Google'}
+                  </span>
+                </button>
+
+                {/* Divider */}
+                <div className="my-2.5 sm:my-3 flex items-center gap-3">
+                  <span className="flex-1 border-t border-gray-200 dark:border-gray-800" />
+                  <span className="text-[10px] tracking-wider uppercase font-semibold text-gray-400 dark:text-gray-500">
+                    SECURE SYSTEM
+                  </span>
+                  <span className="flex-1 border-t border-gray-200 dark:border-gray-800" />
+                </div>
+
+                {/* Admin Login Button */}
+                <button
+                  onClick={handleAdminClick}
+                  className="w-full h-10 px-4 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium rounded-full border border-slate-200/80 dark:border-slate-700/80 transition-all active:scale-[0.99] flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
+                >
+                  <Shield size={15} className="text-slate-500 dark:text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors shrink-0" />
+                  <span>Login Admin Panel</span>
+                </button>
+
+                <div className="mt-2.5 sm:mt-3 text-center">
+                  <p className="text-[10px] sm:text-[11px] text-gray-400 dark:text-gray-500 leading-tight">
+                    By signing in, you agree to the internal <br className="hidden sm:inline" />
+                    Warehouse Safety Protocols and Data Privacy Policy.
+                  </p>
+                </div>
+
+                {/* Status Footer */}
+                <div className="mt-2.5 sm:mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-800 pt-2.5 text-[10px] sm:text-[11px] font-medium text-gray-400 dark:text-gray-500">
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Sistem normal
+                  </span>
+                  <span className="font-mono tracking-wider">{regionId}</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
+
+        {/* PIN Modal Fallback */}
+        {showPin && (
+          <PinModal onClose={() => setShowPin(false)} onVerified={handleAdminPinVerified} theme={activeTheme} dark={dark} />
+        )}
+
+        {/* Floating Toast Notification */}
+        {toast && (
+          <div
+            role="status"
+            className="fixed left-1/2 top-4 z-[60] flex -translate-x-1/2 items-center gap-2.5 rounded-xl bg-[#16191D] px-4 py-2.5 text-sm text-white shadow-xl border border-white/10 animate-[popIn_0.2s_ease-out]"
+          >
+            {toast.ok ? (
+              <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
+            ) : (
+              <AlertTriangle size={16} className="text-amber-400 shrink-0" />
+            )}
+            <span>{toast.msg}</span>
+          </div>
+        )}
       </div>
-
-      {/* PIN Modal Fallback */}
-      {showPin && (
-        <PinModal onClose={() => setShowPin(false)} onVerified={handleAdminPinVerified} theme={activeTheme} dark={dark} />
-      )}
-
-      {/* Floating Toast Notification */}
-      {toast && (
-        <div
-          role="status"
-          className="fixed left-1/2 top-4 z-[60] flex -translate-x-1/2 items-center gap-2.5 rounded-xl bg-[#16191D] px-4 py-2.5 text-sm text-white shadow-xl border border-white/10 animate-[popIn_0.2s_ease-out]"
-        >
-          {toast.ok ? (
-            <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
-          ) : (
-            <AlertTriangle size={16} className="text-amber-400 shrink-0" />
-          )}
-          <span>{toast.msg}</span>
-        </div>
-      )}
-    </div>
     );
   }
 
@@ -1264,23 +1313,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
     return (
       <div
-        className={`min-h-[100dvh] h-[100dvh] w-full lg:grid lg:grid-cols-2 select-none overflow-x-hidden overflow-y-auto lg:overflow-hidden transition-colors duration-300 ${
-          dark ? 'bg-[#16141A] text-[#FFF5E8]' : 'bg-[#FFF5E8] text-[#14142B]'
-        }`}
+        className={`min-h-[100dvh] h-[100dvh] w-full lg:grid lg:grid-cols-2 select-none overflow-x-hidden overflow-y-auto lg:overflow-hidden transition-colors duration-300 ${dark ? 'bg-[#16141A] text-[#FFF5E8]' : 'bg-[#FFF5E8] text-[#14142B]'
+          }`}
       >
         {/* Kolom Kiri: Brand & Ilustrasi (Desktop, Full-Bleed Top-Bottom & Left-Right) */}
         <aside
-          className={`relative hidden lg:flex lg:flex-col lg:justify-between p-10 xl:p-14 overflow-hidden ${
-            dark
-              ? 'bg-gradient-to-br from-[#3A2B18] to-[#241B10] text-[#FFF5E8]'
-              : 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B]'
-          }`}
+          className="relative hidden lg:flex lg:flex-col lg:justify-between p-10 xl:p-14 overflow-hidden bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B]"
         >
           <div className="relative z-10 max-w-md">
             <h1 className="text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight">
               Kalindo Scan
             </h1>
-            <p className={`mt-2.5 text-sm xl:text-base leading-relaxed ${dark ? 'text-[#FFF5E8]/80' : 'text-[#14142B]/80'}`}>
+            <p className="mt-2.5 text-sm xl:text-base leading-relaxed text-[#14142B]/80">
               Scan, sortir, dan packing yang efisien untuk gudang modern.
             </p>
           </div>
@@ -1289,7 +1333,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             {renderWarmWarehouseIllustration('w-full max-w-[26rem] xl:max-w-[29rem] h-auto drop-shadow-sm')}
           </div>
 
-          <div className={`relative z-10 flex items-center justify-between text-xs font-semibold ${dark ? 'text-[#FFF5E8]/65' : 'text-[#14142B]/70'}`}>
+          <div className="relative z-10 flex items-center justify-between text-xs font-semibold text-[#14142B]/70">
             <span>Warehouse Management System</span>
             <span className="font-mono">v2.3 Cloud</span>
           </div>
@@ -1297,11 +1341,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
         {/* Kolom Kanan: Card Login & Aksi */}
         <main
-          className={`relative flex min-h-[100dvh] lg:h-[100dvh] w-full flex-col items-center justify-between gap-6 overflow-y-auto px-4 py-6 sm:px-6 lg:px-10 lg:py-6 ${
-            dark
-              ? 'bg-[#241B10] lg:bg-[#16141A]'
-              : 'bg-gradient-to-b from-[#FFC962] to-[#FDB447] lg:bg-none lg:bg-[#FFF5E8]'
-          }`}
+          className={`relative flex min-h-[100dvh] lg:h-[100dvh] w-full flex-col items-center justify-between gap-6 overflow-y-auto px-4 py-6 sm:px-6 lg:px-10 lg:py-6 ${dark
+            ? 'bg-gradient-to-b from-[#FFC962] to-[#FDB447] lg:bg-none lg:bg-[#16141A]'
+            : 'bg-gradient-to-b from-[#FFC962] to-[#FDB447] lg:bg-none lg:bg-[#FFF5E8]'
+            }`}
         >
           {/* Mobile Watermark */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 lg:hidden overflow-hidden">
@@ -1309,12 +1352,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
 
           {/* Mobile Header Branding */}
-          <header className="relative flex flex-col items-center text-center lg:hidden pt-2">
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${dark ? 'bg-white/10 text-[#FDBA4B]' : 'bg-[#FFFDF9] text-[#14142B]'}`}>
+          <header className="relative flex flex-col items-center text-center text-[#14142B] lg:hidden pt-2">
+            <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm bg-[#FFFDF9] text-[#14142B]">
               <ScanLine size={22} strokeWidth={2.2} />
             </div>
             <div className="mt-3 text-2xl font-extrabold tracking-tight">Kalindo Scan</div>
-            <p className={`mt-0.5 text-xs font-medium ${dark ? 'text-[#FFF5E8]/75' : 'text-[#14142B]/75'}`}>
+            <p className="mt-0.5 text-xs font-medium text-[#14142B]/75">
               Warehouse Management System
             </p>
           </header>
@@ -1322,22 +1365,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           {/* Card Form Login (Proporsi identik dengan Tema 2 / Gambar 1) */}
           <div className="relative w-full max-w-[28rem] my-auto py-4">
             <section
-              className={`relative rounded-3xl border p-6 pt-10 sm:p-8 sm:pt-11 lg:p-8 transition-colors duration-200 ${
-                dark
-                  ? 'bg-[#1F1D26] border-white/10 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.55)]'
-                  : 'bg-[#FFFDF9] border-[#EFE2CE] shadow-[0_24px_60px_-24px_rgba(180,120,40,0.22)]'
-              }`}
+              className={`relative rounded-3xl border p-6 pt-10 sm:p-8 sm:pt-11 lg:p-8 transition-colors duration-200 ${dark
+                ? 'bg-[#1F1D26] border-white/10 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.55)]'
+                : 'bg-[#FFFDF9] border-[#EFE2CE] shadow-[0_24px_60px_-24px_rgba(180,120,40,0.22)]'
+                }`}
             >
               {/* Toggle Dark/Light Mode */}
               <button
                 type="button"
                 onClick={() => setDark(!dark)}
                 aria-label={dark ? 'Mode terang' : 'Mode gelap'}
-                className={`absolute right-4 top-4 w-8 h-8 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
-                  dark
-                    ? 'bg-white/10 border-white/10 text-[#FDBA4B] hover:bg-white/15'
-                    : 'bg-[#FFF5E8] border-[#EFE2CE] text-[#B45309] hover:bg-[#FFE7C2]'
-                }`}
+                className={`absolute right-4 top-4 w-8 h-8 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${dark
+                  ? 'bg-white/10 border-white/10 text-[#FDBA4B] hover:bg-white/15'
+                  : 'bg-[#FFF5E8] border-[#EFE2CE] text-[#B45309] hover:bg-[#FFE7C2]'
+                  }`}
                 title="Ganti Mode"
               >
                 {dark ? <Sun size={15} /> : <Moon size={15} />}
@@ -1397,11 +1438,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
               <button
                 onClick={handleAdminClick}
-                className={`w-full h-11 rounded-full border text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                  dark
-                    ? 'border-white/15 bg-white/5 text-[#FFF5E8] hover:bg-white/10'
-                    : 'border-[#EFE2CE] bg-[#FFF5E8] text-[#14142B] hover:bg-[#FFE7C2]'
-                }`}
+                className={`w-full h-11 rounded-full border text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${dark
+                  ? 'border-white/15 bg-white/5 text-[#FFF5E8] hover:bg-white/10'
+                  : 'border-[#EFE2CE] bg-[#FFF5E8] text-[#14142B] hover:bg-[#FFE7C2]'
+                  }`}
               >
                 <ShieldCheck size={16} className={dark ? 'text-[#FDBA4B]' : 'text-[#B45309]'} />
                 <span>Login Admin Panel</span>

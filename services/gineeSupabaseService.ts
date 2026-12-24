@@ -1,6 +1,6 @@
 import { gineeSupabase as supabase } from './supabaseGineeClient';
 import { supabase as mainSupabase } from './supabaseClient';
-import { GineeOrder, isValidAwbFormat } from './gineeService';
+import { GineeOrder, isValidAwbFormat, extractOrderTrackingNo } from './gineeService';
 import { isGineeSyncEnabled } from './gineeGlobalSyncService';
 
 export const GINEE_ORDERS_TABLE = 'ginee_orders';
@@ -33,6 +33,351 @@ export function safeIsoDate(val: any): string | null {
     return d.toISOString();
   } catch {
     return null;
+  }
+}
+
+/**
+ * Mengonversi timestamp/ISO ke kunci tanggal kalender WIB (YYYY-MM-DD, Asia/Jakarta UTC+7).
+ */
+export function toWibDateKey(val: any): string | null {
+  const iso = val instanceof Date ? (!isNaN(val.getTime()) ? val.toISOString() : null) : safeIsoDate(val);
+  if (!iso) return null;
+  const ms = new Date(iso).getTime();
+  if (isNaN(ms)) return null;
+  return new Date(ms + 7 * 3600000).toISOString().slice(0, 10);
+}
+
+/**
+ * Mengekstrak waktu pembatalan marketplace yang sebenarnya.
+ * Mendahulukan `externalUpdateAt` di atas `lastUpdateAt` agar sync batch internal Ginee dini hari (misal 01:30 WIB)
+ * tidak menggeser tanggal batal keesokan harinya.
+ */
+export function resolveEffectiveCancelIso(orderOrRaw: any, fallback?: any): string | null {
+  if (!orderOrRaw || typeof orderOrRaw !== 'object') {
+    return safeIsoDate(fallback);
+  }
+  const raw = orderOrRaw.rawPayload || orderOrRaw.raw_payload || orderOrRaw.payload || orderOrRaw;
+  const candidates = [
+    orderOrRaw.cancelTime,
+    orderOrRaw.cancelledTime,
+    orderOrRaw.cancelAt,
+    orderOrRaw.cancelledAt,
+    raw?.cancelTime,
+    raw?.cancelledTime,
+    raw?.cancelAt,
+    raw?.cancelledAt,
+    raw?.externalCancelAt,
+    raw?.externalCancelTime,
+    raw?.externalUpdateAt,
+    raw?.externalUpdateTime,
+    raw?.lastUpdateAt,
+    raw?.updateTime,
+    raw?.updatedAt,
+    orderOrRaw.updated_at,
+    fallback,
+  ];
+  for (const c of candidates) {
+    const parsed = safeIsoDate(c);
+    if (parsed) return parsed;
+  }
+  return null;
+}
+
+export interface PrintedBatchInfo {
+  awb: string;
+  orderId: string | null;
+  batchCreatedAt: string | null;
+  batchWibDate: string | null;
+  excelFilename: string | null;
+}
+
+/**
+ * Mencari info cetak batch (`batch_items` + `batches.created_at`) berdasarkan `order_id` dan/atau `barcode`.
+ */
+async function lookupPrintedBatchMap(
+  client: typeof mainSupabase,
+  orderIds: string[],
+  barcodes: string[] = []
+): Promise<{ byOrderId: Map<string, PrintedBatchInfo[]>; byBarcode: Map<string, PrintedBatchInfo> }> {
+  const byOrderId = new Map<string, PrintedBatchInfo[]>();
+  const byBarcode = new Map<string, PrintedBatchInfo>();
+
+  const registerRow = (b: any) => {
+    const awb = String(b?.barcode || '').trim().toUpperCase();
+    const oid = b?.order_id ? String(b.order_id).trim().toUpperCase() : null;
+    if (!awb || !isValidAwbFormat(awb) || (oid && awb === oid)) return;
+
+    const batchObj = Array.isArray(b?.batches) ? b.batches[0] : b?.batches;
+    const batchCreatedAt = safeIsoDate(batchObj?.created_at || b?.created_at);
+    const info: PrintedBatchInfo = {
+      awb,
+      orderId: oid,
+      batchCreatedAt,
+      batchWibDate: toWibDateKey(batchCreatedAt),
+      excelFilename: batchObj?.excel_filename ? String(batchObj.excel_filename).trim() : null,
+    };
+
+    const existing = byBarcode.get(awb);
+    // Jika satu resi sempat tercatat di lebih dari satu batch, pertahankan yang paling baru
+    if (!existing || ((info.batchCreatedAt || '') > (existing.batchCreatedAt || ''))) {
+      byBarcode.set(awb, info);
+    }
+
+    if (oid) {
+      if (!byOrderId.has(oid)) byOrderId.set(oid, []);
+      const list = byOrderId.get(oid)!;
+      if (!list.some(x => x.awb === awb)) {
+        list.push(info);
+      }
+    }
+  };
+
+  const uniqueOrderIds = Array.from(new Set(orderIds.map(x => String(x || '').trim().toUpperCase()).filter(Boolean)));
+  for (let i = 0; i < uniqueOrderIds.length; i += 80) {
+    const slice = uniqueOrderIds.slice(i, i + 80);
+    const { data } = await client
+      .from('batch_items')
+      .select('barcode, order_id, created_at, batches(id, created_at, excel_filename)')
+      .in('order_id', slice);
+    if (Array.isArray(data)) data.forEach(registerRow);
+  }
+
+  const missingBarcodes = Array.from(new Set(barcodes.map(x => String(x || '').trim().toUpperCase()).filter(bc => bc && !byBarcode.has(bc))));
+  for (let i = 0; i < missingBarcodes.length; i += 80) {
+    const slice = missingBarcodes.slice(i, i + 80);
+    const { data } = await client
+      .from('batch_items')
+      .select('barcode, order_id, created_at, batches(id, created_at, excel_filename)')
+      .in('barcode', slice);
+    if (Array.isArray(data)) data.forEach(registerRow);
+  }
+
+  return { byOrderId, byBarcode };
+}
+
+function isAutoGineeCancelSource(cancelledBy: any): boolean {
+  const s = String(cancelledBy || '').toLowerCase();
+  return s.includes('ginee') || s === 'auto-reconciliation awb';
+}
+
+export interface CancelExcelCandidate {
+  barcode: string;
+  orderId?: string;
+  cancelledAt?: string;
+  excelPrintTime?: string;
+}
+
+export interface ValidatedCancelCandidate extends CancelExcelCandidate {
+  eligible: boolean;
+  skipReason?: 'NOT_IN_BATCH' | 'CROSS_DAY';
+  detail: string;
+  effectiveCancelledAt: string;
+  cancelWibDate: string | null;
+  batchWibDate: string | null;
+  batchName?: string | null;
+  batchCreatedAt?: string | null;
+  hasLogistikScan?: boolean;
+}
+
+/**
+ * Validasi daftar resi (misal dari Import Cancel Excel) terhadap Batch Management (`batch_items` + `batches`)
+ * agar tetap bisa disaring berdasarkan hari operasional WIB yang sama meskipun Excel tidak memiliki kolom waktu cetak.
+ */
+export async function validateCancelCandidatesAgainstBatches(
+  client: typeof mainSupabase,
+  items: CancelExcelCandidate[]
+): Promise<{
+  validated: ValidatedCancelCandidate[];
+  eligibleCount: number;
+  skippedCount: number;
+}> {
+  if (!items || items.length === 0) {
+    return { validated: [], eligibleCount: 0, skippedCount: 0 };
+  }
+
+  const barcodes = Array.from(new Set(items.map(i => String(i.barcode || '').trim().toUpperCase()).filter(Boolean)));
+  const orderIds = Array.from(new Set(items.map(i => String(i.orderId || '').trim().toUpperCase()).filter(id => id && !barcodes.includes(id))));
+
+  const batchLookup = await lookupPrintedBatchMap(client, orderIds, barcodes);
+
+  // Lookup ginee_orders untuk resi yang Excel-nya tidak menyertakan Waktu Pembatalan
+  const gineeCancelIsoByKey = new Map<string, string>();
+  const missingCancelItems = items.filter(i => !i.cancelledAt);
+  if (missingCancelItems.length > 0) {
+    const missingBcs = Array.from(new Set(missingCancelItems.map(i => i.barcode.trim().toUpperCase()).filter(Boolean)));
+    const missingOids = Array.from(new Set(missingCancelItems.map(i => String(i.orderId || '').trim().toUpperCase()).filter(id => id && !missingBcs.includes(id))));
+
+    for (let i = 0; i < missingBcs.length; i += 80) {
+      const { data } = await supabase
+        .from(GINEE_ORDERS_TABLE)
+        .select('tracking_no, channel_order_sn, order_id, status, updated_at, raw_payload')
+        .in('tracking_no', missingBcs.slice(i, i + 80))
+        .eq('status', 'CANCELLED');
+      if (Array.isArray(data)) {
+        data.forEach((g: any) => {
+          const eff = resolveEffectiveCancelIso(g.raw_payload, g.updated_at);
+          if (eff) {
+            if (g.tracking_no) gineeCancelIsoByKey.set(String(g.tracking_no).trim().toUpperCase(), eff);
+            if (g.channel_order_sn) gineeCancelIsoByKey.set(String(g.channel_order_sn).trim().toUpperCase(), eff);
+            if (g.order_id) gineeCancelIsoByKey.set(String(g.order_id).trim().toUpperCase(), eff);
+          }
+        });
+      }
+    }
+
+    for (let i = 0; i < missingOids.length; i += 80) {
+      const { data } = await supabase
+        .from(GINEE_ORDERS_TABLE)
+        .select('tracking_no, channel_order_sn, order_id, status, updated_at, raw_payload')
+        .in('channel_order_sn', missingOids.slice(i, i + 80))
+        .eq('status', 'CANCELLED');
+      if (Array.isArray(data)) {
+        data.forEach((g: any) => {
+          const eff = resolveEffectiveCancelIso(g.raw_payload, g.updated_at);
+          if (eff) {
+            if (g.tracking_no) gineeCancelIsoByKey.set(String(g.tracking_no).trim().toUpperCase(), eff);
+            if (g.channel_order_sn) gineeCancelIsoByKey.set(String(g.channel_order_sn).trim().toUpperCase(), eff);
+            if (g.order_id) gineeCancelIsoByKey.set(String(g.order_id).trim().toUpperCase(), eff);
+          }
+        });
+      }
+    }
+  }
+
+  // Cek scan LOGISTIK/OJOL (untuk badge tumpukan pickup, bukan untuk menolak)
+  const logistikSet = new Set<string>();
+  for (let i = 0; i < barcodes.length; i += 80) {
+    const { data: scanRows } = await client
+      .from('scanned_items')
+      .select('barcode, role')
+      .in('barcode', barcodes.slice(i, i + 80))
+      .in('role', ['LOGISTIK', 'Logistik', 'OJOL', 'Ojol']);
+    if (Array.isArray(scanRows)) {
+      scanRows.forEach((s: any) => {
+        if (s.barcode) logistikSet.add(String(s.barcode).trim().toUpperCase());
+      });
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  const validated: ValidatedCancelCandidate[] = [];
+  let eligibleCount = 0;
+  let skippedCount = 0;
+
+  for (const item of items) {
+    const bc = String(item.barcode || '').trim().toUpperCase();
+    const oid = item.orderId ? String(item.orderId).trim().toUpperCase() : undefined;
+    const gIso = gineeCancelIsoByKey.get(bc) || (oid ? gineeCancelIsoByKey.get(oid) : undefined);
+    const effectiveCancelledAt = safeIsoDate(item.cancelledAt) || gIso || nowIso;
+    const cancelWibDate = toWibDateKey(effectiveCancelledAt);
+
+    const byBc = batchLookup.byBarcode.get(bc);
+    const byOidList = oid ? (batchLookup.byOrderId.get(oid) || []) : [];
+    const batchInfo = byBc || byOidList.find(b => b.batchWibDate === cancelWibDate) || byOidList[0];
+
+    const hasLogistikScan = logistikSet.has(bc);
+
+    if (!batchInfo || !batchInfo.batchWibDate) {
+      skippedCount++;
+      validated.push({
+        ...item,
+        barcode: bc,
+        eligible: false,
+        skipReason: 'NOT_IN_BATCH',
+        detail: 'Belum ada di Batch Management',
+        effectiveCancelledAt,
+        cancelWibDate,
+        batchWibDate: null,
+        batchName: null,
+        batchCreatedAt: null,
+        hasLogistikScan,
+      });
+      continue;
+    }
+
+    if (!cancelWibDate || batchInfo.batchWibDate !== cancelWibDate) {
+      skippedCount++;
+      validated.push({
+        ...item,
+        barcode: bc,
+        eligible: false,
+        skipReason: 'CROSS_DAY',
+        detail: `Cetak ${batchInfo.batchWibDate} ≠ Batal ${cancelWibDate || '-'}`,
+        effectiveCancelledAt,
+        cancelWibDate,
+        batchWibDate: batchInfo.batchWibDate,
+        batchName: batchInfo.excelFilename,
+        batchCreatedAt: batchInfo.batchCreatedAt,
+        hasLogistikScan,
+      });
+      continue;
+    }
+
+    eligibleCount++;
+    validated.push({
+      ...item,
+      barcode: bc,
+      eligible: true,
+      detail: `Hari Sama (${cancelWibDate})${hasLogistikScan ? ' • Sudah Scan LOGISTIK' : ''}`,
+      effectiveCancelledAt,
+      cancelWibDate,
+      batchWibDate: batchInfo.batchWibDate,
+      batchName: batchInfo.excelFilename,
+      batchCreatedAt: batchInfo.batchCreatedAt,
+      hasLogistikScan,
+    });
+  }
+
+  return { validated, eligibleCount, skippedCount };
+}
+
+/**
+ * Membersihkan entri `Import Excel` lama yang melanggar aturan hari cetak == hari batal WIB.
+ * Input manual satuan admin tidak tersentuh.
+ */
+export async function cleanupCrossDayExcelImports(
+  client: typeof mainSupabase,
+  daysBack = 14
+): Promise<{ success: boolean; checkedCount: number; cleanedCount: number; error?: string }> {
+  try {
+    const sinceIso = new Date(Date.now() - daysBack * 86400000).toISOString();
+    const { data: rows, error } = await client
+      .from('cancelled_orders')
+      .select('id, barcode, order_sn, cancelled_at, reason')
+      .gte('cancelled_at', sinceIso)
+      .ilike('reason', 'Import Excel%')
+      .limit(1500);
+
+    if (error) return { success: false, checkedCount: 0, cleanedCount: 0, error: error.message };
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return { success: true, checkedCount: 0, cleanedCount: 0 };
+    }
+
+    const candidates: CancelExcelCandidate[] = rows.map((r: any) => ({
+      barcode: String(r.barcode || '').trim().toUpperCase(),
+      orderId: r.order_sn ? String(r.order_sn).trim().toUpperCase() : undefined,
+      cancelledAt: r.cancelled_at,
+    }));
+
+    const { validated } = await validateCancelCandidatesAgainstBatches(client, candidates);
+    const invalidBarcodes = new Set(validated.filter(v => !v.eligible).map(v => v.barcode));
+    const idsToDelete = rows
+      .filter((r: any) => invalidBarcodes.has(String(r.barcode || '').trim().toUpperCase()))
+      .map((r: any) => r.id);
+
+    let cleanedCount = 0;
+    for (let i = 0; i < idsToDelete.length; i += 100) {
+      const slice = idsToDelete.slice(i, i + 100);
+      const { error: delErr } = await client
+        .from('cancelled_orders')
+        .delete()
+        .in('id', slice);
+      if (!delErr) cleanedCount += slice.length;
+    }
+
+    return { success: true, checkedCount: rows.length, cleanedCount };
+  } catch (err: any) {
+    return { success: false, checkedCount: 0, cleanedCount: 0, error: err?.message || 'Error cleanup' };
   }
 }
 
@@ -161,13 +506,16 @@ export async function saveGineeOrdersToSupabase(
       const chunkOrderIds = chunk.map(o => (o.orderSn || '').trim().toUpperCase()).filter(Boolean);
       const chunkChannelSns = chunk.map(o => (o.channelOrderSn || '').trim().toUpperCase()).filter(Boolean);
       const existingTrackingMap = new Map<string, string>();
-      const printedBatchAwbMap = new Map<string, Set<string>>();
+      let printedBatchMap: { byOrderId: Map<string, PrintedBatchInfo[]>; byBarcode: Map<string, PrintedBatchInfo> } = {
+        byOrderId: new Map(),
+        byBarcode: new Map(),
+      };
 
-      // Pra-pengecekan khusus pesanan CANCELLED di chunk ini terhadap tabel batch_items (Label telah dicetak)
+      // Pra-pengecekan khusus pesanan CANCELLED di chunk ini terhadap tabel batch_items + batches (Tanggal Cetak Operasional WIB)
+      const cancelledChunkOrders = chunk.filter(o => isOrderCancelled(o));
       const cancelledLookupIds = Array.from(
         new Set(
-          chunk
-            .filter(o => isOrderCancelled(o))
+          cancelledChunkOrders
             .flatMap(o => [
               (o.channelOrderSn || '').trim().toUpperCase(),
               (o.orderSn || '').trim().toUpperCase(),
@@ -175,27 +523,20 @@ export async function saveGineeOrdersToSupabase(
             .filter(Boolean)
         )
       );
+      const cancelledLookupAwbs = Array.from(
+        new Set(
+          cancelledChunkOrders
+            .flatMap(o => [
+              String(o.trackingNo || '').trim().toUpperCase(),
+              ...(Array.isArray(o.allTrackingNos) ? o.allTrackingNos.map(t => String(t || '').trim().toUpperCase()) : []),
+            ])
+            .filter(t => t && t !== '-' && isValidAwbFormat(t))
+        )
+      );
 
-      if (cancelledLookupIds.length > 0) {
+      if (cancelledLookupIds.length > 0 || cancelledLookupAwbs.length > 0) {
         try {
-          for (let q = 0; q < cancelledLookupIds.length; q += 80) {
-            const subIds = cancelledLookupIds.slice(q, q + 80);
-            const { data: batchRows } = await mainSupabase
-              .from('batch_items')
-              .select('barcode, order_id')
-              .in('order_id', subIds);
-
-            if (Array.isArray(batchRows)) {
-              batchRows.forEach((b: any) => {
-                const oid = String(b.order_id || '').trim().toUpperCase();
-                const awb = String(b.barcode || '').trim().toUpperCase();
-                if (oid && awb && isValidAwbFormat(awb) && awb !== oid) {
-                  if (!printedBatchAwbMap.has(oid)) printedBatchAwbMap.set(oid, new Set());
-                  printedBatchAwbMap.get(oid)!.add(awb);
-                }
-              });
-            }
-          }
+          printedBatchMap = await lookupPrintedBatchMap(mainSupabase, cancelledLookupIds, cancelledLookupAwbs);
         } catch (batchErr) {
           console.warn('[Supabase Ginee] Warning lookup batch_items for cancelled orders:', batchErr);
         }
@@ -237,11 +578,11 @@ export async function saveGineeOrdersToSupabase(
         const cleanChannelSn = (order.channelOrderSn || '').trim().toUpperCase();
         const cleanOrderSn = (order.orderSn || '').trim().toUpperCase();
         const printedBatchAwbs = new Set<string>();
-        if (cleanChannelSn && printedBatchAwbMap.has(cleanChannelSn)) {
-          printedBatchAwbMap.get(cleanChannelSn)!.forEach(a => printedBatchAwbs.add(a));
+        if (cleanChannelSn && printedBatchMap.byOrderId.has(cleanChannelSn)) {
+          printedBatchMap.byOrderId.get(cleanChannelSn)!.forEach(info => printedBatchAwbs.add(info.awb));
         }
-        if (cleanOrderSn && printedBatchAwbMap.has(cleanOrderSn)) {
-          printedBatchAwbMap.get(cleanOrderSn)!.forEach(a => printedBatchAwbs.add(a));
+        if (cleanOrderSn && printedBatchMap.byOrderId.has(cleanOrderSn)) {
+          printedBatchMap.byOrderId.get(cleanOrderSn)!.forEach(info => printedBatchAwbs.add(info.awb));
         }
 
         // 1. Tentukan nomor resi kurir (AWB): prioritaskan payload baru, lalu batch_items (label cetak), lalu fallback ke database lama
@@ -292,82 +633,60 @@ export async function saveGineeOrdersToSupabase(
 
         // 2. Jika status Batal, masukkan ke daftar cancelRows untuk cancelled_orders
         // ATURAN KETAT KALINDO:
-        // A. HANYA ambil data cancel jika status label: "Label telah dicetak" (PRINTED / ada di batch_items print)
-        // B. Waktu & tanggal diambil berdasarkan Waktu Pembatalan (cancelTime / cancelled_at), BUKAN Waktu Pembuatan
-        // C. Barcode HANYA berupa nomor resi/AWB kurir, BUKAN id pesanan / no. pemesanan toko
+        // A. HANYA ambil data cancel jika terdaftar di batch_items + batches Kalindo
+        // B. Waktu & tanggal diambil berdasarkan Waktu Batal Marketplace (externalUpdateAt sebelum lastUpdateAt)
+        // C. Ketat hari operasional WIB: tanggal Batch Management (batches.created_at WIB) === tanggal batal WIB
+        //    (Tetap menangkap resi hari sama yg sudah scan LOGISTIK di tumpukan tunggu pickup; menolak retur hari/minggu lalu)
         if (normalizedSt === 'CANCELLED') {
           const rawP = (order as any).rawPayload || {};
-          const isExplicitlyPrinted = Boolean(
-            order.labelPrinted === true ||
-            (order as any).shippingLabelStatus === 'PRINTED' ||
-            (order as any).printStatus === 'PRINTED' ||
-            String(rawP.shippingLabelStatus || '').toUpperCase() === 'PRINTED' ||
-            String(rawP.printStatus || '').toUpperCase() === 'PRINTED' ||
-            String(rawP.shippingDocumentInfo?.shippingLabelStatus || '').toUpperCase() === 'PRINTED' ||
-            String(rawP.shippingLabelPrintStatus || '').toUpperCase() === 'PRINTED' ||
-            /PRINTED|DICETAK|TELAH DICETAK/i.test(String((order as any).shippingLabelStatus || rawP.shippingLabelStatus || ''))
-          );
-          const isLabelPrinted = printedBatchAwbs.size > 0 || isExplicitlyPrinted;
+          const safeCancelTime = resolveEffectiveCancelIso(order, (order as any).orderTime) || new Date().toISOString();
+          const cancelWibDate = toWibDateKey(safeCancelTime);
 
-          // Saring ketat: HANYA proses jika status label: "label telah dicetak"!
-          if (isLabelPrinted) {
-            // Ekstrak WAKTU PEMBATALAN resmi dari Ginee (BUKAN waktu pembuatan!)
-            const cancelTimeVal =
-              order.cancelTime ||
-              (order as any).cancelledTime ||
-              (order as any).cancelAt ||
-              (order as any).cancelledAt ||
-              rawP.cancelTime ||
-              rawP.cancelAt ||
-              rawP.cancelledTime ||
-              rawP.cancelledAt ||
-              rawP.externalCancelAt ||
-              rawP.externalCancelTime ||
-              rawP.lastUpdateAt ||
-              rawP.externalUpdateAt;
+          const cancelReason =
+            order.note ||
+            rawP.cancelReason ||
+            rawP.reason ||
+            (order.shopName ? `Dibatalkan di Marketplace / Ginee OMS (${order.shopName})` : 'Dibatalkan di Marketplace / Ginee OMS');
 
-            const safeCancelTime = safeIsoDate(cancelTimeVal) || new Date().toISOString();
+          const isTrackingAwb = (t: string) => {
+            const clean = t.trim().toUpperCase();
+            return (
+              isValidAwbFormat(clean) &&
+              clean !== cleanOrderSn &&
+              clean !== cleanChannelSn
+            );
+          };
 
-            const cancelReason =
-              order.note ||
-              rawP.cancelReason ||
-              rawP.reason ||
-              (order.shopName ? `Dibatalkan di Marketplace / Ginee OMS (${order.shopName})` : 'Dibatalkan di Marketplace / Ginee OMS');
-
-            // Kumpulkan seluruh kandidat AWB/Resi kurir unik (MUTLAK: HANYA RESI, BUKAN ID PESANAN)
-            const trackingCandidates = new Set<string>();
-            const isTrackingAwb = (t: string) => {
-              const clean = t.trim().toUpperCase();
-              return (
-                isValidAwbFormat(clean) &&
-                clean !== cleanOrderSn &&
-                clean !== cleanChannelSn
-              );
-            };
-
-            printedBatchAwbs.forEach(awb => {
-              if (isTrackingAwb(awb)) trackingCandidates.add(awb);
-            });
-            if (cleanTracking && isTrackingAwb(cleanTracking)) {
-              trackingCandidates.add(cleanTracking);
+          const batchMatches = new Map<string, PrintedBatchInfo>();
+          const addIfBatchMatch = (info?: PrintedBatchInfo) => {
+            if (info && isTrackingAwb(info.awb)) {
+              batchMatches.set(info.awb, info);
             }
-            if (Array.isArray(order.allTrackingNos)) {
-              for (const t of order.allTrackingNos) {
-                const cleanT = String(t || '').trim().toUpperCase();
-                if (isTrackingAwb(cleanT)) {
-                  trackingCandidates.add(cleanT);
-                }
+          };
+
+          (printedBatchMap.byOrderId.get(cleanChannelSn) || []).forEach(addIfBatchMatch);
+          (printedBatchMap.byOrderId.get(cleanOrderSn) || []).forEach(addIfBatchMatch);
+          if (cleanTracking && isTrackingAwb(cleanTracking)) {
+            addIfBatchMatch(printedBatchMap.byBarcode.get(cleanTracking));
+          }
+          if (Array.isArray(order.allTrackingNos)) {
+            for (const t of order.allTrackingNos) {
+              const cleanT = String(t || '').trim().toUpperCase();
+              if (cleanT && isTrackingAwb(cleanT)) {
+                addIfBatchMatch(printedBatchMap.byBarcode.get(cleanT));
               }
             }
+          }
 
-            // HANYA simpan jika memiliki nomor resi kurir (AWB) yang sah
-            for (const awb of trackingCandidates) {
+          for (const [awb, info] of batchMatches.entries()) {
+            // Wajib sama hari operasional WIB antara tanggal Batch Management dan tanggal batal asli
+            if (info.batchWibDate && cancelWibDate && info.batchWibDate === cancelWibDate) {
               cancelRows.push({
                 barcode: awb,
                 tracking_no: awb,
                 order_sn: cleanOrderSn,
                 channel_order_sn: cleanChannelSn || null,
-                cancelled_at: safeCancelTime, // WAKTU PEMBATALAN GINEE
+                cancelled_at: safeCancelTime,
                 cancelled_by: 'Ginee Sync Supabase',
                 reason: cancelReason,
                 shop_name: order.shopName || null,
@@ -498,29 +817,35 @@ export async function getGineeOrdersFromSupabase(
 
     if (!data || !Array.isArray(data)) return [];
 
-    return data.map((row: any) => ({
-      orderSn: row.order_id,
-      channelOrderSn: row.channel_order_sn || row.order_id,
-      orderStatus: row.status,
-      channel: row.channel || 'Marketplace',
-      shopName: row.shop_name || 'Toko',
-      paymentStatus: 'PAID',
-      orderTime: row.created_at_ginee || row.created_at,
-      payTime: row.payment_time || '',
-      shipByTime: row.ship_by_date || '',
-      trackingNo: row.tracking_no || '-',
-      logisticsProvider: row.courier || '-',
-      totalAmount: Number(row.total_amount || 0),
-      currency: row.currency || 'IDR',
-      items: Array.isArray(row.items) ? row.items : [],
-      note: row.buyer_note || '',
-      recipientName: row.recipient_name || '',
-      recipientPhone: row.recipient_phone || '',
-      recipientAddress: row.recipient_address || '',
-      outboundNo: row.outbound_no || undefined,
-      warehouseName: row.warehouse_name || undefined,
-      rawPayload: row.raw_payload || undefined,
-    }));
+    return data.map((row: any) => {
+      const resolvedTracking =
+        row.tracking_no && row.tracking_no !== '-' && isValidAwbFormat(row.tracking_no)
+          ? String(row.tracking_no).trim().toUpperCase()
+          : extractOrderTrackingNo(row.raw_payload);
+      return {
+        orderSn: row.order_id,
+        channelOrderSn: row.channel_order_sn || row.order_id,
+        orderStatus: row.status,
+        channel: row.channel || 'Marketplace',
+        shopName: row.shop_name || 'Toko',
+        paymentStatus: 'PAID',
+        orderTime: row.created_at_ginee || row.created_at,
+        payTime: row.payment_time || '',
+        shipByTime: row.ship_by_date || '',
+        trackingNo: resolvedTracking && resolvedTracking !== '-' ? resolvedTracking : '-',
+        logisticsProvider: row.courier || '-',
+        totalAmount: Number(row.total_amount || 0),
+        currency: row.currency || 'IDR',
+        items: Array.isArray(row.items) ? row.items : [],
+        note: row.buyer_note || '',
+        recipientName: row.recipient_name || '',
+        recipientPhone: row.recipient_phone || '',
+        recipientAddress: row.recipient_address || '',
+        outboundNo: row.outbound_no || undefined,
+        warehouseName: row.warehouse_name || undefined,
+        rawPayload: row.raw_payload || undefined,
+      };
+    });
   } catch (err) {
     console.warn('[Supabase] getGineeOrdersFromSupabase error:', err);
     return [];
@@ -840,14 +1165,17 @@ export async function reconcileCancelledOrdersWithTrackings(): Promise<{ success
     const targetChannelSns = Array.from(channelSnMap.keys());
 
     const newAwbRows: any[] = [];
+    const staleNullCancelIds: any[] = [];
     let updatedCount = 0;
 
     // 2. Cari di ginee_orders berdasarkan order_id
+    const resolvedMatches: { cancelRow: any; gm: any; trk: string }[] = [];
+
     for (let i = 0; i < targetOrderIds.length; i += 60) {
       const chunk = targetOrderIds.slice(i, i + 60);
       const { data: gineeMatches } = await supabase
         .from(GINEE_ORDERS_TABLE)
-        .select('order_id, channel_order_sn, tracking_no, status, shop_name, channel')
+        .select('order_id, channel_order_sn, tracking_no, status, shop_name, channel, updated_at, raw_payload')
         .in('order_id', chunk)
         .not('tracking_no', 'is', null);
 
@@ -860,36 +1188,10 @@ export async function reconcileCancelledOrdersWithTrackings(): Promise<{ success
           if (cancelRow) {
             const isActuallyCancelled = gm.status === 'CANCELLED' || gm.status === 'CANCELED';
             if (!isActuallyCancelled) {
-              // Jika pesanan di ginee_orders TIDAK BATAL (misal: READY_TO_SHIP, SHIPPED),
-              // hapus entri cancel yang keliru ini dari cancelled_orders!
-              await supabase
-                .from(GINEE_CANCELLATIONS_TABLE)
-                .delete()
-                .eq('id', cancelRow.id);
+              staleNullCancelIds.push(cancelRow.id);
               continue;
             }
-
-            // A. Update row yang sudah ada
-            await supabase
-              .from(GINEE_CANCELLATIONS_TABLE)
-              .update({ tracking_no: trk })
-              .eq('id', cancelRow.id);
-
-            // B. Siapkan row baru untuk AWB barcode
-            newAwbRows.push({
-              barcode: trk,
-              tracking_no: trk,
-              order_sn: gm.order_id,
-              channel_order_sn: gm.channel_order_sn || cancelRow.channel_order_sn,
-              cancelled_at: cancelRow.cancelled_at || new Date().toISOString(),
-              cancelled_by: 'Auto-Reconciliation AWB',
-              reason: cancelRow.reason || 'Dibatalkan di Marketplace / Ginee OMS',
-              shop_name: gm.shop_name || cancelRow.shop_name,
-              channel: gm.channel || cancelRow.channel,
-              is_active: true,
-            });
-
-            updatedCount++;
+            resolvedMatches.push({ cancelRow, gm, trk });
           }
         }
       }
@@ -900,7 +1202,7 @@ export async function reconcileCancelledOrdersWithTrackings(): Promise<{ success
       const chunk = targetChannelSns.slice(i, i + 60);
       const { data: gineeMatches } = await supabase
         .from(GINEE_ORDERS_TABLE)
-        .select('order_id, channel_order_sn, tracking_no, status, shop_name, channel')
+        .select('order_id, channel_order_sn, tracking_no, status, shop_name, channel, updated_at, raw_payload')
         .in('channel_order_sn', chunk)
         .not('tracking_no', 'is', null);
 
@@ -913,34 +1215,66 @@ export async function reconcileCancelledOrdersWithTrackings(): Promise<{ success
           if (cancelRow) {
             const isActuallyCancelled = gm.status === 'CANCELLED' || gm.status === 'CANCELED';
             if (!isActuallyCancelled) {
-              await supabase
-                .from(GINEE_CANCELLATIONS_TABLE)
-                .delete()
-                .eq('id', cancelRow.id);
+              staleNullCancelIds.push(cancelRow.id);
               continue;
             }
-
-            await supabase
-              .from(GINEE_CANCELLATIONS_TABLE)
-              .update({ tracking_no: trk })
-              .eq('id', cancelRow.id);
-
-            newAwbRows.push({
-              barcode: trk,
-              tracking_no: trk,
-              order_sn: gm.order_id || cancelRow.order_sn,
-              channel_order_sn: gm.channel_order_sn,
-              cancelled_at: cancelRow.cancelled_at || new Date().toISOString(),
-              cancelled_by: 'Auto-Reconciliation AWB',
-              reason: cancelRow.reason || 'Dibatalkan di Marketplace / Ginee OMS',
-              shop_name: gm.shop_name || cancelRow.shop_name,
-              channel: gm.channel || cancelRow.channel,
-              is_active: true,
-            });
-
-            updatedCount++;
+            resolvedMatches.push({ cancelRow, gm, trk });
           }
         }
+      }
+    }
+
+    if (resolvedMatches.length > 0) {
+      const batchLookup = await lookupPrintedBatchMap(
+        mainSupabase,
+        resolvedMatches.flatMap(m => [m.gm.order_id, m.gm.channel_order_sn].filter(Boolean)),
+        resolvedMatches.map(m => m.trk)
+      );
+
+      for (const { cancelRow, gm, trk } of resolvedMatches) {
+        const effCancelIso = resolveEffectiveCancelIso(gm.raw_payload, gm.updated_at || cancelRow.cancelled_at) || cancelRow.cancelled_at || new Date().toISOString();
+        const cancelWib = toWibDateKey(effCancelIso);
+        const oidKey = String(gm.order_id || '').trim().toUpperCase();
+        const chKey = String(gm.channel_order_sn || '').trim().toUpperCase();
+        const batchInfo =
+          batchLookup.byBarcode.get(trk) ||
+          (chKey ? (batchLookup.byOrderId.get(chKey) || []).find(b => b.batchWibDate === cancelWib) : undefined) ||
+          (oidKey ? (batchLookup.byOrderId.get(oidKey) || []).find(b => b.batchWibDate === cancelWib) : undefined);
+
+        if (!batchInfo || !batchInfo.batchWibDate || !cancelWib || batchInfo.batchWibDate !== cancelWib) {
+          staleNullCancelIds.push(cancelRow.id);
+          continue;
+        }
+
+        await supabase
+          .from(GINEE_CANCELLATIONS_TABLE)
+          .update({ tracking_no: trk, cancelled_at: effCancelIso })
+          .eq('id', cancelRow.id);
+
+        newAwbRows.push({
+          barcode: trk,
+          tracking_no: trk,
+          order_sn: gm.order_id || cancelRow.order_sn,
+          channel_order_sn: gm.channel_order_sn || cancelRow.channel_order_sn,
+          cancelled_at: effCancelIso,
+          cancelled_by: 'Auto-Reconciliation AWB',
+          reason: cancelRow.reason || 'Dibatalkan di Marketplace / Ginee OMS',
+          shop_name: gm.shop_name || cancelRow.shop_name,
+          channel: gm.channel || cancelRow.channel,
+          is_active: true,
+        });
+
+        updatedCount++;
+      }
+    }
+
+    if (staleNullCancelIds.length > 0) {
+      const uniqueIds = Array.from(new Set(staleNullCancelIds));
+      for (let i = 0; i < uniqueIds.length; i += 80) {
+        await supabase
+          .from(GINEE_CANCELLATIONS_TABLE)
+          .delete()
+          .in('id', uniqueIds.slice(i, i + 80));
       }
     }
 
@@ -973,27 +1307,25 @@ export async function reconcileCancelledOrdersWithTrackings(): Promise<{ success
 export async function syncGineeCancelledOrdersToKalindo(
   targetClient = mainSupabase,
   force = false
-): Promise<{ success: boolean; totalGinee: number; newInserted: number; error?: string; skipped?: boolean }> {
+): Promise<{ success: boolean; totalGinee: number; newInserted: number; cleanedCount?: number; error?: string; skipped?: boolean }> {
   try {
     // 0. Cek apakah fitur sinkronisasi Ginee diaktifkan secara global (OFF toggle)
     if (!force) {
       const isEnabled = await isGineeSyncEnabled();
       if (!isEnabled) {
         console.log('[GineeSync] ⏸️ Sinkronisasi pembatalan Ginee ke Kalindo dilewati karena fitur sedang NONAKTIF (OFF).');
-        return { success: true, totalGinee: 0, newInserted: 0, skipped: true };
+        return { success: true, totalGinee: 0, newInserted: 0, cleanedCount: 0, skipped: true };
       }
     }
 
     const uniqueGineeMap = new Map<string, any>();
 
-    // 1. Ambil pesanan CANCELLED dari ginee_orders lalu cocokkan dengan batch_items (Label telah dicetak)
-    // Karena endpoint list Ginee API tidak mengembalikan nomor resi kurir & status cetak label,
-    // tabel batch_items (hasil cetak label admin) adalah sumber pasti untuk AWB + status "Label telah dicetak".
-    const syncDays = force ? 7 : 3;
+    // 1. Ambil pesanan CANCELLED terbaru dari ginee_orders lalu cocokkan ketat dengan batch_items + batches Kalindo
+    const syncDays = force ? 14 : 3;
     const sinceDate = new Date(Date.now() - syncDays * 86400000).toISOString();
     const gineeCancelRows: any[] = [];
     const PAGE_LIMIT = 500;
-    const maxPages = force ? 4 : 2;
+    const maxPages = force ? 6 : 3;
     for (let page = 0; page < maxPages; page++) {
       const fromIdx = page * PAGE_LIMIT;
       const toIdx = fromIdx + PAGE_LIMIT - 1;
@@ -1014,142 +1346,75 @@ export async function syncGineeCancelledOrdersToKalindo(
       if (pageRows.length < PAGE_LIMIT) break;
     }
 
-    if (gineeCancelRows.length > 0) {
-      const gMapByOrder = new Map<string, any>();
-      const lookupIdsSet = new Set<string>();
+    const gMapByOrder = new Map<string, { g: any; effectiveCancelAt: string; cancelWibDate: string | null }>();
+    const gMapByTracking = new Map<string, { g: any; effectiveCancelAt: string; cancelWibDate: string | null }>();
+    const lookupIdsSet = new Set<string>();
+    const lookupTrackingsSet = new Set<string>();
 
+    if (gineeCancelRows.length > 0) {
       for (const g of gineeCancelRows) {
         const oid = String(g.order_id || '').trim().toUpperCase();
         const chSn = String(g.channel_order_sn || '').trim().toUpperCase();
+        const trk = String(g.tracking_no || '').trim().toUpperCase();
+        const rawP = g.raw_payload || {};
+        const effectiveCancelAt = resolveEffectiveCancelIso(rawP, g.updated_at) || new Date().toISOString();
+        const cancelWibDate = toWibDateKey(effectiveCancelAt);
+        const entry = { g, effectiveCancelAt, cancelWibDate };
+
         if (chSn) {
-          gMapByOrder.set(chSn, g);
+          gMapByOrder.set(chSn, entry);
           lookupIdsSet.add(chSn);
         }
         if (oid) {
-          gMapByOrder.set(oid, g);
+          gMapByOrder.set(oid, entry);
           lookupIdsSet.add(oid);
         }
+        if (trk && isValidAwbFormat(trk) && trk !== oid && trk !== chSn) {
+          gMapByTracking.set(trk, entry);
+          lookupTrackingsSet.add(trk);
+        }
+      }
 
-        // Juga cek jika ginee_orders sudah membawa flag PRINTED eksplisit + AWB valid (misal dari webhook)
+      const lookupIds = Array.from(lookupIdsSet).slice(0, force ? 3000 : 1200);
+      const lookupTrackings = Array.from(lookupTrackingsSet).slice(0, force ? 3000 : 1200);
+      const batchMap = await lookupPrintedBatchMap(targetClient, lookupIds, lookupTrackings);
+
+      const registerCleanMatch = (info: PrintedBatchInfo, match: { g: any; effectiveCancelAt: string; cancelWibDate: string | null }) => {
+        const { g, effectiveCancelAt, cancelWibDate } = match;
+        const oid = String(g.order_id || '').trim().toUpperCase();
+        const chSn = String(g.channel_order_sn || '').trim().toUpperCase();
+        if (!info.awb || info.awb === oid || info.awb === chSn) return;
+        // Ketat hari operasional WIB: Tanggal Batch Management (batches.created_at WIB) === Tanggal Batal Marketplace WIB
+        if (!info.batchWibDate || !cancelWibDate || info.batchWibDate !== cancelWibDate) return;
+
         const rawP = g.raw_payload || {};
-        const trk = String(g.tracking_no || '').trim().toUpperCase();
-        const isExplicitPrinted = Boolean(
-          rawP.isPrintWaybill === true ||
-          String(rawP.shippingLabelStatus || '').toUpperCase() === 'PRINTED' ||
-          String(rawP.printStatus || '').toUpperCase() === 'PRINTED' ||
-          String(rawP.shippingDocumentInfo?.shippingLabelStatus || '').toUpperCase() === 'PRINTED'
-        );
-        if (isExplicitPrinted && trk && isValidAwbFormat(trk) && trk !== oid && trk !== chSn) {
-          const cancelTimeVal =
-            rawP.cancelTime ||
-            rawP.cancelledTime ||
-            rawP.cancelAt ||
-            rawP.cancelledAt ||
-            rawP.externalCancelAt ||
-            rawP.externalCancelTime ||
-            rawP.lastUpdateAt ||
-            rawP.externalUpdateAt ||
-            g.updated_at;
-          uniqueGineeMap.set(trk, {
-            tracking_no: trk,
+        if (!uniqueGineeMap.has(info.awb)) {
+          uniqueGineeMap.set(info.awb, {
+            tracking_no: info.awb,
             order_sn: oid || null,
             channel_order_sn: chSn || null,
-            cancelled_at: safeIsoDate(cancelTimeVal) || new Date().toISOString(),
+            cancelled_at: effectiveCancelAt,
             reason: g.buyer_note || rawP.cancelReason || rawP.reason || (g.shop_name ? `Dibatalkan di Marketplace / Ginee OMS (${g.shop_name})` : 'Dibatalkan di Marketplace / Ginee OMS'),
             shop_name: g.shop_name || null,
             channel: g.channel || null,
           });
         }
+      };
+
+      for (const [matchedId, list] of batchMap.byOrderId.entries()) {
+        const match = gMapByOrder.get(matchedId);
+        if (!match) continue;
+        list.forEach(info => registerCleanMatch(info, match));
       }
-
-      // Cross-check batch_items secara paralel (8 slice x 100 order_id) untuk menemukan label yang sudah dicetak
-      const lookupIds = Array.from(lookupIdsSet).slice(0, force ? 2000 : 800);
-      const idSlices: string[][] = [];
-      for (let i = 0; i < lookupIds.length; i += 100) {
-        idSlices.push(lookupIds.slice(i, i + 100));
-      }
-
-      for (let i = 0; i < idSlices.length; i += 8) {
-        const group = idSlices.slice(i, i + 8);
-        const results = await Promise.all(
-          group.map(slice =>
-            targetClient
-              .from('batch_items')
-              .select('barcode, order_id')
-              .in('order_id', slice)
-          )
-        );
-
-        for (const res of results) {
-          if (res.error || !Array.isArray(res.data)) continue;
-          for (const b of res.data) {
-            const awb = String(b.barcode || '').trim().toUpperCase();
-            const matchedId = String(b.order_id || '').trim().toUpperCase();
-            const g = gMapByOrder.get(matchedId);
-            if (!g) continue;
-
-            const oid = String(g.order_id || '').trim().toUpperCase();
-            const chSn = String(g.channel_order_sn || '').trim().toUpperCase();
-            if (!awb || !isValidAwbFormat(awb) || awb === oid || awb === chSn || awb === matchedId) continue;
-
-            if (!uniqueGineeMap.has(awb)) {
-              const rawP = g.raw_payload || {};
-              const cancelTimeVal =
-                rawP.cancelTime ||
-                rawP.cancelledTime ||
-                rawP.cancelAt ||
-                rawP.cancelledAt ||
-                rawP.externalCancelAt ||
-                rawP.externalCancelTime ||
-                rawP.lastUpdateAt ||
-                rawP.externalUpdateAt ||
-                g.updated_at;
-              uniqueGineeMap.set(awb, {
-                tracking_no: awb,
-                order_sn: oid || null,
-                channel_order_sn: chSn || null,
-                cancelled_at: safeIsoDate(cancelTimeVal) || new Date().toISOString(),
-                reason: g.buyer_note || rawP.cancelReason || rawP.reason || (g.shop_name ? `Dibatalkan di Marketplace / Ginee OMS (${g.shop_name})` : 'Dibatalkan di Marketplace / Ginee OMS'),
-                shop_name: g.shop_name || null,
-                channel: g.channel || null,
-              });
-            }
-          }
-        }
+      for (const [awb, info] of batchMap.byBarcode.entries()) {
+        const match = gMapByTracking.get(awb) || (info.orderId ? gMapByOrder.get(info.orderId) : undefined);
+        if (!match) continue;
+        registerCleanMatch(info, match);
       }
     }
 
-    // 1b. Juga periksa baris yang mungkin sudah punya tracking_no di cancelled_orders
-    const { data: gineeCancels, error: gErr } = await supabase
-      .from(GINEE_CANCELLATIONS_TABLE)
-      .select('tracking_no, barcode, order_sn, channel_order_sn, cancelled_at, reason, shop_name, channel, is_active')
-      .not('tracking_no', 'is', null)
-      .order('cancelled_at', { ascending: false })
-      .limit(1000);
-
-    if (gErr && uniqueGineeMap.size === 0) {
-      console.warn('[GineeSync] Gagal mengambil cancelled_orders dari Supabase Ginee:', gErr.message);
-      return { success: false, totalGinee: 0, newInserted: 0, error: gErr.message };
-    }
-
-    if (Array.isArray(gineeCancels)) {
-      for (const r of gineeCancels) {
-        const trk = String(r.tracking_no || '').trim().toUpperCase();
-        const oid = String(r.order_sn || '').trim().toUpperCase();
-        const chSn = String(r.channel_order_sn || '').trim().toUpperCase();
-        if (trk && isValidAwbFormat(trk) && trk !== oid && trk !== chSn && !uniqueGineeMap.has(trk)) {
-          uniqueGineeMap.set(trk, r);
-        }
-      }
-    }
-
+    // 2. Validasi status aktif di ginee_orders untuk mencegah pesanan siap kirim / terkirim masuk Data Cancel
     const allTrackings = Array.from(uniqueGineeMap.keys());
-    if (allTrackings.length === 0) {
-      return { success: true, totalGinee: 0, newInserted: 0 };
-    }
-
-    // 2b. Validasi status asli pesanan di ginee_orders:
-    // Saring dan jangan biarkan nomor resi yang statusnya aktif / kirim masuk ke Data Cancel Kalindo!
     const activeTrackings = new Set<string>();
     const activeChannelSns = new Set<string>();
     const candidateChannelSns = Array.from(
@@ -1199,49 +1464,48 @@ export async function syncGineeCancelledOrdersToKalindo(
       }
     }
 
-    // Jika ada nomor resi yang ternyata AKTIF di ginee_orders, bersihkan dari tabel Ginee cancelled_orders!
-    if (activeTrackings.size > 0) {
-      const activeList = Array.from(activeTrackings);
-      for (let i = 0; i < activeList.length; i += 100) {
-        const slice = activeList.slice(i, i + 100);
-        await supabase
-          .from(GINEE_CANCELLATIONS_TABLE)
-          .delete()
-          .in('tracking_no', slice);
-        await supabase
-          .from(GINEE_CANCELLATIONS_TABLE)
-          .delete()
-          .in('barcode', slice);
-      }
-    }
-
-    // 3. Periksa resi yang sudah ada di tabel cancelled_orders Supabase utama (chunking per 100)
-    const existingSet = new Set<string>();
+    // 3. Periksa resi yang sudah ada di tabel cancelled_orders Supabase utama (termasuk perbaiki jam cancelled_at bila masih geser)
+    const existingRowMap = new Map<string, { id: string; cancelled_at: string; cancelled_by: string }>();
     const chunkSize = 100;
     for (let i = 0; i < allTrackings.length; i += chunkSize) {
       const slice = allTrackings.slice(i, i + chunkSize);
       const { data: existingRows } = await targetClient
         .from('cancelled_orders')
-        .select('barcode')
+        .select('id, barcode, cancelled_at, cancelled_by')
         .in('barcode', slice);
 
       if (existingRows) {
         existingRows.forEach(x => {
-          if (x.barcode) existingSet.add(String(x.barcode).trim().toUpperCase());
+          if (x.barcode) {
+            existingRowMap.set(String(x.barcode).trim().toUpperCase(), x);
+          }
         });
       }
     }
 
-    // 4. Saring hanya data baru yang BENAR-BENAR BATAL dan BELUM ADA di tabel cancelled_orders utama
     const toInsert = Array.from(uniqueGineeMap.values()).filter(r => {
       const trk = String(r.tracking_no).trim().toUpperCase();
-      // MUTLAK: Jangan masukkan jika ternyata aktif di ginee_orders!
       if (activeTrackings.has(trk)) return false;
-      return !existingSet.has(trk);
+      return !existingRowMap.has(trk);
     });
 
+    // Perbaiki timestamp `cancelled_at` pada entri Ginee yg sudah ada jika masih memakai `lastUpdateAt` dan melenceng > 5 menit dari `externalUpdateAt`
+    for (const r of uniqueGineeMap.values()) {
+      const trk = String(r.tracking_no).trim().toUpperCase();
+      if (activeTrackings.has(trk)) continue;
+      const existing = existingRowMap.get(trk);
+      if (!existing || !isAutoGineeCancelSource(existing.cancelled_by)) continue;
+      const oldMs = new Date(existing.cancelled_at).getTime();
+      const newMs = new Date(r.cancelled_at).getTime();
+      if (!isNaN(oldMs) && !isNaN(newMs) && Math.abs(oldMs - newMs) > 5 * 60 * 1000) {
+        await targetClient
+          .from('cancelled_orders')
+          .update({ cancelled_at: r.cancelled_at })
+          .eq('id', existing.id);
+      }
+    }
+
     if (toInsert.length > 0) {
-      // 5. Masukkan data baru yang sah ke tabel cancelled_orders di Supabase utama
       const rowsToInsert = toInsert.map(r => ({
         barcode: String(r.tracking_no).trim().toUpperCase(),
         tracking_no: String(r.tracking_no).trim().toUpperCase(),
@@ -1266,28 +1530,656 @@ export async function syncGineeCancelledOrdersToKalindo(
         }
       }
 
-      console.log(`✓ [GineeSync] Berhasil menyinkronkan ${toInsert.length} data cancel baru dari Ginee ke Supabase utama!`);
+      console.log(`✓ [GineeSync] Berhasil menyinkronkan ${toInsert.length} data cancel baru (ketat hari sama WIB) ke Supabase utama!`);
     }
 
-    // 6. Pembersihan Otomatis di Supabase Utama Kalindo (Self-Healing):
-    // Jika ada nomor resi di cancelled_orders Kalindo yang berasal dari Ginee,
-    // tetapi nomor resi tersebut aktif/shipped di ginee_orders, HAPUS dari tabel cancelled_orders Kalindo!
+    // 6. Pembersihan Otomatis (Self-Healing):
+    // Bersihkan HANYA data otomatis Ginee ('%Ginee%' / 'Auto-Reconciliation AWB') yang:
+    //  a) Status ginee_orders ternyata aktif/bukan CANCELLED, ATAU
+    //  b) Sudah beda hari antara tanggal Batch Management (`batches.created_at` WIB) dan tanggal batal asli (`externalUpdateAt` WIB),
+    //     atau tidak ditemukan di `batch_items`.
+    //  Entri manual admin ('admin', 'admin2', 'Excel Import') TIDAK PERNAH disentuh!
+    let cleanedCount = 0;
     if (activeTrackings.size > 0) {
       const activeList = Array.from(activeTrackings);
       for (let i = 0; i < activeList.length; i += 100) {
         const slice = activeList.slice(i, i + 100);
-        await targetClient
+        const { data: delRows } = await targetClient
           .from('cancelled_orders')
           .delete()
           .in('barcode', slice)
-          .or('cancelled_by.ilike.%Ginee%,cancelled_by.eq.Auto-Reconciliation AWB');
+          .or('cancelled_by.ilike.%Ginee%,cancelled_by.eq.Auto-Reconciliation AWB')
+          .select('id');
+        if (Array.isArray(delRows)) cleanedCount += delRows.length;
       }
     }
 
-    return { success: true, totalGinee: uniqueGineeMap.size, newInserted: toInsert.length };
+    try {
+      const cleanupSince = new Date(Date.now() - (force ? 21 : 10) * 86400000).toISOString();
+      const { data: recentAutoCancels } = await targetClient
+        .from('cancelled_orders')
+        .select('id, barcode, order_sn, channel_order_sn, cancelled_at, cancelled_by')
+        .gte('cancelled_at', cleanupSince)
+        .or('cancelled_by.ilike.%Ginee%,cancelled_by.eq.Auto-Reconciliation AWB')
+        .limit(1500);
+
+      if (Array.isArray(recentAutoCancels) && recentAutoCancels.length > 0) {
+        const autoBarcodes = Array.from(
+          new Set(recentAutoCancels.map(r => String(r.barcode || '').trim().toUpperCase()).filter(Boolean))
+        );
+        const autoBatchLookup = await lookupPrintedBatchMap(targetClient, [], autoBarcodes);
+
+        // Ambil payload Ginee untuk memeriksa `externalUpdateAt` & status terbaru
+        const gineeStatusByKey = new Map<string, { status: string; effectiveIso: string | null }>();
+        const chKeys = Array.from(
+          new Set(recentAutoCancels.map(r => String(r.channel_order_sn || '').trim().toUpperCase()).filter(Boolean))
+        );
+        const ordKeys = Array.from(
+          new Set(recentAutoCancels.map(r => String(r.order_sn || '').trim().toUpperCase()).filter(Boolean))
+        );
+        for (let i = 0; i < chKeys.length; i += 80) {
+          const { data: gRows } = await supabase
+            .from(GINEE_ORDERS_TABLE)
+            .select('order_id, channel_order_sn, status, updated_at, raw_payload')
+            .in('channel_order_sn', chKeys.slice(i, i + 80));
+          if (Array.isArray(gRows)) {
+            gRows.forEach(gr => {
+              const eff = resolveEffectiveCancelIso(gr.raw_payload, gr.updated_at);
+              const val = { status: String(gr.status || '').toUpperCase().trim(), effectiveIso: eff };
+              if (gr.channel_order_sn) gineeStatusByKey.set(String(gr.channel_order_sn).trim().toUpperCase(), val);
+              if (gr.order_id) gineeStatusByKey.set(String(gr.order_id).trim().toUpperCase(), val);
+            });
+          }
+        }
+        const missingOrdKeys = ordKeys.filter(k => !gineeStatusByKey.has(k));
+        for (let i = 0; i < missingOrdKeys.length; i += 80) {
+          const { data: gRows } = await supabase
+            .from(GINEE_ORDERS_TABLE)
+            .select('order_id, channel_order_sn, status, updated_at, raw_payload')
+            .in('order_id', missingOrdKeys.slice(i, i + 80));
+          if (Array.isArray(gRows)) {
+            gRows.forEach(gr => {
+              const eff = resolveEffectiveCancelIso(gr.raw_payload, gr.updated_at);
+              const val = { status: String(gr.status || '').toUpperCase().trim(), effectiveIso: eff };
+              if (gr.order_id) gineeStatusByKey.set(String(gr.order_id).trim().toUpperCase(), val);
+              if (gr.channel_order_sn) gineeStatusByKey.set(String(gr.channel_order_sn).trim().toUpperCase(), val);
+            });
+          }
+        }
+
+        const dirtyIdsToDelete: any[] = [];
+        for (const row of recentAutoCancels) {
+          if (!isAutoGineeCancelSource(row.cancelled_by)) continue;
+          const bc = String(row.barcode || '').trim().toUpperCase();
+          if (!bc || !isValidAwbFormat(bc)) {
+            dirtyIdsToDelete.push(row.id);
+            continue;
+          }
+
+          const gInfo =
+            (row.channel_order_sn && gineeStatusByKey.get(String(row.channel_order_sn).trim().toUpperCase())) ||
+            (row.order_sn && gineeStatusByKey.get(String(row.order_sn).trim().toUpperCase()));
+
+          if (gInfo && gInfo.status && !['CANCELLED', 'CANCELED'].includes(gInfo.status)) {
+            dirtyIdsToDelete.push(row.id);
+            continue;
+          }
+
+          const batchInfo = autoBatchLookup.byBarcode.get(bc);
+          const trueCancelIso = gInfo?.effectiveIso || row.cancelled_at;
+          const trueCancelWib = toWibDateKey(trueCancelIso);
+
+          if (!batchInfo || !batchInfo.batchWibDate || !trueCancelWib || batchInfo.batchWibDate !== trueCancelWib) {
+            dirtyIdsToDelete.push(row.id);
+            continue;
+          }
+
+          // Jika hari sama tapi jam di DB masih mengarah ke `lastUpdateAt` (misal jam 01:32 WIB tgl 7), koreksi ke `externalUpdateAt` (tgl 6)
+          if (gInfo?.effectiveIso) {
+            const curMs = new Date(row.cancelled_at).getTime();
+            const effMs = new Date(gInfo.effectiveIso).getTime();
+            if (!isNaN(curMs) && !isNaN(effMs) && Math.abs(curMs - effMs) > 5 * 60 * 1000) {
+              await targetClient
+                .from('cancelled_orders')
+                .update({ cancelled_at: gInfo.effectiveIso })
+                .eq('id', row.id);
+            }
+          }
+        }
+
+        if (dirtyIdsToDelete.length > 0) {
+          for (let i = 0; i < dirtyIdsToDelete.length; i += 100) {
+            const slice = dirtyIdsToDelete.slice(i, i + 100);
+            const { error: delErr } = await targetClient
+              .from('cancelled_orders')
+              .delete()
+              .in('id', slice);
+            if (!delErr) cleanedCount += slice.length;
+          }
+          console.log(`🧹 [GineeSync] Membersihkan ${dirtyIdsToDelete.length} data cancel Ginee lama/lintas-hari dari cancelled_orders.`);
+        }
+      }
+    } catch (selfHealErr) {
+      console.warn('[GineeSync] Warning self-healing cross-day cleanup:', selfHealErr);
+    }
+
+    return { success: true, totalGinee: uniqueGineeMap.size, newInserted: toInsert.length, cleanedCount };
   } catch (err: any) {
     console.warn('[GineeSync] syncGineeCancelledOrdersToKalindo fatal error:', err);
     return { success: false, totalGinee: 0, newInserted: 0, error: err.message };
+  }
+}
+
+// ==============================================================================
+// PERSISTENSI RIWAYAT SCAN & KIRIM PER DEVICE_ID & SESI USER (SUPABASE VPS)
+// ==============================================================================
+
+export const GINEE_SCAN_KIRIM_HISTORY_TABLE = 'ginee_scan_kirim_history';
+
+export interface VpsScanKirimHistoryInput {
+  id: string;
+  trackingNo: string;
+  orderSn: string;
+  channelOrderSn?: string;
+  totalQty: number;
+  totalAmount: number;
+  timestamp: string;
+  platform?: string;
+  shopName?: string;
+  logisticsProvider?: string;
+  status: string;
+  source?: 'SCAN' | 'RANDOM_DEV';
+}
+
+export interface VpsScanKirimSessionContext {
+  deviceId: string;
+  userEmail?: string;
+  employeeName?: string;
+  sessionId?: string;
+}
+
+/**
+ * Mengembalikan tanggal kalender saat ini atau dari input dalam zona waktu WIB (Asia/Jakarta, UTC+7) berformat YYYY-MM-DD.
+ */
+export function getWibDateKey(input?: Date | number | string | null): string {
+  const d = input instanceof Date ? input : input ? new Date(input) : new Date();
+  const safeDate = Number.isNaN(d.getTime()) ? new Date() : d;
+  try {
+    const formatted = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(safeDate);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(formatted)) {
+      return formatted;
+    }
+  } catch {}
+  const wibMs = safeDate.getTime() + 7 * 60 * 60 * 1000;
+  const w = new Date(wibMs);
+  return `${w.getUTCFullYear()}-${String(w.getUTCMonth() + 1).padStart(2, '0')}-${String(w.getUTCDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Mengembalikan timestamp ISO awal hari ini pukul 00:00:00 WIB (UTC+7).
+ */
+export function getStartOfTodayWibIso(now?: Date | number): string {
+  return `${getWibDateKey(now)}T00:00:00+07:00`;
+}
+
+/**
+ * Menghapus otomatis Riwayat Scan & Kirim dari hari-hari sebelumnya (< 00:00:00 WIB hari ini)
+ * pada tabel ginee_scan_kirim_history di Supabase VPS.
+ */
+export async function deleteExpiredVpsScanKirimHistory(
+  deviceId: string,
+  userEmail?: string
+): Promise<boolean> {
+  if (!mainSupabase || !deviceId) return false;
+  try {
+    const startOfTodayWib = getStartOfTodayWibIso();
+    await mainSupabase
+      .from(GINEE_SCAN_KIRIM_HISTORY_TABLE)
+      .delete()
+      .eq('device_id', deviceId)
+      .lt('created_at', startOfTodayWib);
+
+    const cleanEmail = (userEmail || '').toLowerCase().trim();
+    if (cleanEmail) {
+      await mainSupabase
+        .from(GINEE_SCAN_KIRIM_HISTORY_TABLE)
+        .delete()
+        .eq('user_email', cleanEmail)
+        .lt('created_at', startOfTodayWib);
+    }
+    return true;
+  } catch (err: any) {
+    console.warn('[ScanKirimVPS] deleteExpiredVpsScanKirimHistory error:', err?.message || err);
+    return false;
+  }
+}
+
+/**
+ * Menyimpan satu atau banyak item Riwayat Scan & Kirim ke tabel ginee_scan_kirim_history di Supabase VPS.
+ */
+export async function saveScanKirimHistoryBatchToVps(
+  items: VpsScanKirimHistoryInput[],
+  ctx: VpsScanKirimSessionContext
+): Promise<boolean> {
+  if (!mainSupabase || !items || items.length === 0 || !ctx?.deviceId) return false;
+  try {
+    const cleanEmail = (ctx.userEmail || '').toLowerCase().trim();
+    const cleanEmployee = (ctx.employeeName || '').trim();
+    const cleanSessionId = (ctx.sessionId || `${cleanEmail.replace(/[^a-z0-9_-]/g, '_')}_${ctx.deviceId}`).trim();
+
+    const rows = items.map((item, idx) => ({
+      id: item.id,
+      device_id: ctx.deviceId,
+      user_email: cleanEmail,
+      employee_name: cleanEmployee,
+      session_id: cleanSessionId,
+      tracking_no: item.trackingNo,
+      order_sn: item.orderSn || '',
+      channel_order_sn: item.channelOrderSn || item.orderSn || '',
+      total_qty: Number(item.totalQty || 1),
+      total_amount: Number(item.totalAmount || 0),
+      platform: item.platform || 'Ginee OMS',
+      shop_name: item.shopName || '',
+      logistics_provider: item.logisticsProvider || '',
+      status: item.status || 'Siap Kirim',
+      scan_time_label: item.timestamp || '',
+      source: item.source || 'SCAN',
+      created_at: new Date(Date.now() - idx).toISOString(),
+    }));
+
+    const chunkSize = 100;
+    for (let i = 0; i < rows.length; i += chunkSize) {
+      const batch = rows.slice(i, i + chunkSize);
+      const { error } = await mainSupabase
+        .from(GINEE_SCAN_KIRIM_HISTORY_TABLE)
+        .upsert(batch, { onConflict: 'id' });
+      if (error) {
+        console.warn('[ScanKirimVPS] Gagal menyimpan batch riwayat scan:', error.message);
+        return false;
+      }
+    }
+    return true;
+  } catch (err: any) {
+    console.warn('[ScanKirimVPS] saveScanKirimHistoryBatchToVps error:', err?.message || err);
+    return false;
+  }
+}
+
+/**
+ * Mencari nomor resi kurir (AWB) asli dari batch_items (kolom barcode <-> order_id)
+ * maupun ginee_orders (kolom tracking_no) berdasarkan daftar No. Pesanan / Order ID.
+ */
+async function lookupAwbsByOrderIdsFromSupabase(identifiers: string[]): Promise<Map<string, string>> {
+  const awbMap = new Map<string, string>();
+  const uniqueIds = Array.from(
+    new Set(
+      (identifiers || [])
+        .map(v => String(v || '').trim().toUpperCase())
+        .filter(v => v.length >= 4 && v !== '-')
+    )
+  );
+  if (uniqueIds.length === 0) return awbMap;
+
+  // 1. Cek batch_items (kolom barcode = nomor resi AWB, order_id = No. Pesanan toko)
+  if (mainSupabase) {
+    for (let i = 0; i < uniqueIds.length; i += 80) {
+      const chunk = uniqueIds.slice(i, i + 80);
+      try {
+        const { data: batchRows } = await mainSupabase
+          .from('batch_items')
+          .select('barcode, order_id')
+          .in('order_id', chunk);
+        if (Array.isArray(batchRows)) {
+          for (const row of batchRows) {
+            const oid = String(row.order_id || '').trim().toUpperCase();
+            const bc = String(row.barcode || '').trim().toUpperCase();
+            if (oid && bc && isValidAwbFormat(bc) && bc !== oid && !awbMap.has(oid)) {
+              awbMap.set(oid, bc);
+            }
+          }
+        }
+      } catch {}
+    }
+  }
+
+  // 2. Fallback ke ginee_orders.tracking_no untuk yang belum ketemu di batch_items
+  const unresolved = uniqueIds.filter(id => !awbMap.has(id));
+  if (supabase && unresolved.length > 0) {
+    for (let i = 0; i < unresolved.length; i += 80) {
+      const chunk = unresolved.slice(i, i + 80);
+      try {
+        const { data: byChannel } = await supabase
+          .from(GINEE_ORDERS_TABLE)
+          .select('order_id, channel_order_sn, tracking_no')
+          .in('channel_order_sn', chunk)
+          .not('tracking_no', 'is', null);
+        if (Array.isArray(byChannel)) {
+          for (const row of byChannel) {
+            const trk = String(row.tracking_no || '').trim().toUpperCase();
+            if (!isValidAwbFormat(trk)) continue;
+            const csn = String(row.channel_order_sn || '').trim().toUpperCase();
+            const oid = String(row.order_id || '').trim().toUpperCase();
+            if (csn && !awbMap.has(csn)) awbMap.set(csn, trk);
+            if (oid && !awbMap.has(oid)) awbMap.set(oid, trk);
+          }
+        }
+      } catch {}
+    }
+  }
+
+  return awbMap;
+}
+
+/**
+ * Melengkapi field trackingNo (AWB kurir) pada daftar GineeOrder dari rawPayload, batch_items, dan ginee_orders.
+ */
+export async function resolveOrderTrackingsFromSupabase(orders: GineeOrder[]): Promise<GineeOrder[]> {
+  if (!orders || orders.length === 0) return [];
+
+  const lookupKeys: string[] = [];
+  for (const order of orders) {
+    if (!order) continue;
+    if (!isValidAwbFormat(order.trackingNo)) {
+      const fromPayload = extractOrderTrackingNo(order.rawPayload || order);
+      if (isValidAwbFormat(fromPayload)) {
+        order.trackingNo = fromPayload;
+      } else {
+        if (order.channelOrderSn) lookupKeys.push(order.channelOrderSn);
+        if (order.orderSn) lookupKeys.push(order.orderSn);
+      }
+    }
+  }
+
+  if (lookupKeys.length > 0) {
+    const awbMap = await lookupAwbsByOrderIdsFromSupabase(lookupKeys);
+    for (const order of orders) {
+      if (!order || isValidAwbFormat(order.trackingNo)) continue;
+      const csnKey = (order.channelOrderSn || '').trim().toUpperCase();
+      const oidKey = (order.orderSn || '').trim().toUpperCase();
+      const matchedAwb = (csnKey && awbMap.get(csnKey)) || (oidKey && awbMap.get(oidKey));
+      if (matchedAwb && isValidAwbFormat(matchedAwb)) {
+        order.trackingNo = matchedAwb;
+        order.allTrackingNos = Array.from(new Set([matchedAwb, ...(order.allTrackingNos || [])]));
+      }
+    }
+  }
+
+  return orders;
+}
+
+/**
+ * Mengambil pesanan acak yang PASTI memiliki Nomor Resi AWB valid + No. Pesanan dari Supabase VPS
+ * (menggabungkan batch_items.barcode <-> order_id dan detail ginee_orders).
+ */
+export async function fetchRandomOrdersWithValidAwbFromSupabase(count: number): Promise<GineeOrder[]> {
+  if (!mainSupabase || count <= 0) return [];
+  try {
+    const fetchLimit = Math.min(Math.max(count * 4, 120), 600);
+    const { data: batchRows, error } = await mainSupabase
+      .from('batch_items')
+      .select('barcode, order_id, msku, qty, created_at')
+      .not('order_id', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(fetchLimit);
+
+    if (error || !Array.isArray(batchRows) || batchRows.length === 0) return [];
+
+    const uniqueByKey = new Map<string, { barcode: string; orderId: string; msku?: string; qty: number }>();
+    for (const row of batchRows) {
+      const bc = String(row.barcode || '').trim().toUpperCase();
+      const oid = String(row.order_id || '').trim().toUpperCase();
+      if (!bc || !oid || bc === oid || !isValidAwbFormat(bc)) continue;
+      if (!uniqueByKey.has(bc)) {
+        uniqueByKey.set(bc, {
+          barcode: bc,
+          orderId: oid,
+          msku: row.msku ? String(row.msku) : undefined,
+          qty: Number(row.qty || 1),
+        });
+      }
+    }
+
+    const pool = Array.from(uniqueByKey.values());
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    const picked = pool.slice(0, count);
+    if (picked.length === 0) return [];
+
+    const orderMap = new Map<string, any>();
+    if (supabase) {
+      const orderIds = Array.from(new Set(picked.map(p => p.orderId)));
+      for (let i = 0; i < orderIds.length; i += 80) {
+        const chunk = orderIds.slice(i, i + 80);
+        const { data: gRows } = await supabase
+          .from(GINEE_ORDERS_TABLE)
+          .select('*')
+          .in('channel_order_sn', chunk);
+        if (Array.isArray(gRows)) {
+          for (const g of gRows) {
+            if (g.channel_order_sn) orderMap.set(String(g.channel_order_sn).trim().toUpperCase(), g);
+            if (g.order_id) orderMap.set(String(g.order_id).trim().toUpperCase(), g);
+          }
+        }
+      }
+    }
+
+    return picked.map(p => {
+      const g = orderMap.get(p.orderId);
+      return {
+        orderSn: g?.order_id || p.orderId,
+        channelOrderSn: g?.channel_order_sn || p.orderId,
+        platform: g?.channel || 'Marketplace',
+        shopName: g?.shop_name || 'Kalindo Store',
+        buyerName: g?.recipient_name || g?.buyer_name || '-',
+        orderStatus: g?.status || 'READY_TO_SHIP',
+        paymentStatus: 'PAID',
+        orderTime: g?.created_at_ginee || g?.created_at || new Date().toISOString(),
+        payTime: g?.payment_time || '-',
+        shipByTime: g?.ship_by_date || '-',
+        trackingNo: p.barcode,
+        logisticsProvider: g?.courier || 'Logistik Standar',
+        totalAmount: Number(g?.total_amount || 0),
+        currency: g?.currency || 'IDR',
+        items:
+          Array.isArray(g?.items) && g.items.length > 0
+            ? g.items
+            : [
+                {
+                  sku: p.msku || '-',
+                  msku: p.msku || '-',
+                  productName: g?.product_name || `Produk Pesanan (${p.orderId})`,
+                  qty: p.qty || 1,
+                },
+              ],
+        note: g?.buyer_note || '',
+        recipientName: g?.recipient_name || '-',
+        recipientPhone: g?.recipient_phone || '-',
+        recipientAddress: g?.recipient_address || '-',
+        allTrackingNos: [p.barcode],
+        rawPayload: g?.raw_payload || undefined,
+      } as GineeOrder;
+    });
+  } catch (err: any) {
+    console.warn('[ScanKirimVPS] fetchRandomOrdersWithValidAwbFromSupabase error:', err?.message || err);
+    return [];
+  }
+}
+
+/**
+ * Mengambil Riwayat Scan & Kirim hari ini (WIB) dari Supabase VPS berdasarkan device_id utama.
+ * Data dari hari WIB sebelumnya otomatis dihapus sebelum dimuat.
+ * Jika ada baris lama yang kolom tracking_no-nya berisi SO.../kosong, otomatis diperbaiki dari batch_items / ginee_orders.
+ * Jika device_id baru (mis. setelah hapus cache/data browser) dan hasilnya kosong,
+ * fallback otomatis membaca berdasarkan user_email agar riwayat hari ini tetap pulih.
+ */
+export async function fetchScanKirimHistoryFromVps(
+  deviceId: string,
+  userEmail?: string
+): Promise<VpsScanKirimHistoryInput[]> {
+  if (!mainSupabase || !deviceId) return [];
+  try {
+    await deleteExpiredVpsScanKirimHistory(deviceId, userEmail);
+
+    const todayWib = getWibDateKey();
+    const startOfTodayWib = getStartOfTodayWibIso();
+
+    const { data: byDevice, error: devErr } = await mainSupabase
+      .from(GINEE_SCAN_KIRIM_HISTORY_TABLE)
+      .select('*')
+      .eq('device_id', deviceId)
+      .gte('created_at', startOfTodayWib)
+      .order('created_at', { ascending: false })
+      .limit(500);
+
+    if (devErr) {
+      console.warn('[ScanKirimVPS] fetch by device_id warning:', devErr.message);
+      return [];
+    }
+
+    let rows = (byDevice || []).filter((r: any) => !r.created_at || getWibDateKey(r.created_at) === todayWib);
+
+    const cleanEmail = (userEmail || '').toLowerCase().trim();
+    if (rows.length === 0 && cleanEmail) {
+      const { data: byEmail, error: emailErr } = await mainSupabase
+        .from(GINEE_SCAN_KIRIM_HISTORY_TABLE)
+        .select('*')
+        .eq('user_email', cleanEmail)
+        .gte('created_at', startOfTodayWib)
+        .order('created_at', { ascending: false })
+        .limit(500);
+      if (!emailErr && byEmail && byEmail.length > 0) {
+        rows = byEmail.filter((r: any) => !r.created_at || getWibDateKey(r.created_at) === todayWib);
+      }
+    }
+
+    // Backfill tracking_no jika ada baris yang tersimpan dengan SO... / bukan AWB valid
+    const invalidRows = rows.filter((r: any) => !isValidAwbFormat(r.tracking_no));
+    if (invalidRows.length > 0) {
+      const lookupIds = invalidRows.flatMap((r: any) => [r.channel_order_sn, r.order_sn]).filter(Boolean);
+      const awbMap = await lookupAwbsByOrderIdsFromSupabase(lookupIds);
+      const fixes: { id: string; tracking_no: string }[] = [];
+
+      rows = rows.map((r: any) => {
+        if (isValidAwbFormat(r.tracking_no)) return r;
+        const csnKey = String(r.channel_order_sn || '').trim().toUpperCase();
+        const oidKey = String(r.order_sn || '').trim().toUpperCase();
+        const resolvedAwb = (csnKey && awbMap.get(csnKey)) || (oidKey && awbMap.get(oidKey));
+        if (resolvedAwb && isValidAwbFormat(resolvedAwb)) {
+          fixes.push({ id: String(r.id), tracking_no: resolvedAwb });
+          return { ...r, tracking_no: resolvedAwb };
+        }
+        return r;
+      });
+
+      if (fixes.length > 0) {
+        Promise.all(
+          fixes.map(f =>
+            mainSupabase
+              .from(GINEE_SCAN_KIRIM_HISTORY_TABLE)
+              .update({ tracking_no: f.tracking_no })
+              .eq('id', f.id)
+          )
+        ).catch(() => {});
+      }
+    }
+
+    return rows.map((r: any) => ({
+      id: String(r.id),
+      trackingNo: String(r.tracking_no || ''),
+      orderSn: String(r.channel_order_sn || r.order_sn || ''),
+      channelOrderSn: String(r.channel_order_sn || r.order_sn || ''),
+      totalQty: Number(r.total_qty || 1),
+      totalAmount: Number(r.total_amount || 0),
+      timestamp: String(r.scan_time_label || ''),
+      platform: String(r.platform || 'Ginee OMS'),
+      shopName: String(r.shop_name || ''),
+      logisticsProvider: String(r.logistics_provider || ''),
+      status: String(r.status || 'Siap Kirim'),
+      source: r.source === 'RANDOM_DEV' ? 'RANDOM_DEV' : 'SCAN',
+    }));
+  } catch (err: any) {
+    console.warn('[ScanKirimVPS] fetchScanKirimHistoryFromVps error:', err?.message || err);
+    return [];
+  }
+}
+
+/**
+ * Menghapus 1 item riwayat scan dari tabel ginee_scan_kirim_history di Supabase VPS.
+ */
+export async function deleteScanKirimHistoryItemFromVps(
+  deviceId: string,
+  itemId: string,
+  trackingNo?: string,
+  userEmail?: string
+): Promise<boolean> {
+  if (!mainSupabase || !deviceId) return false;
+  try {
+    if (itemId) {
+      await mainSupabase
+        .from(GINEE_SCAN_KIRIM_HISTORY_TABLE)
+        .delete()
+        .eq('id', itemId);
+    }
+    if (trackingNo) {
+      await mainSupabase
+        .from(GINEE_SCAN_KIRIM_HISTORY_TABLE)
+        .delete()
+        .eq('device_id', deviceId)
+        .eq('tracking_no', trackingNo);
+
+      const cleanEmail = (userEmail || '').toLowerCase().trim();
+      if (cleanEmail) {
+        await mainSupabase
+          .from(GINEE_SCAN_KIRIM_HISTORY_TABLE)
+          .delete()
+          .eq('user_email', cleanEmail)
+          .eq('tracking_no', trackingNo);
+      }
+    }
+    return true;
+  } catch (err: any) {
+    console.warn('[ScanKirimVPS] deleteScanKirimHistoryItemFromVps error:', err?.message || err);
+    return false;
+  }
+}
+
+/**
+ * Menghapus seluruh Riwayat Scan & Kirim milik perangkat (dan fallback email) di Supabase VPS.
+ */
+export async function clearScanKirimHistoryFromVps(
+  deviceId: string,
+  userEmail?: string
+): Promise<boolean> {
+  if (!mainSupabase || !deviceId) return false;
+  try {
+    const { error: devErr } = await mainSupabase
+      .from(GINEE_SCAN_KIRIM_HISTORY_TABLE)
+      .delete()
+      .eq('device_id', deviceId);
+
+    if (devErr) {
+      console.warn('[ScanKirimVPS] clear by device_id warning:', devErr.message);
+    }
+
+    const cleanEmail = (userEmail || '').toLowerCase().trim();
+    if (cleanEmail) {
+      await mainSupabase
+        .from(GINEE_SCAN_KIRIM_HISTORY_TABLE)
+        .delete()
+        .eq('user_email', cleanEmail);
+    }
+    return true;
+  } catch (err: any) {
+    console.warn('[ScanKirimVPS] clearScanKirimHistoryFromVps error:', err?.message || err);
+    return false;
   }
 }
 

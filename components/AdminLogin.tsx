@@ -532,17 +532,13 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBack }) => 
       >
         {/* Kolom Kiri: Brand & Ilustrasi (Desktop, Full-Bleed Top-Bottom & Left-Right) */}
         <aside
-          className={`relative hidden lg:flex lg:flex-col lg:justify-between p-10 xl:p-14 overflow-hidden ${
-            dark
-              ? 'bg-gradient-to-br from-[#3A2B18] to-[#241B10] text-[#FFF5E8]'
-              : 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B]'
-          }`}
+          className="relative hidden lg:flex lg:flex-col lg:justify-between p-10 xl:p-14 overflow-hidden bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B]"
         >
           <div className="relative z-10 max-w-md">
             <h1 className="text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight">
               Admin Portal
             </h1>
-            <p className={`mt-2.5 text-sm xl:text-base leading-relaxed ${dark ? 'text-[#FFF5E8]/80' : 'text-[#14142B]/80'}`}>
+            <p className="mt-2.5 text-sm xl:text-base leading-relaxed text-[#14142B]/80">
               Akses konsol manajemen untuk pengaturan peran, PIN, dan audit sistem Kalindo Scan.
             </p>
           </div>
@@ -551,7 +547,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBack }) => 
             {renderWarmAdminIllustration('w-full max-w-[26rem] xl:max-w-[29rem] h-auto drop-shadow-sm')}
           </div>
 
-          <div className={`relative z-10 flex items-center justify-between text-xs font-semibold ${dark ? 'text-[#FFF5E8]/65' : 'text-[#14142B]/70'}`}>
+          <div className="relative z-10 flex items-center justify-between text-xs font-semibold text-[#14142B]/70">
             <span>Warehouse Management Console</span>
             <span className="font-mono">v2.3 Cloud</span>
           </div>
@@ -561,7 +557,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBack }) => 
         <main
           className={`relative flex min-h-[100dvh] lg:h-[100dvh] w-full flex-col items-center justify-between gap-4 overflow-y-auto px-4 py-5 sm:px-6 lg:px-10 lg:py-6 ${
             dark
-              ? 'bg-[#241B10] lg:bg-[#16141A]'
+              ? 'bg-gradient-to-b from-[#FFC962] to-[#FDB447] lg:bg-none lg:bg-[#16141A]'
               : 'bg-gradient-to-b from-[#FFC962] to-[#FDB447] lg:bg-none lg:bg-[#FFF5E8]'
           }`}
         >
@@ -571,12 +567,12 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBack }) => 
           </div>
 
           {/* Mobile Header Branding */}
-          <header className="relative flex flex-col items-center text-center lg:hidden pt-2">
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${dark ? 'bg-white/10 text-[#FDBA4B]' : 'bg-[#FFFDF9] text-[#14142B]'}`}>
+          <header className="relative flex flex-col items-center text-center text-[#14142B] lg:hidden pt-2">
+            <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm bg-[#FFFDF9] text-[#14142B]">
               <Shield size={22} strokeWidth={2.2} />
             </div>
             <div className="mt-3 text-2xl font-extrabold tracking-tight">Admin Portal</div>
-            <p className={`mt-0.5 text-xs font-medium ${dark ? 'text-[#FFF5E8]/75' : 'text-[#14142B]/75'}`}>
+            <p className="mt-0.5 text-xs font-medium text-[#14142B]/75">
               Warehouse Management Console
             </p>
           </header>

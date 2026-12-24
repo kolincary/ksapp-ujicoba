@@ -1,6 +1,6 @@
 import { supabase as mainSupabase } from './supabaseClient';
 import { fetchGineeCredentialsFromSupabase } from './gineeCredentialsService';
-import { fetchGineeOrders, GineeApiConfig, GineeOrder } from './gineeService';
+import { fetchGineeOrders, fetchRecentCancelledGineeOrders, GineeApiConfig, GineeOrder } from './gineeService';
 import { saveGineeOrdersToSupabase, reconcileCancelledOrdersWithTrackings, syncGineeCancelledOrdersToKalindo } from './gineeSupabaseService';
 import { saveOrdersToIndexedDB, purgeExpiredOrdersFromIndexedDB } from './gineeIndexedDb';
 
@@ -15,9 +15,13 @@ export interface GineeSyncGlobalState {
 }
 
 const SETTING_KEY = 'ginee_sync_state';
+const FAST_CANCEL_SETTING_KEY = 'ginee_fast_cancel_state';
 const GINEE_SYNC_ENABLED_KEY = 'ginee_sync_enabled';
-const SYNC_THROTTLE_MS = 2 * 60 * 1000; // 2 menit interval sinkronisasi antar PC (tetap cepat & realtime)
-const LOCK_TIMEOUT_MS = 3 * 60 * 1000;   // 3 menit batas lock jika ada PC crash/freeze
+const SYNC_THROTTLE_MS = 3 * 60 * 1000;        // 3 menit interval sinkronisasi penuh (ribuan pesanan aktif+batal)
+const FAST_CANCEL_THROTTLE_MS = 20 * 1000;     // 20 detik throttle antar PC untuk poller cancel-only kilat
+const FAST_CANCEL_POLL_MS = 25 * 1000;         // 25 detik interval poller cancel-only
+const LOCK_TIMEOUT_MS = 3 * 60 * 1000;         // 3 menit batas lock jika ada PC crash/freeze
+const FAST_LOCK_TIMEOUT_MS = 45 * 1000;        // 45 detik batas lock fast cancel poller
 
 /**
  * Memeriksa apakah fitur sinkronisasi Ginee diaktifkan secara global (ON/OFF).
@@ -157,11 +161,11 @@ export async function acquireGlobalSyncLock(
     }
   }
 
-  // 2. Throttling: Jika bukan sinkron manual, cek apakah sudah pernah disinkron oleh PC manapun dalam 15 menit terakhir
+  // 2. Throttling: Jika bukan sinkron manual, cek apakah sudah pernah disinkron oleh PC manapun dalam 3 menit terakhir
   if (!isManual && state.last_sync_time) {
     const lastSyncMs = new Date(state.last_sync_time).getTime();
     if (!isNaN(lastSyncMs) && now - lastSyncMs < SYNC_THROTTLE_MS) {
-      console.log(`[GineeGlobalSync] Data di Supabase masih segar (<15 menit lalu oleh ${state.synced_by || 'PC lain'}). Sinkron Ginee Open API dilewati.`);
+      console.log(`[GineeGlobalSync] Data di Supabase masih segar (<3 menit lalu oleh ${state.synced_by || 'PC lain'}). Sinkron penuh Ginee Open API dilewati.`);
       return { canSync: false, reason: 'FRESH', state };
     }
   }
@@ -267,7 +271,7 @@ export async function runGlobalGineeBackgroundSync(options: {
       skipped: true,
       reason: lockResult.reason === 'LOCKED'
         ? `Sedang disinkronkan oleh ${lockResult.state.synced_by || 'PC lain'}`
-        : 'Data sudah tersinkron baru (<15 menit lalu)',
+        : 'Data sudah tersinkron baru (<3 menit lalu)',
       count: lockResult.state.orders_count
     };
   }
@@ -374,25 +378,141 @@ export async function runGlobalGineeBackgroundSync(options: {
 }
 
 /**
+ * Fast Cancel-Only Poller (Ringan & Hampir Real-Time ~25 detik):
+ * Hanya memeriksa pesanan CANCELLED terbaru di Ginee OMS (1 API call ringan) dengan distributed mutex di VPS
+ * sehingga hanya 1 PC dari seluruh gudang yang mengecek, lalu hasilnya menyebar dalam milidetik via Supabase Realtime.
+ */
+export async function runFastGineeCancelSync(): Promise<{ success: boolean; count: number; skipped?: boolean }> {
+  try {
+    const isEnabled = await isGineeSyncEnabled();
+    if (!isEnabled) return { success: true, count: 0, skipped: true };
+
+    const clientId = getLocalClientId();
+    const now = Date.now();
+
+    const { data: settingRow } = await mainSupabase
+      .from('app_settings')
+      .select('setting_value')
+      .eq('setting_key', FAST_CANCEL_SETTING_KEY)
+      .maybeSingle();
+
+    let state: { last_sync_time?: string | null; status?: string; locked_until?: string | null; synced_by?: string | null } = {};
+    if (settingRow?.setting_value) {
+      try {
+        state = typeof settingRow.setting_value === 'string' ? JSON.parse(settingRow.setting_value) : settingRow.setting_value;
+      } catch {}
+    }
+
+    if (state.status === 'SYNCING' && state.locked_until) {
+      const lockMs = new Date(state.locked_until).getTime();
+      if (!isNaN(lockMs) && lockMs > now) {
+        return { success: true, count: 0, skipped: true };
+      }
+    }
+
+    if (state.last_sync_time) {
+      const lastMs = new Date(state.last_sync_time).getTime();
+      if (!isNaN(lastMs) && now - lastMs < FAST_CANCEL_THROTTLE_MS) {
+        return { success: true, count: 0, skipped: true };
+      }
+    }
+
+    await mainSupabase.from('app_settings').upsert({
+      setting_key: FAST_CANCEL_SETTING_KEY,
+      setting_value: JSON.stringify({
+        last_sync_time: state.last_sync_time || null,
+        status: 'SYNCING',
+        locked_until: new Date(now + FAST_LOCK_TIMEOUT_MS).toISOString(),
+        synced_by: clientId,
+      }),
+    }, { onConflict: 'setting_key' });
+
+    const cred = await fetchGineeCredentialsFromSupabase();
+    if (!cred.appKey || !cred.appSecret) {
+      await mainSupabase.from('app_settings').upsert({
+        setting_key: FAST_CANCEL_SETTING_KEY,
+        setting_value: JSON.stringify({ last_sync_time: state.last_sync_time || null, status: 'IDLE', locked_until: null, synced_by: clientId }),
+      }, { onConflict: 'setting_key' });
+      return { success: false, count: 0 };
+    }
+
+    const config: GineeApiConfig = {
+      appKey: cred.appKey,
+      appSecret: cred.appSecret,
+      country: cred.country || 'ID',
+      proxyMode: cred.proxyMode || 'auto',
+      customProxyUrl: cred.customProxyUrl || '',
+    };
+
+    // Tarik hanya CANCELLED terbaru (jendela mundur aman 45 menit dari last_sync_time)
+    const baseMs = state.last_sync_time ? new Date(state.last_sync_time).getTime() : (now - 45 * 60 * 1000);
+    const sinceIso = new Date(Math.min(baseMs - 10 * 60 * 1000, now - 30 * 60 * 1000)).toISOString();
+    const recentCancels = await fetchRecentCancelledGineeOrders({ config, sinceIso, maxPages: 3 });
+
+    if (recentCancels.length > 0) {
+      await saveGineeOrdersToSupabase(recentCancels);
+      await syncGineeCancelledOrdersToKalindo();
+    }
+
+    await mainSupabase.from('app_settings').upsert({
+      setting_key: FAST_CANCEL_SETTING_KEY,
+      setting_value: JSON.stringify({
+        last_sync_time: new Date().toISOString(),
+        status: 'IDLE',
+        locked_until: null,
+        synced_by: clientId,
+        last_count: recentCancels.length,
+      }),
+    }, { onConflict: 'setting_key' });
+
+    return { success: true, count: recentCancels.length };
+  } catch (err) {
+    console.warn('[FastCancelSync] Notice:', err);
+    return { success: false, count: 0 };
+  }
+}
+
+/**
  * Inisialisasi scheduler otomatis di level aplikasi (App.tsx)
- * Berjalan di latar belakang di MENU APAPUN tanpa mengganggu user.
+ * - Fast Cancel-Only Poller: setiap 25 detik (hanya 1 API call ringan status CANCELLED)
+ * - Full Sync Lengkap: setiap 3 menit (menjaga Pesanan 90 Hari & Scan Kirim)
  */
 let isSchedulerRunning = false;
 export function initGineeGlobalSyncScheduler(): void {
   if (isSchedulerRunning) return;
   isSchedulerRunning = true;
 
-  // 1. Eksekusi pertama kali 5 detik setelah aplikasi terbuka (memberi waktu UI render mulus)
+  // 1. Eksekusi pertama kali setelah render awal
+  setTimeout(() => {
+    runFastGineeCancelSync().catch(() => {});
+  }, 3000);
+
   setTimeout(() => {
     runGlobalGineeBackgroundSync({ isManual: false }).catch(err => {
       console.warn('[GineeGlobalSync] Initial background sync error:', err);
     });
-  }, 5000);
+  }, 6000);
 
-  // 2. Cek berkala setiap 2 menit (menjaga data tetap update & realtime)
+  // 2. Fast Cancel Poller tiap 25 detik (auto-pause jika tab disembunyikan)
   setInterval(() => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    runFastGineeCancelSync().catch(() => {});
+  }, FAST_CANCEL_POLL_MS);
+
+  // 3. Full background sync tiap 3 menit
+  setInterval(() => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     runGlobalGineeBackgroundSync({ isManual: false }).catch(err => {
       console.warn('[GineeGlobalSync] Periodic background sync error:', err);
     });
-  }, 2 * 60 * 1000);
+  }, 3 * 60 * 1000);
+
+  // 4. Trigger cepat saat user kembali membuka tab aplikasi
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        runFastGineeCancelSync().catch(() => {});
+      }
+    });
+  }
 }

@@ -2353,122 +2353,10 @@ export async function fetchGineeOrders(params: {
       }
 
       for (const raw of cancelList) {
-        const orderId = raw.orderId || raw.orderSn || raw.orderNo || raw.id || raw.externalOrderId;
-        if (!orderId) continue;
-
-        // JANGAN PERNAH menandai pesanan aktif / dikirim / siap kirim / sedang dibatalkan sebagai CANCELLED!
-        const rawStatusVal = String(raw.orderStatus || raw.status || '').toUpperCase().trim();
-        if (
-          ['READY_TO_SHIP', 'SHIPPED', 'DELIVERED', 'PROCESSED', 'PAID', 'COMPLETED', 'FINISHED', 'SUCCESS', 'SIAP_DIKIRIM', 'DIKIRIM', 'SELESAI'].includes(rawStatusVal) ||
-          rawStatusVal.includes('READY') ||
-          rawStatusVal.includes('SHIP') ||
-          rawStatusVal.includes('DELIVER') ||
-          rawStatusVal.includes('PROCESS') ||
-          rawStatusVal.includes('SIAP') ||
-          rawStatusVal.includes('KEMAS') ||
-          rawStatusVal.includes('SEDANG DIBATALKAN') ||
-          rawStatusVal.includes('SEDANG_DIBATALKAN') ||
-          rawStatusVal.includes('IN_CANCEL') ||
-          rawStatusVal.includes('APPLY_CANCEL') ||
-          rawStatusVal.includes('CANCEL_PENDING') ||
-          rawStatusVal.includes('CANCEL_REQUEST')
-        ) {
-          continue;
+        const cancelledOrder = mapRawCancelledOrder(raw, knownMap);
+        if (cancelledOrder) {
+          allOrdersMap.set(cancelledOrder.orderSn, cancelledOrder);
         }
-
-        if (!rawStatusVal.includes('CANCEL') && !rawStatusVal.includes('BATAL') && !rawStatusVal.includes('DIBATALKAN')) {
-          continue;
-        }
-
-        const externalSn = raw.externalOrderSn || raw.externalOrderId || raw.channelOrderNo || raw.channelOrderSn || raw.orderNumber || raw.orderNo || orderId;
-        const lookupKey = orderId.toUpperCase();
-        const extLookupKey = String(externalSn).toUpperCase();
-        const knownMatch = knownMap.get(lookupKey) || knownMap.get(extLookupKey);
-
-        const extractedTracking = extractOrderTrackingNo(raw);
-        const allTrackings = extractAllTrackingNos(raw);
-        const resolvedTrackingNo =
-          extractedTracking !== '-'
-            ? extractedTracking
-            : (knownMatch?.trackingNo && knownMatch.trackingNo !== '-' ? knownMatch.trackingNo : '-');
-
-        const resolvedCourier =
-          raw.logisticsProvider ||
-          raw.logisticsName ||
-          raw.shippingCarrier ||
-          raw.carrierName ||
-          raw.logistics?.[0]?.logisticsProviderName ||
-          knownMatch?.logisticsProvider ||
-          'J&T Express';
-
-        const rawItemsList = extractRawOrderItems(raw);
-        let items: GineeOrderItem[] = rawItemsList.map((item: any) => {
-          const rawMsku = item.msku || item.masterSku || item.sku || '';
-          const cleanMsku = rawMsku && !['JOYKO-PROD', 'JOYKO-RESI', 'JOYKO-GEN', 'BAG-RSB-100-12X20'].includes(String(rawMsku).trim())
-            ? String(rawMsku).trim()
-            : '-';
-          return {
-            sku: item.sku || cleanMsku || '-',
-            msku: cleanMsku,
-            productName: item.masterVariationName || item.productName || item.itemName || 'Produk Pesanan Ginee',
-            variant: item.variant || '',
-            qty: Number(item.qty || item.quantity || 1),
-            price: Number(item.price || 0),
-          };
-        });
-
-        if (items.length === 0 && knownMatch?.items && knownMatch.items.length > 0) {
-          items = knownMatch.items;
-        }
-        if (items.length === 0) {
-          items = [{
-            sku: '-',
-            msku: '-',
-            productName: `Produk Pesanan (${raw.totalQuantity || 1} item)`,
-            variant: '',
-            qty: Number(raw.totalQuantity || 1),
-            price: Number(raw.totalAmount || 0) / (Number(raw.totalQuantity) || 1),
-          }];
-        }
-
-        const combinedTrackings = new Set<string>();
-        if (resolvedTrackingNo && resolvedTrackingNo !== '-') combinedTrackings.add(resolvedTrackingNo);
-        allTrackings.forEach(t => combinedTrackings.add(t));
-        if (knownMatch?.allTrackingNos) {
-          knownMatch.allTrackingNos.forEach(t => combinedTrackings.add(t));
-        }
-
-        const cancelledOrder: GineeOrder = {
-          orderSn: orderId,
-          channelOrderSn: externalSn,
-          platform: mapChannelToPlatform(raw.channelId || raw.channel || raw.platform || raw.channelName),
-          shopName: resolveShopName(raw.shopName || raw.externalShopId || raw.shopId || raw.storeName, raw.channelId || raw.channel || raw.platform),
-          buyerName: raw.customerName || raw.buyerName || raw.recipientInfo?.name || knownMatch?.buyerName || '-',
-          orderStatus: 'CANCELLED',
-          paymentStatus: raw.payAt || raw.payTime ? 'PAID' : (raw.paymentStatus || knownMatch?.paymentStatus || 'UNPAID'),
-          paymentMethod: raw.paymentMethod || knownMatch?.paymentMethod || 'Non COD',
-          isCod: Boolean(raw.isCod || raw.cod || knownMatch?.isCod),
-          isPreOrder: Boolean(raw.isPreOrder || knownMatch?.isPreOrder),
-          labelPrinted: Boolean(raw.isPrintWaybill || raw.labelPrinted || knownMatch?.labelPrinted || (resolvedTrackingNo && resolvedTrackingNo !== '-' && isValidAwbFormat(resolvedTrackingNo))),
-          orderTime: raw.createAt || raw.orderTime || raw.createTime || knownMatch?.orderTime || new Date().toISOString(),
-          payTime: raw.payAt || raw.payTime || knownMatch?.payTime || '-',
-          shipByTime: raw.promisedToShipBefore || raw.shipByDate || knownMatch?.shipByTime || '-',
-          trackingNo: resolvedTrackingNo,
-          logisticsProvider: resolvedCourier,
-          totalAmount: Number(raw.totalAmount || raw.orderAmount || knownMatch?.totalAmount || 0),
-          currency: raw.currency || 'IDR',
-          items,
-          note: raw.note || raw.remark || knownMatch?.note || '',
-          recipientName: raw.recipientInfo?.name || raw.recipientName || knownMatch?.recipientName || '-',
-          recipientPhone: raw.recipientInfo?.phone || raw.recipientPhone || knownMatch?.recipientPhone || '-',
-          recipientAddress: raw.recipientInfo?.address || raw.recipientAddress || knownMatch?.recipientAddress || '-',
-          outboundNo: raw.outboundNo || knownMatch?.outboundNo || `So-Cancel-${orderId}`,
-          warehouseName: raw.warehouseName || knownMatch?.warehouseName || 'DefaultWarehouse',
-          allTrackingNos: Array.from(combinedTrackings),
-          rawPayload: raw,
-        };
-
-        allOrdersMap.set(orderId, cancelledOrder);
       }
 
       if (cancelList.length < 100) {
@@ -2498,6 +2386,193 @@ export async function fetchGineeOrders(params: {
   saveGineeOrdersToStorage(result);
 
   return result;
+}
+
+/**
+ * Shared helper untuk memetakan raw order Ginee status CANCELLED menjadi objek GineeOrder.
+ * Mengabaikan pesanan aktif/dikirim/IN_CANCEL/APPLY_CANCEL.
+ */
+function mapRawCancelledOrder(
+  raw: any,
+  knownMap?: Map<string, GineeOrder>
+): GineeOrder | null {
+  const orderId = raw?.orderId || raw?.orderSn || raw?.orderNo || raw?.id || raw?.externalOrderId;
+  if (!orderId) return null;
+
+  const rawStatusVal = String(raw.orderStatus || raw.status || '').toUpperCase().trim();
+  if (
+    ['READY_TO_SHIP', 'SHIPPED', 'DELIVERED', 'PROCESSED', 'PAID', 'COMPLETED', 'FINISHED', 'SUCCESS', 'SIAP_DIKIRIM', 'DIKIRIM', 'SELESAI'].includes(rawStatusVal) ||
+    rawStatusVal.includes('READY') ||
+    rawStatusVal.includes('SHIP') ||
+    rawStatusVal.includes('DELIVER') ||
+    rawStatusVal.includes('PROCESS') ||
+    rawStatusVal.includes('SIAP') ||
+    rawStatusVal.includes('KEMAS') ||
+    rawStatusVal.includes('SEDANG DIBATALKAN') ||
+    rawStatusVal.includes('SEDANG_DIBATALKAN') ||
+    rawStatusVal.includes('IN_CANCEL') ||
+    rawStatusVal.includes('APPLY_CANCEL') ||
+    rawStatusVal.includes('CANCEL_PENDING') ||
+    rawStatusVal.includes('CANCEL_REQUEST')
+  ) {
+    return null;
+  }
+
+  if (!rawStatusVal.includes('CANCEL') && !rawStatusVal.includes('BATAL') && !rawStatusVal.includes('DIBATALKAN')) {
+    return null;
+  }
+
+  const externalSn = raw.externalOrderSn || raw.externalOrderId || raw.channelOrderNo || raw.channelOrderSn || raw.orderNumber || raw.orderNo || orderId;
+  const knownMatch = knownMap ? (knownMap.get(String(orderId).toUpperCase()) || knownMap.get(String(externalSn).toUpperCase())) : undefined;
+
+  const extractedTracking = extractOrderTrackingNo(raw);
+  const allTrackings = extractAllTrackingNos(raw);
+  const resolvedTrackingNo =
+    extractedTracking !== '-'
+      ? extractedTracking
+      : (knownMatch?.trackingNo && knownMatch.trackingNo !== '-' ? knownMatch.trackingNo : '-');
+
+  const resolvedCourier =
+    raw.logisticsProvider ||
+    raw.logisticsName ||
+    raw.shippingCarrier ||
+    raw.carrierName ||
+    raw.logistics?.[0]?.logisticsProviderName ||
+    knownMatch?.logisticsProvider ||
+    'J&T Express';
+
+  const rawItemsList = extractRawOrderItems(raw);
+  let items: GineeOrderItem[] = rawItemsList.map((item: any) => {
+    const rawMsku = item.msku || item.masterSku || item.sku || '';
+    const cleanMsku = rawMsku && !['JOYKO-PROD', 'JOYKO-RESI', 'JOYKO-GEN', 'BAG-RSB-100-12X20'].includes(String(rawMsku).trim())
+      ? String(rawMsku).trim()
+      : '-';
+    return {
+      sku: item.sku || cleanMsku || '-',
+      msku: cleanMsku,
+      productName: item.masterVariationName || item.productName || item.itemName || 'Produk Pesanan Ginee',
+      variant: item.variant || '',
+      qty: Number(item.qty || item.quantity || 1),
+      price: Number(item.price || 0),
+    };
+  });
+
+  if (items.length === 0 && knownMatch?.items && knownMatch.items.length > 0) {
+    items = knownMatch.items;
+  }
+  if (items.length === 0) {
+    items = [{
+      sku: '-',
+      msku: '-',
+      productName: `Produk Pesanan (${raw.totalQuantity || 1} item)`,
+      variant: '',
+      qty: Number(raw.totalQuantity || 1),
+      price: Number(raw.totalAmount || 0) / (Number(raw.totalQuantity) || 1),
+    }];
+  }
+
+  const combinedTrackings = new Set<string>();
+  if (resolvedTrackingNo && resolvedTrackingNo !== '-') combinedTrackings.add(resolvedTrackingNo);
+  allTrackings.forEach(t => combinedTrackings.add(t));
+  if (knownMatch?.allTrackingNos) {
+    knownMatch.allTrackingNos.forEach(t => combinedTrackings.add(t));
+  }
+
+  return {
+    orderSn: orderId,
+    channelOrderSn: externalSn,
+    platform: mapChannelToPlatform(raw.channelId || raw.channel || raw.platform || raw.channelName),
+    shopName: resolveShopName(raw.shopName || raw.externalShopId || raw.shopId || raw.storeName, raw.channelId || raw.channel || raw.platform),
+    buyerName: raw.customerName || raw.buyerName || raw.recipientInfo?.name || knownMatch?.buyerName || '-',
+    orderStatus: 'CANCELLED',
+    paymentStatus: raw.payAt || raw.payTime ? 'PAID' : (raw.paymentStatus || knownMatch?.paymentStatus || 'UNPAID'),
+    paymentMethod: raw.paymentMethod || knownMatch?.paymentMethod || 'Non COD',
+    isCod: Boolean(raw.isCod || raw.cod || knownMatch?.isCod),
+    isPreOrder: Boolean(raw.isPreOrder || knownMatch?.isPreOrder),
+    labelPrinted: Boolean(raw.isPrintWaybill || raw.labelPrinted || knownMatch?.labelPrinted || (resolvedTrackingNo && resolvedTrackingNo !== '-' && isValidAwbFormat(resolvedTrackingNo))),
+    orderTime: raw.createAt || raw.orderTime || raw.createTime || knownMatch?.orderTime || new Date().toISOString(),
+    payTime: raw.payAt || raw.payTime || knownMatch?.payTime || '-',
+    shipByTime: raw.promisedToShipBefore || raw.shipByDate || knownMatch?.shipByTime || '-',
+    trackingNo: resolvedTrackingNo,
+    logisticsProvider: resolvedCourier,
+    totalAmount: Number(raw.totalAmount || raw.orderAmount || knownMatch?.totalAmount || 0),
+    currency: raw.currency || 'IDR',
+    items,
+    note: raw.note || raw.remark || knownMatch?.note || '',
+    recipientName: raw.recipientInfo?.name || raw.recipientName || knownMatch?.recipientName || '-',
+    recipientPhone: raw.recipientInfo?.phone || raw.recipientPhone || knownMatch?.recipientPhone || '-',
+    recipientAddress: raw.recipientInfo?.address || raw.recipientAddress || knownMatch?.recipientAddress || '-',
+    outboundNo: raw.outboundNo || knownMatch?.outboundNo || `So-Cancel-${orderId}`,
+    warehouseName: raw.warehouseName || knownMatch?.warehouseName || 'DefaultWarehouse',
+    allTrackingNos: Array.from(combinedTrackings),
+    rawPayload: raw,
+  };
+}
+
+/**
+ * Jalur Kilat (Fast Cancel-Only Poller): HANYA mengambil pesanan status CANCELLED terbaru
+ * (biasanya 0-20 item / 1 API call <0,5 detik), tanpa menarik ribuan pesanan aktif.
+ */
+export async function fetchRecentCancelledGineeOrders(params: {
+  config: GineeApiConfig;
+  sinceIso: string;
+  untilIso?: string;
+  maxPages?: number;
+}): Promise<GineeOrder[]> {
+  const { config, sinceIso, untilIso, maxPages = 3 } = params;
+  if (!config.appKey || !config.appSecret) return [];
+
+  const endpoint = '/openapi/v3/oms/order/list';
+  const endTime = untilIso ? new Date(untilIso) : new Date();
+  let startTime = new Date(sinceIso);
+  if (isNaN(startTime.getTime())) {
+    startTime = new Date(endTime.getTime() - 45 * 60 * 1000);
+  }
+  // Batas maksimal selisih Ginee OMS adalah 14 hari
+  if (endTime.getTime() - startTime.getTime() > 14 * 86400000) {
+    startTime = new Date(endTime.getTime() - 14 * 86400000 + 3600000);
+  }
+
+  const knownMap = new Map<string, GineeOrder>();
+  for (const ko of getMergedGineeOrders()) {
+    knownMap.set(ko.orderSn.toUpperCase(), ko);
+    if (ko.channelOrderSn) knownMap.set(ko.channelOrderSn.toUpperCase(), ko);
+  }
+
+  const resultMap = new Map<string, GineeOrder>();
+  let page = 0;
+  let hasMore = true;
+
+  while (hasMore && page < maxPages) {
+    const reqBody = {
+      page,
+      size: 100,
+      lastUpdateSince: startTime.toISOString(),
+      lastUpdateTo: endTime.toISOString(),
+      orderStatus: 'CANCELLED',
+    };
+    const cancelRes = await callGineeProxy(endpoint, 'POST', reqBody, config);
+    const dataObj = cancelRes?.data || cancelRes || {};
+    const list: any[] = dataObj.content || dataObj.list || dataObj.orders || (Array.isArray(dataObj) ? dataObj : []);
+    if (!Array.isArray(list) || list.length === 0) {
+      hasMore = false;
+      break;
+    }
+
+    for (const raw of list) {
+      const mapped = mapRawCancelledOrder(raw, knownMap);
+      if (mapped) resultMap.set(mapped.orderSn, mapped);
+    }
+
+    if (list.length < 100) {
+      hasMore = false;
+    } else {
+      page++;
+      await new Promise(r => setTimeout(r, 150));
+    }
+  }
+
+  return Array.from(resultMap.values());
 }
 
 // ─── Test Connection with V3 Endpoint ───────────────────────────────────────

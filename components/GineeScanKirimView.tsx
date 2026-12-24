@@ -29,6 +29,7 @@ import {
   Crop,
   Sparkles,
   FileSpreadsheet,
+  Shuffle,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { runGlobalGineeBackgroundSync, getGlobalGineeSyncState } from '../services/gineeGlobalSyncService';
@@ -59,6 +60,7 @@ import {
   extractAllTrackingNos,
   chunkDateRange,
   syncRolling3DaysOrdersToFirestore,
+  isValidAwbFormat,
 } from '../services/gineeService';
 import {
   saveOrdersToIndexedDB,
@@ -101,8 +103,22 @@ import {
   subscribeGineeCredentialsRealtime,
   getLocalGineeCredentials,
 } from '../services/gineeCredentialsService';
+import {
+  saveScanKirimHistoryBatchToVps,
+  fetchScanKirimHistoryFromVps,
+  deleteScanKirimHistoryItemFromVps,
+  clearScanKirimHistoryFromVps,
+  deleteExpiredVpsScanKirimHistory,
+  resolveOrderTrackingsFromSupabase,
+  fetchRandomOrdersWithValidAwbFromSupabase,
+  getWibDateKey,
+  VpsScanKirimHistoryInput,
+} from '../services/gineeSupabaseService';
+import { getDeviceId } from '../services/deviceTracker';
 import { GineeScanLogisticsIcon } from './GineeScanLogisticsIcon';
 import { ScannerModal } from './ScannerModal';
+
+const SCAN_HISTORY_WIB_DATE_KEY = 'ginee_scan_history_wib_date';
 
 interface GineeScanKirimViewProps {
   isDarkMode?: boolean;
@@ -119,6 +135,7 @@ interface ScanHistoryItem {
   platform: string;
   shopName: string;
   status: string;
+  scanWibDate?: string;
 }
 
 // Global in-memory cache untuk endpoint Ginee terdeteksi
@@ -239,13 +256,26 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
   const [scannedResiDisplay, setScannedResiDisplay] = useState<string>('--');
   const [scannedLogisticsDisplay, setScannedLogisticsDisplay] = useState<string>('--');
 
-  // History list for "Riwayat Scan" (Disimpan permanen di localStorage & IndexedDB)
+  // History list for "Riwayat Scan" (Otomatis reset jika ganti hari kalender WIB)
   const [scanHistory, setScanHistory] = useState<ScanHistoryItem[]>(() => {
+    const todayWib = getWibDateKey();
     try {
+      const savedWibDate = localStorage.getItem(SCAN_HISTORY_WIB_DATE_KEY);
+      if (savedWibDate && savedWibDate !== todayWib) {
+        localStorage.setItem('ginee_scan_history', '[]');
+        sessionStorage.setItem('ginee_scan_history', '[]');
+        localStorage.setItem(SCAN_HISTORY_WIB_DATE_KEY, todayWib);
+        return [];
+      }
+      if (!savedWibDate) {
+        localStorage.setItem(SCAN_HISTORY_WIB_DATE_KEY, todayWib);
+      }
       const saved = localStorage.getItem('ginee_scan_history') || sessionStorage.getItem('ginee_scan_history');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.filter((item: ScanHistoryItem) => !item.scanWibDate || item.scanWibDate === todayWib);
+        }
       }
       return [];
     } catch {
@@ -255,18 +285,84 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
 
   // Sinkronisasi otomatis scanHistory ke localStorage & sessionStorage agar saat refresh tetap utuh
   const isInitialMount = useRef(true);
+  const historyClearedInSessionRef = useRef(false);
+  const activeWibDateRef = useRef<string>(getWibDateKey());
+
+  const getScanKirimSessionContext = () => {
+    const deviceId = getDeviceId();
+    let userEmail = '';
+    let employeeName = '';
+    try {
+      userEmail = (localStorage.getItem('kalindo_user_email') || '').trim().toLowerCase();
+      employeeName = (
+        localStorage.getItem('kalindo_employee_name') ||
+        localStorage.getItem('currentUser') ||
+        ''
+      ).trim();
+      const adminStr = localStorage.getItem('kalindo_admin_session');
+      if (adminStr) {
+        const adminObj = JSON.parse(adminStr);
+        if (!userEmail && adminObj?.username) {
+          userEmail = `admin:${String(adminObj.username).trim().toLowerCase()}`;
+        }
+        if (!employeeName && adminObj?.username) {
+          employeeName = String(adminObj.username).trim();
+        }
+      }
+    } catch {}
+    const sessionId = `${(userEmail || 'guest').replace(/[^a-z0-9_-]/g, '_')}_${deviceId}`;
+    return { deviceId, userEmail, employeeName, sessionId };
+  };
   useEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false;
       return;
     }
     try {
+      const todayWib = getWibDateKey();
+      localStorage.setItem(SCAN_HISTORY_WIB_DATE_KEY, todayWib);
       localStorage.setItem('ginee_scan_history', JSON.stringify(scanHistory.slice(0, 500)));
       sessionStorage.setItem('ginee_scan_history', JSON.stringify(scanHistory.slice(0, 500)));
     } catch (e) {
       console.warn('[ScanKirim] Gagal sinkronisasi scanHistory ke localStorage:', e);
     }
   }, [scanHistory]);
+
+  // Reset Riwayat Scan otomatis hanya saat berganti hari kalender WIB (00:00 WIB)
+  useEffect(() => {
+    const checkWibDayRollover = () => {
+      const currentWib = getWibDateKey();
+      let storedWib: string | null = null;
+      try {
+        storedWib = localStorage.getItem(SCAN_HISTORY_WIB_DATE_KEY);
+      } catch {}
+      if (currentWib !== activeWibDateRef.current || (storedWib && storedWib !== currentWib)) {
+        activeWibDateRef.current = currentWib;
+        setScanHistory([]);
+        setRandomScanPreviewList([]);
+        try {
+          localStorage.setItem(SCAN_HISTORY_WIB_DATE_KEY, currentWib);
+          localStorage.setItem('ginee_scan_history', '[]');
+          sessionStorage.setItem('ginee_scan_history', '[]');
+        } catch {}
+        const vpsCtx = getScanKirimSessionContext();
+        deleteExpiredVpsScanKirimHistory(vpsCtx.deviceId, vpsCtx.userEmail).catch(() => {});
+      }
+    };
+
+    checkWibDayRollover();
+    const intervalId = window.setInterval(checkWibDayRollover, 20000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') checkWibDayRollover();
+    };
+    window.addEventListener('focus', checkWibDayRollover);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', checkWibDayRollover);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   // Total scan counter (top card)
   const scanCount = scanHistory.length;
@@ -317,7 +413,7 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
     }
 
     if (!opts?.ignoreOverlays) {
-      if (alertOverlayOpen || duplicateOverlayOpen || buyerNoteAlertOpen || isConfigModalOpen || isImportModalOpen || isAutoRunnerOpen) {
+      if (alertOverlayOpen || duplicateOverlayOpen || buyerNoteAlertOpen || isConfigModalOpen || isImportModalOpen || isAutoRunnerOpen || isRandomScanModalOpen) {
         if (document.activeElement instanceof HTMLElement) {
           document.activeElement.blur();
         }
@@ -552,6 +648,253 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
   const [supabaseSyncStatus, setSupabaseSyncStatus] = useState<string>('');
 
   // ─── DevMode Auto Runner / Simulation State & Handlers ──────────────────
+  const [isRandomScanModalOpen, setIsRandomScanModalOpen] = useState<boolean>(false);
+  const [randomScanCount, setRandomScanCount] = useState<number>(10);
+  const [randomScanDelayMs, setRandomScanDelayMs] = useState<number>(250);
+  const [isRandomScanRunning, setIsRandomScanRunning] = useState<boolean>(false);
+  const [randomScanProgress, setRandomScanProgress] = useState<{ current: number; total: number; currentResi: string }>({
+    current: 0,
+    total: 0,
+    currentResi: '',
+  });
+  const [randomScanPreviewList, setRandomScanPreviewList] = useState<Array<{ resi: string; order: GineeOrder; time: string }>>([]);
+  const randomScanStopRef = useRef<boolean>(false);
+
+  const buildRandomOrderPool = (count: number): GineeOrder[] => {
+    const seen = new Set<string>();
+    const pool: GineeOrder[] = [];
+    for (const order of ordersMapRef.current.values()) {
+      const key = (order.orderSn || order.trackingNo || '').trim().toUpperCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      pool.push(order);
+    }
+
+    // Fisher-Yates shuffle
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    if (pool.length > 0) {
+      const picked: GineeOrder[] = [];
+      for (let i = 0; i < count; i++) {
+        picked.push(pool[i % pool.length]);
+      }
+      return picked;
+    }
+
+    // Fallback jika belum ada data pesanan tersinkron di memory
+    const prefixes = ['SPXID', 'JX', 'TKP', 'JNEB-', 'SC'];
+    const couriers = ['Shopee Express', 'J&T Express', 'SiCepat', 'JNE Reguler'];
+    return Array.from({ length: count }, (_, idx) => {
+      const prefix = prefixes[idx % prefixes.length];
+      const randDigits = String(Math.floor(100000000 + Math.random() * 900000000));
+      const resi = `${prefix}${randDigits}`;
+      const orderSn = `RND-${Date.now().toString().slice(-5)}-${idx + 1}`;
+      return {
+        orderSn,
+        channelOrderSn: orderSn,
+        trackingNo: resi,
+        logisticsProvider: couriers[idx % couriers.length],
+        platform: 'Ginee OMS',
+        shopName: 'Kalindo Store',
+        orderStatus: 'READY_TO_SHIP',
+        items: [
+          {
+            productName: `Produk Uji Random #${idx + 1}`,
+            sku: `SKU-RND-${100 + idx}`,
+            msku: `MSKU-RND-${100 + idx}`,
+            qty: (idx % 3) + 1,
+          },
+        ],
+      } as GineeOrder;
+    });
+  };
+
+  const handleStartRandomScanOnly = async () => {
+    const targetCount = Math.max(1, Math.min(200, Number(randomScanCount) || 1));
+    const vpsCtx = getScanKirimSessionContext();
+    const vpsBuffer: VpsScanKirimHistoryInput[] = [];
+
+    historyClearedInSessionRef.current = false;
+    randomScanStopRef.current = false;
+    setIsRandomScanRunning(true);
+    setRandomScanPreviewList([]);
+    setRandomScanProgress({ current: 0, total: targetCount, currentResi: 'Mengambil resi AWB...' });
+
+    // Pastikan semua overlay/alert tertutup dan tidak pernah dipicu
+    setAlertOverlayOpen(false);
+    setDuplicateOverlayOpen(false);
+    setBuyerNoteAlertOpen(false);
+
+    // 1. Kumpulkan kandidat order dari memori (utamakan yang sudah punya AWB valid, lalu resolusi batch_items/ginee_orders)
+    const candidateLimit = Math.min(Math.max(targetCount * 3, 120), 400);
+    const seenKeys = new Set<string>();
+    const withAwb: GineeOrder[] = [];
+    const withoutAwb: GineeOrder[] = [];
+    for (const o of ordersMapRef.current.values()) {
+      const k = (o.orderSn || o.trackingNo || '').trim().toUpperCase();
+      if (!k || seenKeys.has(k)) continue;
+      seenKeys.add(k);
+      if (isValidAwbFormat(o.trackingNo)) {
+        withAwb.push(o);
+      } else {
+        withoutAwb.push(o);
+      }
+    }
+
+    const shuffle = <T,>(arr: T[]) => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    };
+
+    const candidates = [...shuffle(withAwb), ...shuffle(withoutAwb)].slice(0, candidateLimit);
+    if (candidates.length > 0) {
+      await resolveOrderTrackingsFromSupabase(candidates).catch(() => candidates);
+      candidates.forEach(o => {
+        if (isValidAwbFormat(o.trackingNo)) indexOrderInMemory(o);
+      });
+    }
+
+    let validPool = candidates.filter(o => isValidAwbFormat(o.trackingNo));
+    if (validPool.length < targetCount) {
+      const extraFromDb = await fetchRandomOrdersWithValidAwbFromSupabase(targetCount - validPool.length).catch(() => []);
+      const usedResis = new Set(validPool.map(o => o.trackingNo.trim().toUpperCase()));
+      for (const extra of extraFromDb) {
+        const t = (extra.trackingNo || '').trim().toUpperCase();
+        if (isValidAwbFormat(t) && !usedResis.has(t)) {
+          usedResis.add(t);
+          validPool.push(extra);
+          indexOrderInMemory(extra);
+        }
+      }
+    }
+
+    let selectedOrders: GineeOrder[];
+    if (validPool.length > 0) {
+      shuffle(validPool);
+      selectedOrders = Array.from({ length: targetCount }, (_, i) => validPool[i % validPool.length]);
+    } else {
+      selectedOrders = buildRandomOrderPool(targetCount);
+    }
+
+    if (randomScanStopRef.current) {
+      setIsRandomScanRunning(false);
+      return;
+    }
+
+    setRandomScanProgress({ current: 0, total: selectedOrders.length, currentResi: '' });
+
+    const flushVpsBuffer = async () => {
+      if (vpsBuffer.length === 0) return;
+      const batch = vpsBuffer.splice(0, vpsBuffer.length);
+      await saveScanKirimHistoryBatchToVps(batch, vpsCtx);
+    };
+
+    try {
+      for (let i = 0; i < selectedOrders.length; i++) {
+        if (randomScanStopRef.current) break;
+
+        const order = selectedOrders[i];
+        const extractedResi = extractOrderTrackingNo(order);
+        const displayResi = isValidAwbFormat(order.trackingNo)
+          ? order.trackingNo.trim().toUpperCase()
+          : isValidAwbFormat(extractedResi)
+          ? extractedResi
+          : (order.trackingNo && order.trackingNo !== '-' ? order.trackingNo : order.orderSn);
+        const orderSnDisplay = order.channelOrderSn || order.orderSn;
+        const totalQty = order.items?.reduce((sum, it) => sum + (it.qty || 1), 0) || 1;
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const nowStr = now.toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        });
+        const dayName = now.toLocaleDateString('id-ID', { weekday: 'long' });
+        const itemStatus = autoMoveToPickup ? 'Menunggu Dipickup' : 'Siap Kirim';
+        const itemId = `RND-${displayResi}-${now.getTime()}-${i}`;
+
+        setPendingScanAwb(null);
+        setScannedOrder(order);
+        setScannedResiDisplay(displayResi);
+        setScannedLogisticsDisplay(order.logisticsProvider || 'Logistik Standar');
+
+        const newHistoryItem: ScanHistoryItem = {
+          id: itemId,
+          index: i + 1,
+          trackingNo: displayResi,
+          orderSn: orderSnDisplay,
+          totalQty,
+          totalAmount: order.totalAmount || 0,
+          timestamp: nowStr,
+          platform: order.platform || 'Shopee',
+          shopName: order.shopName || 'Kalindo Store',
+          status: itemStatus,
+          scanWibDate: getWibDateKey(now),
+        };
+
+        setScanHistory(prev => [newHistoryItem, ...prev].slice(0, 500));
+
+        const persistentRecord: PersistentScanRecord = {
+          id: itemId,
+          barcode: displayResi,
+          trackingNo: displayResi,
+          orderSn: order.orderSn,
+          channelOrderSn: orderSnDisplay,
+          scannedAt: `${dateStr} ${nowStr}`,
+          scannedDate: dateStr,
+          scannedDayName: dayName,
+          timestamp: now.getTime(),
+          totalQty,
+          totalAmount: order.totalAmount || 0,
+          platform: order.platform || 'Shopee',
+          shopName: order.shopName || 'Kalindo Store',
+          status: itemStatus,
+        };
+        saveScannedRecordToIndexedDB(persistentRecord).catch(() => {});
+        indexScannedRecordInMemory(persistentRecord);
+
+        vpsBuffer.push({
+          id: itemId,
+          trackingNo: displayResi,
+          orderSn: order.orderSn,
+          channelOrderSn: orderSnDisplay,
+          totalQty,
+          totalAmount: order.totalAmount || 0,
+          timestamp: nowStr,
+          platform: order.platform || 'Shopee',
+          shopName: order.shopName || 'Kalindo Store',
+          logisticsProvider: order.logisticsProvider || '',
+          status: itemStatus,
+          source: 'RANDOM_DEV',
+        });
+
+        setRandomScanProgress({
+          current: i + 1,
+          total: selectedOrders.length,
+          currentResi: displayResi,
+        });
+        setRandomScanPreviewList(prev => [{ resi: displayResi, order, time: nowStr }, ...prev].slice(0, 100));
+
+        if (vpsBuffer.length >= 10) {
+          flushVpsBuffer().catch(() => {});
+        }
+
+        if (randomScanDelayMs > 0 && i < selectedOrders.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, randomScanDelayMs));
+        }
+      }
+    } finally {
+      await flushVpsBuffer().catch(() => {});
+      setIsRandomScanRunning(false);
+    }
+  };
+
   const [runnerRawInput, setRunnerRawInput] = useState<string>(() => {
     try {
       return localStorage.getItem('ginee_dev_sim_resis') || '';
@@ -873,14 +1216,16 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
       countOrdersInIndexedDB().then(cnt => setCachedOrdersCount(cnt)).catch(() => {});
     });
 
-    // Muat riwayat scan dari IndexedDB hanya jika belum pernah diinisialisasi di localStorage
+    // Muat riwayat scan dari IndexedDB hanya jika belum pernah diinisialisasi di localStorage (khusus hari ini WIB)
+    const todayWibKey = getWibDateKey();
     const savedScanHistoryRaw = localStorage.getItem('ginee_scan_history');
     if (savedScanHistoryRaw === null) {
       getAllScannedRecordsFromIndexedDB().then(records => {
-        if (records && records.length > 0) {
+        const todayRecords = (records || []).filter(r => getWibDateKey(r.timestamp) === todayWibKey);
+        if (todayRecords.length > 0) {
           setScanHistory(prev => {
             if (prev.length === 0) {
-              return records.slice(0, 500).map((r, idx) => ({
+              return todayRecords.slice(0, 500).map((r, idx) => ({
                 id: r.id || `${r.barcode}-${r.timestamp}`,
                 index: idx + 1,
                 trackingNo: r.trackingNo || r.barcode,
@@ -891,6 +1236,7 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
                 platform: r.platform || 'Shopee',
                 shopName: r.shopName || '(ID) JOYKO Official Shop',
                 status: r.status || 'Siap Kirim',
+                scanWibDate: todayWibKey,
               }));
             }
             return prev;
@@ -1072,6 +1418,71 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
       if (cred.country) setCfgCountry(cred.country);
       if (cred.proxyMode) setCfgProxyMode(cred.proxyMode);
       if (cred.customProxyUrl !== undefined) setCfgCustomProxy(cred.customProxyUrl);
+    }).catch(() => {});
+
+    // 5. Muat Riwayat Scan & Kirim persisten dari Supabase VPS berdasarkan device_id (+ fallback user_email)
+    const vpsCtx = getScanKirimSessionContext();
+    fetchScanKirimHistoryFromVps(vpsCtx.deviceId, vpsCtx.userEmail).then(vpsRows => {
+      if (historyClearedInSessionRef.current || !vpsRows || vpsRows.length === 0) return;
+      const vpsItems: ScanHistoryItem[] = vpsRows.map((r, idx) => ({
+        id: r.id,
+        index: idx + 1,
+        trackingNo: r.trackingNo,
+        orderSn: r.channelOrderSn || r.orderSn,
+        totalQty: r.totalQty || 1,
+        totalAmount: r.totalAmount || 0,
+        timestamp: r.timestamp || '-',
+        platform: r.platform || 'Ginee OMS',
+        shopName: r.shopName || 'Kalindo Store',
+        status: r.status || 'Siap Kirim',
+        scanWibDate: todayWibKey,
+      }));
+      setScanHistory(prev => {
+        if (historyClearedInSessionRef.current) return prev;
+        const vpsById = new Map<string, ScanHistoryItem>();
+        vpsItems.forEach(v => { if (v.id) vpsById.set(v.id, v); });
+        const seenIds = new Set<string>();
+        const merged: ScanHistoryItem[] = [];
+        for (const item of [...prev, ...vpsItems]) {
+          const idKey = item.id || `${item.trackingNo}-${item.timestamp}`;
+          if (seenIds.has(idKey)) continue;
+          seenIds.add(idKey);
+          const vpsMatch = item.id ? vpsById.get(item.id) : undefined;
+          const upgradedTracking =
+            !isValidAwbFormat(item.trackingNo) && vpsMatch && isValidAwbFormat(vpsMatch.trackingNo)
+              ? vpsMatch.trackingNo
+              : item.trackingNo;
+          merged.push(
+            upgradedTracking !== item.trackingNo
+              ? { ...item, trackingNo: upgradedTracking }
+              : item
+          );
+        }
+        const sliced = merged.slice(0, 500);
+        try {
+          const payload = JSON.stringify(sliced);
+          localStorage.setItem('ginee_scan_history', payload);
+          sessionStorage.setItem('ginee_scan_history', payload);
+        } catch {}
+        return sliced;
+      });
+      vpsItems.forEach(item => {
+        indexScannedRecordInMemory({
+          id: item.id,
+          barcode: item.trackingNo || item.orderSn,
+          trackingNo: item.trackingNo,
+          orderSn: item.orderSn,
+          channelOrderSn: item.orderSn,
+          scannedAt: item.timestamp,
+          scannedDate: '',
+          timestamp: Date.now(),
+          totalQty: item.totalQty || 1,
+          totalAmount: item.totalAmount || 0,
+          platform: item.platform,
+          shopName: item.shopName,
+          status: item.status,
+        });
+      });
     }).catch(() => {});
 
     const unsubCreds = subscribeGineeCredentialsRealtime(updated => {
@@ -1758,9 +2169,31 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
       platform: order.platform || 'Shopee',
       shopName: order.shopName || '(ID) JOYKO Official Shop',
       status: autoMoveToPickup ? 'Menunggu Dipickup' : 'Siap Kirim',
+      scanWibDate: getWibDateKey(now),
     };
 
+    historyClearedInSessionRef.current = false;
     setScanHistory(prev => [newItem, ...prev]);
+
+    saveScanKirimHistoryBatchToVps(
+      [
+        {
+          id: newItem.id,
+          trackingNo: newItem.trackingNo,
+          orderSn: order.orderSn,
+          channelOrderSn: order.channelOrderSn || order.orderSn,
+          totalQty,
+          totalAmount: newItem.totalAmount,
+          timestamp: newItem.timestamp,
+          platform: newItem.platform,
+          shopName: newItem.shopName,
+          logisticsProvider: order.logisticsProvider || '',
+          status: newItem.status,
+          source: 'SCAN',
+        },
+      ],
+      getScanKirimSessionContext()
+    ).catch(err => console.warn('[ScanKirimVPS] Gagal simpan riwayat scan:', err));
 
     // 1. Simpan ke sistem persisten lokal (sinkron otomatis dengan Pesanan 90 Hari)
     saveScannedOrderRecord({
@@ -2313,8 +2746,10 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
   };
 
   const handleClearHistory = async () => {
+    historyClearedInSessionRef.current = true;
     setScanHistory([]);
     setRunnerResults([]);
+    setRandomScanPreviewList([]);
     setPendingScanAwb(null);
     setScannedOrder(null);
     setScannedResiDisplay('--');
@@ -2335,6 +2770,12 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
       await clearAllScannedRecordsFromFirestore();
     } catch (err) {
       console.warn('[ScanKirim] Failed to clear Firestore scans:', err);
+    }
+    try {
+      const vpsCtx = getScanKirimSessionContext();
+      await clearScanKirimHistoryFromVps(vpsCtx.deviceId, vpsCtx.userEmail);
+    } catch (err) {
+      console.warn('[ScanKirimVPS] Failed to clear VPS scan history:', err);
     }
     clearAllScannedOrderRecords();
     scannedRecordsMapRef.current.clear();
@@ -2455,7 +2896,15 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
       console.warn('[ScanKirim] Error deleting scan from IndexedDB:', err);
     }
 
-    // 2. Hapus dari Cloud Firestore koleksi ginee_scans
+    // 2. Hapus dari Supabase VPS (tabel ginee_scan_kirim_history per device_id)
+    try {
+      const vpsCtx = getScanKirimSessionContext();
+      await deleteScanKirimHistoryItemFromVps(vpsCtx.deviceId, itemId, trackingNo, vpsCtx.userEmail);
+    } catch (err) {
+      console.warn('[ScanKirimVPS] Error deleting scan item from VPS:', err);
+    }
+
+    // 2b. Hapus dari Cloud Firestore koleksi ginee_scans
     try {
       if (trackingNo) await deleteScannedRecordFromFirestore(trackingNo);
       if (orderSn && orderSn !== trackingNo) await deleteScannedRecordFromFirestore(orderSn);
@@ -2533,45 +2982,39 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
   };
 
   return (
-    <div className="min-h-full bg-[#EBF0EC] dark:bg-gray-900 text-slate-800 dark:text-slate-100 font-sans p-2.5 sm:p-5 pb-24 sm:pb-6 flex flex-col gap-3.5 sm:gap-4">
-      {/* ─── Breadcrumbs & Sub-Header (Desktop) ─────────────────────────────── */}
-      <div className="hidden sm:flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-gray-800 px-4 py-3 rounded-2xl border border-emerald-950/10 dark:border-gray-700 shadow-[0_4px_16px_-4px_rgba(45,90,67,0.06)]">
-        <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-gray-400">
-          <span className="text-[#2E5844] dark:text-emerald-400 font-bold">Utilitas</span>
-          <span>/</span>
-          <span className="font-extrabold text-slate-900 dark:text-white">Scan dan Kirim</span>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EBF3ED] text-[#2E5844] dark:bg-emerald-950/60 dark:text-emerald-300 font-mono ml-1">
-            Ginee
+    <div className="min-h-full bg-slate-50 dark:bg-gray-950 text-slate-800 dark:text-slate-100 font-sans p-3 sm:p-5 pb-24 sm:pb-6 flex flex-col gap-3.5 sm:gap-4">
+      {/* ─── Command Header (Desktop) ─────────────────────────────────────────── */}
+      <div className="hidden sm:flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-gray-900 px-4 py-3 rounded-xl border border-slate-200/80 dark:border-gray-800">
+        <div className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-500 dark:text-gray-400">
+          <span className="font-semibold text-slate-500 dark:text-gray-400">Utilitas</span>
+          <span className="text-slate-300 dark:text-gray-600">/</span>
+          <span className="font-bold text-slate-900 dark:text-white">Scan dan Kirim</span>
+          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 font-mono">
+            Ginee OMS
+          </span>
+          <span className="hidden xl:inline-flex items-center gap-1.5 pl-2 ml-1 border-l border-slate-200 dark:border-gray-700 text-xs text-slate-500 dark:text-gray-400">
+            <span className={`w-1.5 h-1.5 rounded-full ${lastSyncTime ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+            <span>Sinkron terakhir:</span>
+            <strong className="text-slate-700 dark:text-gray-200 font-mono font-semibold">{formatLastSync(lastSyncTime)}</strong>
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Sinkronkan Pesanan Toko Button + Waktu Sinkron Terakhir */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={() => handleSyncOrders(true, false)}
-              disabled={isSyncing}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-[#F4F7F4] hover:bg-[#EAEFEA] dark:bg-gray-700 dark:hover:bg-gray-650 text-[#2E5844] dark:text-emerald-300 border border-emerald-900/10 dark:border-gray-600 transition-all cursor-pointer disabled:opacity-50 shadow-2xs active:scale-[0.98]"
-              title={`Sinkronkan pesanan toko langsung dari Ginee API. Sinkron terakhir: ${formatLastSync(lastSyncTime)}`}
-            >
-              <RefreshCw size={13} className={`text-[#2E5844] dark:text-emerald-400 ${isSyncing ? 'animate-spin' : ''}`} />
-              <span>{isSyncing ? 'Menyinkronkan...' : 'Sinkronkan'}</span>
-              {cachedOrdersCount > 0 && !isSyncing && (
-                <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-100 text-[#1B3629] dark:bg-emerald-900/60 dark:text-emerald-200 font-mono font-bold">
-                  {cachedOrdersCount > 9999 ? `${(cachedOrdersCount / 1000).toFixed(0)}k` : cachedOrdersCount}
-                </span>
-              )}
-            </button>
-            <span
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#F4F7F4] dark:bg-gray-700 border border-emerald-900/10 dark:border-gray-600 text-slate-600 dark:text-gray-300 shadow-2xs"
-              title="Waktu sinkronisasi data pesanan terakhir dari Ginee"
-            >
-              <span className={`w-2 h-2 rounded-full ${lastSyncTime ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'}`}></span>
-              <span className="text-[11px] text-slate-500 dark:text-gray-400">Terakhir:</span>
-              <strong className="text-slate-900 dark:text-gray-100 font-mono font-bold">{formatLastSync(lastSyncTime)}</strong>
-            </span>
-          </div>
+          <button
+            type="button"
+            onClick={() => handleSyncOrders(true, false)}
+            disabled={isSyncing}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 border border-slate-200/80 dark:border-gray-700 transition-colors cursor-pointer disabled:opacity-50"
+            title={`Sinkronkan pesanan toko langsung dari Ginee API. Sinkron terakhir: ${formatLastSync(lastSyncTime)}`}
+          >
+            <RefreshCw size={13} className={`text-blue-600 dark:text-blue-400 ${isSyncing ? 'animate-spin' : ''}`} />
+            <span>{isSyncing ? 'Menyinkronkan...' : 'Sinkronkan'}</span>
+            {cachedOrdersCount > 0 && !isSyncing && (
+              <span className="px-1.5 py-0.2 rounded bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-200 border border-slate-200 dark:border-gray-700 text-[10px] font-mono font-semibold">
+                {cachedOrdersCount > 9999 ? `${(cachedOrdersCount / 1000).toFixed(0)}k` : cachedOrdersCount}
+              </span>
+            )}
+          </button>
 
           {/* Import / Tempel Data Ginee Button (Hanya tampil jika devmodenew aktif) */}
           {showApiKeyConfig && (
@@ -2582,12 +3025,26 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
                 setParsedPreviewOrders([]);
                 setIsImportModalOpen(true);
               }}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-[#2E5844] hover:bg-[#244E38] text-white shadow-2xs transition-all cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer"
               title="Tempel data HTML dari Ginee atau upload file CSV pesanan (DevMode)"
             >
               <Download size={13} />
               <span>Import Data Ginee</span>
-              <span className="text-[9px] bg-emerald-950/60 text-emerald-200 px-1 py-0.2 rounded font-mono font-bold">DEV</span>
+              <span className="text-[9px] bg-white/20 text-white px-1 py-0.2 rounded font-mono font-bold">DEV</span>
+            </button>
+          )}
+
+          {/* Proses Orderan Resi Random (Hanya tampil jika devmodenew aktif) */}
+          {showApiKeyConfig && (
+            <button
+              type="button"
+              onClick={() => setIsRandomScanModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 transition-colors cursor-pointer"
+              title="Proses orderan dengan resi random ke Hasil Pemindaian tanpa alert (DevMode)"
+            >
+              <Shuffle size={13} className="text-amber-600 dark:text-amber-400" />
+              <span>Resi Random</span>
+              <span className="text-[9px] bg-amber-200/70 dark:bg-amber-900 text-amber-900 dark:text-amber-200 px-1 py-0.2 rounded font-mono font-bold">DEV</span>
             </button>
           )}
 
@@ -2595,15 +3052,15 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
           <button
             type="button"
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className={`p-2 rounded-xl border text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-2.5 py-1.5 rounded-lg border text-xs flex items-center gap-1.5 transition-colors cursor-pointer ${
               soundEnabled
-                ? 'border-emerald-200 dark:border-emerald-700 bg-[#F2F7F4] dark:bg-emerald-950/40 text-[#2E5844] dark:text-emerald-300 font-bold shadow-2xs'
-                : 'border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-700 text-slate-400'
+                ? 'border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold'
+                : 'border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-400'
             }`}
             title={soundEnabled ? 'Suara Pemindaian Aktif' : 'Suara Dimatikan'}
           >
-            {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-            <span className="hidden sm:inline font-bold">{soundEnabled ? 'Suara Aktif' : 'Mute'}</span>
+            {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+            <span className="hidden sm:inline">{soundEnabled ? 'Suara Aktif' : 'Mute'}</span>
           </button>
 
           {/* Ginee API Key Config Button */}
@@ -2622,22 +3079,21 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
         </div>
       </div>
 
-      {/* ─── Breadcrumbs & Sub-Header (Mobile HP) ────────────────────────────── */}
-      <div className="flex sm:hidden flex-col gap-2.5 bg-white dark:bg-gray-800 p-4 rounded-2xl border border-emerald-950/10 dark:border-gray-700 shadow-[0_4px_16px_-4px_rgba(45,90,67,0.06)]">
+      {/* ─── Command Header (Mobile) ───────────────────────────────────────────── */}
+      <div className="flex sm:hidden flex-col gap-2.5 bg-white dark:bg-gray-900 p-3.5 rounded-xl border border-slate-200/80 dark:border-gray-800">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="font-extrabold text-sm text-slate-900 dark:text-white tracking-tight">Scan dan Kirim</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EBF3ED] text-[#2E5844] dark:bg-emerald-950/60 dark:text-emerald-300 font-mono">Ginee</span>
+            <span className="font-bold text-sm text-slate-900 dark:text-white tracking-tight">Scan dan Kirim</span>
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 font-mono">Ginee</span>
           </div>
 
           <div className="flex items-center gap-1.5">
-            {/* Sound Toggle Mobile */}
             <button
               type="button"
               onClick={() => setSoundEnabled(!soundEnabled)}
-              className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
+              className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
                 soundEnabled
-                  ? 'border-emerald-200 dark:border-emerald-700 bg-[#F2F7F4] dark:bg-emerald-950/40 text-[#2E5844] dark:text-emerald-300 shadow-2xs'
+                  ? 'border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
                   : 'border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-400'
               }`}
               title={soundEnabled ? 'Suara Aktif' : 'Mute'}
@@ -2645,7 +3101,6 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
               {soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
             </button>
 
-            {/* Import Data Mobile (Hanya tampil jika devmodenew aktif) */}
             {showApiKeyConfig && (
               <button
                 type="button"
@@ -2654,19 +3109,29 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
                   setParsedPreviewOrders([]);
                   setIsImportModalOpen(true);
                 }}
-                className="w-9 h-9 rounded-xl bg-[#2E5844] text-white hover:bg-[#244E38] transition-colors cursor-pointer shadow-2xs flex items-center justify-center"
+                className="w-9 h-9 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer flex items-center justify-center"
                 title="Import Data Ginee (DevMode)"
               >
                 <Download size={16} />
               </button>
             )}
 
-            {/* DevMode Kunci API */}
+            {showApiKeyConfig && (
+              <button
+                type="button"
+                onClick={() => setIsRandomScanModalOpen(true)}
+                className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-300 flex items-center justify-center cursor-pointer"
+                title="Resi Random (DevMode)"
+              >
+                <Shuffle size={16} />
+              </button>
+            )}
+
             {showApiKeyConfig && (
               <button
                 type="button"
                 onClick={() => setIsConfigModalOpen(true)}
-                className="w-9 h-9 rounded-xl bg-[#F2F7F4] border border-emerald-300 text-[#2E5844] flex items-center justify-center"
+                className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200 flex items-center justify-center"
                 title="Kunci API"
               >
                 <Key size={16} />
@@ -2675,30 +3140,29 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
           </div>
         </div>
 
-        {/* Row 2 Mobile: Sinkronkan Pill + Terakhir Waktu Badge */}
-        <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100 dark:border-gray-700/60">
+        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-gray-800">
           <button
             type="button"
             onClick={() => handleSyncOrders(true, false)}
             disabled={isSyncing}
-            className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-[#F4F7F4] hover:bg-[#EAEFEA] active:scale-[0.98] text-[#2E5844] dark:bg-gray-700 dark:text-emerald-300 border border-emerald-900/10 dark:border-gray-600 flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+            className="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-700 dark:bg-gray-800 dark:text-gray-200 border border-slate-200/80 dark:border-gray-700 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
-            <RefreshCw size={13} className={`text-[#2E5844] dark:text-emerald-400 ${isSyncing ? 'animate-spin' : ''}`} />
+            <RefreshCw size={13} className={`text-blue-600 dark:text-blue-400 ${isSyncing ? 'animate-spin' : ''}`} />
             <span>{isSyncing ? 'Sinkron...' : 'Sinkronkan'}</span>
             {cachedOrdersCount > 0 && !isSyncing && (
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-100 text-[#1B3629] dark:bg-emerald-900/60 dark:text-emerald-200 font-mono font-bold">
+              <span className="px-1.5 py-0.2 rounded text-[10px] bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-200 font-mono font-semibold">
                 {cachedOrdersCount > 9999 ? `${(cachedOrdersCount / 1000).toFixed(0)}k` : cachedOrdersCount}
               </span>
             )}
           </button>
 
           <div
-            className="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-[#F4F7F4] dark:bg-gray-700 border border-emerald-900/10 dark:border-gray-600 text-slate-600 dark:text-gray-300 flex items-center justify-center gap-1.5 shadow-2xs truncate"
+            className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-slate-100 dark:bg-gray-800 border border-slate-200/80 dark:border-gray-700 text-slate-600 dark:text-gray-300 flex items-center justify-center gap-1.5 truncate"
             title={`Waktu sinkronisasi terakhir: ${formatLastSync(lastSyncTime)}`}
           >
-            <span className={`w-2 h-2 rounded-full ${lastSyncTime ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'}`}></span>
+            <span className={`w-1.5 h-1.5 rounded-full ${lastSyncTime ? 'bg-emerald-500' : 'bg-slate-400'}`} />
             <span className="text-[11px] text-slate-500 dark:text-gray-400">Terakhir:</span>
-            <strong className="text-slate-900 dark:text-white font-mono font-bold text-xs truncate">
+            <strong className="text-slate-800 dark:text-white font-mono font-semibold text-xs truncate">
               {lastSyncTime ? formatLastSync(lastSyncTime).split(' ')[1] || 'Tersinkron' : 'Belum'}
             </strong>
           </div>
@@ -2713,20 +3177,22 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
         </div>
       )}
 
-      {/* ─── Top Grid: Scan Input & Pengaturan Scan ──────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+      {/* ─── Top Grid: Scan Input (7 cols) & Pengaturan Scan (5 cols) ────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4">
         {/* Left Card: Scan AWB/Nomor Tracking */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-emerald-950/10 dark:border-gray-700 p-4 sm:p-5 shadow-[0_4px_16px_-4px_rgba(45,90,67,0.06)] flex flex-col justify-between">
+        <div className="lg:col-span-7 bg-white dark:bg-gray-900 rounded-xl border border-slate-200/80 dark:border-gray-800 p-4 sm:p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                <span>Scan AWB/Nomor Tracking</span>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight">
+                Scan AWB / Nomor Tracking
               </h3>
-              {/* Scan Counter Pill Peach/Coral */}
-              <div className="px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs font-bold">
-                <span className="text-[#E28864] font-mono font-extrabold">{scanCount}</span>
-                <span className="text-slate-500 dark:text-gray-400 font-normal ml-1">Scan</span>
-              </div>
+              <span className={`px-2.5 py-0.5 rounded-md border text-xs font-semibold font-mono ${
+                scanCount > 0
+                  ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800'
+                  : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'
+              }`}>
+                {scanCount} dipindai
+              </span>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
@@ -2817,59 +3283,48 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
                     }
                   }}
                   disabled={isSearching}
-                  className="px-4 sm:px-6 py-2.5 bg-gradient-to-r from-[#2E5844] to-[#3B6652] hover:from-[#244E38] hover:to-[#2E5844] active:scale-95 text-white text-xs sm:text-sm font-bold rounded-r-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 shadow-sm group"
+                  className="px-4 sm:px-5 py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-r-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
                   title="Kirim / Scan"
                 >
                   {isSearching ? (
-                    <RefreshCw size={17} className="animate-spin" />
+                    <RefreshCw size={16} className="animate-spin" />
                   ) : (
                     <>
-                      {/* Tampilan Desktop: Kirim */}
                       <div className="hidden sm:flex items-center gap-1.5">
-                        <Send size={15} className="group-hover:translate-x-0.5 transition-transform text-white" />
-                        <span className="font-bold">Kirim</span>
+                        <Send size={14} />
+                        <span>Kirim</span>
                       </div>
-
-                      {/* Tampilan Mobile: Kamera */}
                       <div className="flex sm:hidden items-center gap-1.5">
-                        <Camera size={16} className="group-hover:scale-110 transition-transform text-white animate-pulse" />
-                        <span className="font-bold text-xs">Kamera</span>
+                        <Camera size={16} />
+                        <span className="text-xs">Kamera</span>
                       </div>
                     </>
                   )}
                 </button>
               </form>
-
-              {/* Scan Counter Box (Desktop) */}
-              <div className="hidden sm:flex px-3 py-1 bg-[#F4F7F4] dark:bg-gray-700/60 rounded-xl border border-emerald-900/10 dark:border-gray-700 flex-col items-center justify-center shrink-0 min-w-[70px]">
-                <span className="text-lg font-mono font-extrabold text-[#E28864] leading-tight">
-                  {scanCount}
-                </span>
-                <span className="text-[10px] font-medium text-slate-500 dark:text-gray-400">Scan</span>
-              </div>
             </div>
 
             {/* Quick Test Chips */}
-            <div className="flex items-center gap-1.5 mt-2.5 pt-2 border-t border-slate-100 dark:border-gray-700 flex-wrap">
-              <span className="text-[10px] text-slate-400 font-medium">Uji Resi:</span>
+            <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100 dark:border-gray-800 flex-wrap">
+              <span className="text-[11px] text-slate-400 font-medium mr-0.5">Uji Resi:</span>
               <button
                 type="button"
                 onClick={() => handleProcessScan(undefined, '006919011070')}
-                className="px-2 py-0.5 rounded-md bg-[#F2F6F3] dark:bg-gray-700 hover:bg-[#E2EDE5] text-[#244E38] dark:text-emerald-300 text-[10px] font-mono font-bold cursor-pointer transition-colors"
+                className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-gray-800 hover:bg-slate-200/80 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-300 text-[11px] font-mono font-medium cursor-pointer transition-colors"
               >
                 006919011070
               </button>
               <button
                 type="button"
                 onClick={() => handleProcessScan(undefined, '006919576083')}
-                className="px-2 py-0.5 rounded-md bg-[#F2F6F3] dark:bg-gray-700 hover:bg-[#E2EDE5] text-[#244E38] dark:text-emerald-300 text-[10px] font-mono font-bold cursor-pointer transition-colors"
+                className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-gray-800 hover:bg-slate-200/80 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-300 text-[11px] font-mono font-medium cursor-pointer transition-colors"
               >
                 006919576083
               </button>
               <button
                 type="button"
                 onClick={() => handleProcessScan(undefined, 'CANCELLED-001')}
-                className="px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-[10px] font-mono font-bold cursor-pointer transition-colors"
+                className="px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-[11px] font-mono font-medium cursor-pointer transition-colors"
               >
                 Test Batal
               </button>
@@ -2905,16 +3360,16 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
         </div>
 
         {/* Right Card: Pengaturan Scan */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-emerald-950/10 dark:border-gray-700 p-4 sm:p-5 shadow-[0_4px_16px_-4px_rgba(45,90,67,0.06)] flex flex-col justify-between">
-          <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight mb-3">
+        <div className="lg:col-span-5 bg-white dark:bg-gray-900 rounded-xl border border-slate-200/80 dark:border-gray-800 p-4 sm:p-5 flex flex-col justify-between">
+          <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight mb-3">
             Pengaturan Scan
           </h3>
 
           <div className="flex flex-col gap-3.5">
             {/* Setting 1: Toggle Switch */}
-            <div className="flex items-center justify-between gap-4 py-1.5 border-b border-slate-100 dark:border-gray-700/60">
-              <span className="text-xs sm:text-sm text-slate-700 dark:text-gray-300 font-medium leading-tight">
-                Secara otomatis pindah ke Menunggu Dipickup setelah pemindaian
+            <div className="flex items-center justify-between gap-4 pb-3 border-b border-slate-100 dark:border-gray-800">
+              <span className="text-xs sm:text-sm text-slate-700 dark:text-gray-300 font-medium leading-snug">
+                Otomatis pindah ke Menunggu Dipickup setelah scan
               </span>
               <button
                 type="button"
@@ -2922,11 +3377,11 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
                 aria-checked={autoMoveToPickup}
                 onClick={() => setAutoMoveToPickup(!autoMoveToPickup)}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  autoMoveToPickup ? 'bg-[#2E5844]' : 'bg-slate-300 dark:bg-gray-600'
+                  autoMoveToPickup ? 'bg-blue-600' : 'bg-slate-200 dark:bg-gray-700'
                 }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${
                     autoMoveToPickup ? 'translate-x-5' : 'translate-x-0'
                   }`}
                 />
@@ -2934,9 +3389,9 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
             </div>
 
             {/* Setting 2: Radio Group */}
-            <div className="pt-1">
-              <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-700 dark:text-gray-300 font-medium mb-2.5">
-                <span>Berapa kali hasil pemindaian telah berlaku</span>
+            <div>
+              <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-700 dark:text-gray-300 font-medium mb-2">
+                <span>Aturan verifikasi pemindaian</span>
                 <span
                   className="text-slate-400 hover:text-slate-600 dark:hover:text-gray-200 cursor-help"
                   title="Pilih 1 kali (Sekali) untuk langsung memvalidasi paket, atau 2 kali (Dua kali) untuk verifikasi ganda barcode."
@@ -2945,33 +3400,37 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
                 </span>
               </div>
 
-              <div className="flex items-center gap-5 text-xs sm:text-sm">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
+              <div className="grid grid-cols-2 gap-2 text-xs sm:text-sm">
+                <label className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg border cursor-pointer select-none transition-colors ${
+                  scanVerificationCount === '1'
+                    ? 'bg-blue-50/80 border-blue-500 text-blue-700 dark:bg-blue-950/40 dark:border-blue-400 dark:text-blue-300 font-semibold'
+                    : 'bg-slate-50/70 border-slate-200 text-slate-600 dark:bg-gray-800/60 dark:border-gray-700 dark:text-gray-400 hover:bg-white'
+                }`}>
                   <input
                     type="radio"
                     name="scanCountRule"
                     value="1"
                     checked={scanVerificationCount === '1'}
                     onChange={() => setScanVerificationCount('1')}
-                    className="accent-[#2E5844] w-4 h-4 cursor-pointer"
+                    className="accent-blue-600 w-3.5 h-3.5 cursor-pointer"
                   />
-                  <span className={scanVerificationCount === '1' ? 'font-bold text-slate-900 dark:text-white' : 'text-slate-600 dark:text-gray-400'}>
-                    Sekali
-                  </span>
+                  <span>Sekali</span>
                 </label>
 
-                <label className="flex items-center gap-2 cursor-pointer select-none">
+                <label className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg border cursor-pointer select-none transition-colors ${
+                  scanVerificationCount === '2'
+                    ? 'bg-blue-50/80 border-blue-500 text-blue-700 dark:bg-blue-950/40 dark:border-blue-400 dark:text-blue-300 font-semibold'
+                    : 'bg-slate-50/70 border-slate-200 text-slate-600 dark:bg-gray-800/60 dark:border-gray-700 dark:text-gray-400 hover:bg-white'
+                }`}>
                   <input
                     type="radio"
                     name="scanCountRule"
                     value="2"
                     checked={scanVerificationCount === '2'}
                     onChange={() => setScanVerificationCount('2')}
-                    className="accent-[#2E5844] w-4 h-4 cursor-pointer"
+                    className="accent-blue-600 w-3.5 h-3.5 cursor-pointer"
                   />
-                  <span className={scanVerificationCount === '2' ? 'font-bold text-slate-900 dark:text-white' : 'text-slate-600 dark:text-gray-400'}>
-                    Dua kali
-                  </span>
+                  <span>Dua kali</span>
                 </label>
               </div>
             </div>
@@ -2979,27 +3438,27 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
         </div>
       </div>
 
-      {/* ─── Bottom Grid: Hasil Pemindaian & Riwayat Scan ────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+      {/* ─── Bottom Grid: Hasil Pemindaian (7 cols) & Riwayat Scan (5 cols) ───── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left Card: Hasil Pemindaian */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-emerald-950/10 dark:border-gray-700 shadow-[0_4px_16px_-4px_rgba(45,90,67,0.06)] overflow-hidden">
+        <div className="lg:col-span-7 bg-white dark:bg-gray-900 rounded-xl border border-slate-200/80 dark:border-gray-800 overflow-hidden">
           {/* Card Header Bar */}
-          <div className="px-4 py-3 border-b border-slate-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2 bg-[#FBFDFB] dark:bg-gray-800/90">
+          <div className="px-4 py-3 border-b border-slate-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-gray-900">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">Hasil Pemindaian</span>
+              <span className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">Hasil Pemindaian</span>
               {pendingScanAwb && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
                   Menunggu Scan ke-2
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-gray-300">
+            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-gray-400">
               <div>
-                Nomor Resi: <strong className="font-mono text-slate-900 dark:text-white font-bold">{scannedResiDisplay}</strong>
+                No. Resi: <strong className="font-mono text-slate-900 dark:text-white font-semibold">{scannedResiDisplay}</strong>
               </div>
-              <span className="text-slate-300 dark:text-gray-600">|</span>
+              <span className="text-slate-300 dark:text-gray-700">|</span>
               <div>
-                Logistik: <strong className="text-slate-900 dark:text-white font-bold">{scannedLogisticsDisplay}</strong>
+                Logistik: <strong className="text-slate-900 dark:text-white font-semibold">{scannedLogisticsDisplay}</strong>
               </div>
             </div>
           </div>
@@ -3008,8 +3467,10 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
           <div className="sm:hidden p-3 min-h-[170px] flex flex-col justify-center gap-2.5">
             {!scannedOrder ? (
               <div className="py-8 flex flex-col items-center justify-center text-center">
-                <AntEmptyImage />
-                <span className="mt-2 text-xs font-semibold text-slate-400 dark:text-gray-500">Tidak ada data</span>
+                <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-gray-800 text-slate-400 flex items-center justify-center mb-2">
+                  <Package size={20} strokeWidth={1.5} />
+                </div>
+                <span className="text-xs font-semibold text-slate-600 dark:text-gray-300">Siap memindai resi</span>
                 <span className="text-[11px] text-slate-400 dark:text-gray-500 mt-0.5">Arahkan kamera ke barcode resi atau ketik di atas</span>
               </div>
             ) : (
@@ -3081,7 +3542,7 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
           <div className="hidden sm:block overflow-x-auto min-h-[300px]">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#FBFDFB] dark:bg-gray-750 border-b border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 font-bold">
+                <tr className="bg-slate-50/80 dark:bg-gray-800/60 border-b border-slate-200/80 dark:border-gray-800 text-slate-500 dark:text-gray-400 font-semibold">
                   <th className="py-2.5 px-3 w-[20%]">No. Pesanan</th>
                   <th className="py-2.5 px-3 w-[35%]">Master Produk & Gambar</th>
                   <th className="py-2.5 px-3 w-[15%]">SKU Channel</th>
@@ -3089,13 +3550,16 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
                   <th className="py-2.5 px-3 w-[15%] text-center">Jml.</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-gray-700/60 text-slate-700 dark:text-gray-300">
+              <tbody className="divide-y divide-slate-100 dark:divide-gray-800 text-slate-700 dark:text-gray-300">
                 {!scannedOrder ? (
                   <tr>
                     <td colSpan={5} className="py-16 text-center">
                       <div className="flex flex-col items-center justify-center">
-                        <AntEmptyImage />
-                        <span className="mt-2 text-xs font-semibold text-slate-400 dark:text-gray-500">Tidak ada data</span>
+                        <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-gray-800 text-slate-400 flex items-center justify-center mb-2">
+                          <Package size={20} strokeWidth={1.5} />
+                        </div>
+                        <span className="text-xs font-semibold text-slate-600 dark:text-gray-300">Belum ada resi dipindai</span>
+                        <span className="text-[11px] text-slate-400 dark:text-gray-500 mt-0.5">Scan atau ketik nomor resi untuk melihat detail item</span>
                       </div>
                     </td>
                   </tr>
@@ -3175,46 +3639,45 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
         </div>
 
         {/* Right Card: Riwayat Scan */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-emerald-950/10 dark:border-gray-700 shadow-[0_4px_16px_-4px_rgba(45,90,67,0.06)] overflow-hidden">
+        <div className="lg:col-span-5 bg-white dark:bg-gray-900 rounded-xl border border-slate-200/80 dark:border-gray-800 overflow-hidden">
           {/* Card Header Bar */}
-          <div className="px-4 py-3 border-b border-slate-100 dark:border-gray-700 flex items-center justify-between bg-[#FBFDFB] dark:bg-gray-800/90">
-            <span className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">Riwayat Scan</span>
-            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-gray-300">
-              {/* Scan Counter Pill */}
-              <div className="px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs font-bold">
-                <span className="text-[#E28864] font-mono font-extrabold">{scanHistory.length}</span>
-                <span className="text-slate-500 dark:text-gray-400 font-normal ml-1">Scan</span>
-              </div>
-
+          <div className="px-4 py-3 border-b border-slate-100 dark:border-gray-800 flex items-center justify-between bg-white dark:bg-gray-900">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">Riwayat Scan</span>
+              <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-gray-800 border border-slate-200/80 dark:border-gray-700 text-[11px] font-mono font-semibold text-slate-600 dark:text-gray-300">
+                {scanHistory.length}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-gray-300">
               {/* Tombol Export Excel */}
               <button
                 type="button"
                 onClick={handleExportScanHistoryExcel}
                 disabled={scanHistory.length === 0}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F4F7F4] dark:bg-gray-700 hover:bg-[#EAEFEA] dark:hover:bg-gray-650 text-[#2E5844] dark:text-emerald-300 border border-emerald-900/10 dark:border-gray-600 transition-all cursor-pointer text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-gray-800 hover:bg-slate-200/80 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 border border-slate-200/80 dark:border-gray-700 transition-colors cursor-pointer text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
                 title="Ekspor seluruh hasil riwayat scan ke Excel (.xlsx) dengan format teks murni"
               >
-                <FileSpreadsheet size={13} className="text-[#2E5844] dark:text-emerald-400" />
+                <FileSpreadsheet size={13} className="text-blue-600 dark:text-blue-400" />
                 <span className="hidden sm:inline">Export Excel</span>
               </button>
 
               {confirmClearHistoryOpen ? (
-                <div className="flex items-center gap-1.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 px-2 py-0.5 rounded-xl text-xs animate-in fade-in">
-                  <span className="text-red-700 dark:text-red-300 font-semibold">Bersihkan total?</span>
+                <div className="flex items-center gap-1.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 px-2 py-0.5 rounded-lg text-xs animate-in fade-in">
+                  <span className="text-red-700 dark:text-red-300 font-semibold">Bersihkan?</span>
                   <button
                     type="button"
                     onClick={async () => {
                       await handleClearHistory();
                       alert('✓ Riwayat scan berhasil dibersihkan total sampai ke akar! Semua resi siap diuji ulang dari awal.');
                     }}
-                    className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold cursor-pointer transition-colors"
+                    className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded font-bold cursor-pointer transition-colors"
                   >
                     Ya
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmClearHistoryOpen(false)}
-                    className="px-2 py-0.5 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg cursor-pointer transition-colors"
+                    className="px-2 py-0.5 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded cursor-pointer transition-colors"
                   >
                     Batal
                   </button>
@@ -3223,11 +3686,11 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
                 <button
                   type="button"
                   onClick={() => setConfirmClearHistoryOpen(true)}
-                  className="flex items-center gap-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 px-2 py-1 rounded-xl transition-all cursor-pointer text-xs font-medium"
+                  className="flex items-center gap-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 px-2 py-1.5 rounded-lg transition-colors cursor-pointer text-xs font-medium"
                   title="Bersihkan seluruh riwayat scan sampai ke akar dan reset status pemindaian pesanan"
                 >
                   <Trash2 size={13} />
-                  <span className="hidden sm:inline">Hapus Semua</span>
+                  <span className="hidden sm:inline">Hapus</span>
                 </button>
               )}
             </div>
@@ -3237,8 +3700,7 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
           <div className="sm:hidden p-3 min-h-[170px] max-h-[420px] overflow-y-auto flex flex-col gap-2">
             {scanHistory.length === 0 ? (
               <div className="py-8 flex flex-col items-center justify-center text-center">
-                <AntEmptyImage />
-                <span className="mt-2 text-xs font-semibold text-slate-400 dark:text-gray-500">Tidak ada riwayat scan</span>
+                <span className="text-xs font-medium text-slate-400 dark:text-gray-500">Belum ada riwayat scan</span>
               </div>
             ) : (
               scanHistory.map((item, idx) => (
@@ -3292,7 +3754,7 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
           <div className="hidden sm:block overflow-x-auto max-h-[500px] overflow-y-auto min-h-[300px]">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="sticky top-0 z-10">
-                <tr className="bg-[#FBFDFB] dark:bg-gray-750 border-b border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 font-bold shadow-2xs">
+                <tr className="bg-slate-50/80 dark:bg-gray-800/60 border-b border-slate-200/80 dark:border-gray-800 text-slate-500 dark:text-gray-400 font-semibold">
                   <th className="py-2.5 px-3 w-[45px] text-center">No.</th>
                   <th className="py-2.5 px-3">Nomor Resi</th>
                   <th className="py-2.5 px-3">No. Pesanan</th>
@@ -3300,14 +3762,11 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
                   <th className="py-2.5 px-2 w-[45px] text-center">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-gray-700/60 text-slate-700 dark:text-gray-300">
+              <tbody className="divide-y divide-slate-100 dark:divide-gray-800 text-slate-700 dark:text-gray-300">
                 {scanHistory.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-16 text-center">
-                      <div className="flex flex-col items-center justify-center">
-                        <AntEmptyImage />
-                        <span className="mt-2 text-xs font-semibold text-slate-400 dark:text-gray-500">Tidak ada data</span>
-                      </div>
+                      <span className="text-xs font-medium text-slate-400 dark:text-gray-500">Belum ada riwayat scan hari ini</span>
                     </td>
                   </tr>
                 ) : (
@@ -3940,6 +4399,211 @@ export const GineeScanKirimView: React.FC<GineeScanKirimViewProps> = ({ isDarkMo
           >
             <Settings size={18} />
           </button>
+        </div>
+      )}
+
+      {/* ─── Modal DevMode: Proses Orderan Resi Random (Hasil Pemindaian Only) ─── */}
+      {showApiKeyConfig && isRandomScanModalOpen && (
+        <div className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
+          <div className="w-full max-w-lg bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/90 dark:border-gray-800 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+            {/* Header */}
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-gray-800 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <Shuffle size={18} />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                      Proses Orderan Resi Random
+                    </h3>
+                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">
+                      DEV
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-gray-400">
+                    Masuk ke Hasil Pemindaian &amp; Riwayat Scan &bull; Semua alert di-skip
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  randomScanStopRef.current = true;
+                  setIsRandomScanRunning(false);
+                  setIsRandomScanModalOpen(false);
+                }}
+                className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-gray-800 hover:bg-slate-200 dark:hover:bg-gray-700 flex items-center justify-center text-slate-500 cursor-pointer"
+                aria-label="Tutup modal resi random"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-5 overflow-y-auto space-y-4 text-xs">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/80 dark:border-gray-700 flex items-center justify-between">
+                <span className="text-slate-600 dark:text-gray-300 font-medium">
+                  Orderan tersinkron di memori
+                </span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white">
+                  {ordersMapRef.current.size > 0 ? `${cachedOrdersCount || ordersMapRef.current.size} cache` : 'Mode Fallback Random'}
+                </span>
+              </div>
+
+              {/* Jumlah Resi */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-2">
+                  Jumlah resi random yang diproses
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  {[1, 5, 10, 20, 50].map(preset => (
+                    <button
+                      key={preset}
+                      type="button"
+                      disabled={isRandomScanRunning}
+                      onClick={() => setRandomScanCount(preset)}
+                      className={`px-3 py-1.5 rounded-lg border font-mono font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                        randomScanCount === preset
+                          ? 'bg-blue-600 border-blue-600 text-white'
+                          : 'bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 text-slate-700 dark:text-gray-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                  <input
+                    type="number"
+                    min={1}
+                    max={200}
+                    value={randomScanCount}
+                    disabled={isRandomScanRunning}
+                    onChange={e => setRandomScanCount(Math.max(1, Math.min(200, Number(e.target.value) || 1)))}
+                    className="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-white font-mono font-semibold text-center focus:outline-none focus:border-blue-600"
+                  />
+                </div>
+              </div>
+
+              {/* Jeda */}
+              <div className="flex items-center justify-between gap-3">
+                <label className="text-xs font-semibold text-slate-700 dark:text-gray-300">
+                  Jeda tampil antar resi
+                </label>
+                <select
+                  value={randomScanDelayMs}
+                  disabled={isRandomScanRunning}
+                  onChange={e => setRandomScanDelayMs(Number(e.target.value))}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-800 dark:text-gray-200 font-semibold focus:outline-none focus:border-blue-600 cursor-pointer"
+                >
+                  <option value={0}>0 ms (Instan)</option>
+                  <option value={250}>250 ms (Cepat)</option>
+                  <option value={500}>500 ms (Sedang)</option>
+                  <option value={1000}>1.000 ms (Lambat)</option>
+                </select>
+              </div>
+
+              {/* Action Button */}
+              {!isRandomScanRunning ? (
+                <button
+                  type="button"
+                  onClick={handleStartRandomScanOnly}
+                  className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Play size={15} className="fill-white" />
+                  <span>Proses {randomScanCount} Orderan Resi Random</span>
+                </button>
+              ) : (
+                <div className="space-y-2.5 p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-blue-700 dark:text-blue-300 truncate">
+                      Memproses: <span className="font-mono">{randomScanProgress.currentResi}</span>
+                    </span>
+                    <span className="font-mono font-bold text-slate-700 dark:text-gray-200 shrink-0">
+                      {randomScanProgress.current} / {randomScanProgress.total}
+                    </span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-blue-100 dark:bg-gray-800 overflow-hidden">
+                    <div
+                      className="h-full bg-blue-600 transition-all duration-200"
+                      style={{
+                        width: `${Math.round((randomScanProgress.current / (randomScanProgress.total || 1)) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      randomScanStopRef.current = true;
+                      setIsRandomScanRunning(false);
+                    }}
+                    className="w-full py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Square size={13} className="fill-white" />
+                    <span>Hentikan</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Daftar Orderan yang Diproses ke Hasil Pemindaian */}
+              <div className="border border-slate-200 dark:border-gray-800 rounded-xl overflow-hidden">
+                <div className="px-3 py-2 bg-slate-50 dark:bg-gray-800/70 border-b border-slate-200 dark:border-gray-800 flex items-center justify-between font-semibold text-slate-700 dark:text-gray-200">
+                  <span>Tampil di Hasil Pemindaian ({randomScanPreviewList.length})</span>
+                  {randomScanPreviewList.length > 0 && (
+                    <span className="text-[11px] font-normal text-slate-500 dark:text-gray-400">
+                      Klik baris untuk preview
+                    </span>
+                  )}
+                </div>
+                <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 dark:divide-gray-800">
+                  {randomScanPreviewList.length === 0 ? (
+                    <div className="py-6 text-center text-slate-400 dark:text-gray-500">
+                      Belum ada resi random dijalankan.
+                    </div>
+                  ) : (
+                    randomScanPreviewList.map((entry, idx) => (
+                      <button
+                        key={`${entry.resi}-${idx}`}
+                        type="button"
+                        onClick={() => {
+                          setPendingScanAwb(null);
+                          setScannedOrder(entry.order);
+                          setScannedResiDisplay(entry.resi);
+                          setScannedLogisticsDisplay(entry.order.logisticsProvider || 'Logistik Standar');
+                        }}
+                        className="w-full text-left px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-gray-800/60 transition-colors cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-mono font-bold text-slate-900 dark:text-white truncate">
+                            {entry.resi}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-gray-400 truncate">
+                            {entry.order.channelOrderSn || entry.order.orderSn} &bull; {entry.order.logisticsProvider || 'Logistik Standar'}
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-mono text-slate-400 shrink-0">{entry.time}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-3 border-t border-slate-100 dark:border-gray-800 bg-slate-50/70 dark:bg-gray-800/40 flex items-center justify-between text-[11px] text-slate-500 dark:text-gray-400">
+              <span>Tersimpan di Riwayat Scan &amp; Supabase VPS per perangkat &bull; Semua alert di-skip.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  randomScanStopRef.current = true;
+                  setIsRandomScanRunning(false);
+                  setIsRandomScanModalOpen(false);
+                }}
+                className="px-3.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-slate-800 dark:text-gray-200 font-semibold cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

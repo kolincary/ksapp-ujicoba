@@ -531,7 +531,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                <div
                   className={`relative flex items-center gap-4 overflow-hidden p-5 md:w-1/2 md:flex-col md:justify-center md:gap-0 md:p-10 md:text-center ${
                      isTema3
-                        ? 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] dark:from-[#3A2B18] dark:to-[#241B10] dark:text-[#FFF5E8]'
+                        ? 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B]'
                         : 'bg-[#0E1B2E] text-white'
                   }`}
                   style={isTema3 ? undefined : {
@@ -541,7 +541,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                >
                   <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl md:h-16 md:w-16 md:rounded-2xl shadow-sm ${
                      isTema3
-                        ? 'bg-[#FFFDF9] text-[#14142B] dark:bg-[#FDBA4B] dark:text-[#14142B]'
+                        ? 'bg-[#FFFDF9] text-[#14142B]'
                         : 'bg-[#F2B705] text-[#16191D]'
                   }`}>
                      {getIcon()}
@@ -551,7 +551,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         {getTitle()}
                      </h2>
                      <p className={`mt-1 text-sm md:mt-2 md:text-base ${
-                        isTema3 ? 'text-[#14142B]/80 dark:text-[#FFF5E8]/80' : 'text-[#8FA0B8]'
+                        isTema3 ? 'text-[#14142B]/80' : 'text-[#8FA0B8]'
                      }`}>
                         {getSubtitle()}
                      </p>

@@ -1149,7 +1149,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                if (debounceTimer) clearTimeout(debounceTimer);
                debounceTimer = setTimeout(() => {
                   fetchCancelledBarcodes();
-               }, 1000);
+               }, 350);
             }
          )
          .subscribe();
@@ -5735,12 +5735,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
          : currentTitle;
 
       return (
-         <header className="relative z-10 shrink-0 overflow-hidden rounded-b-[1.75rem] bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] shadow-[0_10px_28px_rgba(253,186,75,0.22)] dark:from-[#3A2B18] dark:to-[#241B10] dark:text-[#FFF5E8] lg:min-h-[324px] lg:rounded-b-[2.5rem]">
+         <header className="relative z-10 shrink-0 overflow-hidden rounded-b-[1.75rem] bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] shadow-[0_10px_28px_rgba(253,186,75,0.22)] lg:min-h-[324px] lg:rounded-b-[2.5rem]">
             {/* Warehouse thermal-label & scanner scene on desktop (right side) & mobile (top-right beside title) */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
                <WarehouseLabelScene className="md:hidden absolute top-11 -right-2 w-[10.5rem] opacity-95" />
                <WarehouseLabelScene className="hidden md:block absolute -bottom-4 right-[2%] w-[19rem] lg:right-[4%] lg:w-[22.5rem] opacity-95" />
-               <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#FFC962]/75 via-transparent to-transparent dark:from-[#3A2B18]/80" />
+               <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#FFC962]/75 via-transparent to-transparent" />
             </div>
             <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-5 pt-3.5 sm:pb-6 sm:pt-4 lg:px-8 lg:pb-7 lg:pt-5">
                {/* Bar atas di dalam header kuning full */}
@@ -5751,7 +5751,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                            <Menu size={18} />
                         </button>
                      )}
-                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FFFDF9] text-[#14142B] shadow-xs dark:bg-white/15 dark:text-[#FDBA4B]">
+                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FFFDF9] text-[#14142B] shadow-xs">
                         <ScanLine size={18} strokeWidth={2.2} />
                      </span>
                      <span className="truncate text-base font-extrabold tracking-tight">Kalindo Scan</span>
@@ -5784,16 +5784,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
                {/* Konten Hero + Thermal Shipping-Slip KPI (selaras lebar & tinggi Tema 1 & 2) */}
                <div className="mt-4 sm:mt-5">
                   <div className="min-w-0 pr-36 md:pr-0">
-                     <p className="text-xs font-semibold text-[#14142B]/80 dark:text-[#FFF5E8]/80 sm:text-sm leading-snug">{currentSubtitle}</p>
-                     <p className="pk-mono text-[11px] font-medium text-[#14142B]/65 dark:text-[#FFF5E8]/65 sm:text-xs mt-0.5">{todayDate}</p>
+                     <p className="text-xs font-semibold text-[#14142B]/80 sm:text-sm leading-snug">{currentSubtitle}</p>
+                     <p className="pk-mono text-[11px] font-medium text-[#14142B]/65 sm:text-xs mt-0.5">{todayDate}</p>
                      <h1 className="mt-1 text-[2rem] font-extrabold leading-tight tracking-tight sm:text-3xl">{title}</h1>
-                     <div className="mt-2.5 inline-flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-[#14142B]/12 bg-[#FFFDF9]/55 px-3 py-1.5 dark:border-white/10 dark:bg-white/10">
+                     <div className="mt-2.5 inline-flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-[#14142B]/12 bg-[#FFFDF9]/70 px-3 py-1.5">
                         <span className="inline-flex items-center gap-1.5 text-xs font-bold">
                            <User size={13} /> {employeeName || role}
                         </span>
-                        {userEmail && <span className="pk-mono truncate text-xs text-[#14142B]/80 dark:text-[#FFF5E8]/80">{userEmail}</span>}
+                        {userEmail && <span className="pk-mono truncate text-xs text-[#14142B]/80">{userEmail}</span>}
                         {isLeader && selectedLeaderProfile && (
-                           <span className="rounded-md bg-[#FFFDF9]/80 px-1.5 py-0.5 text-[10px] font-bold">
+                           <span className="rounded-md bg-[#FFFDF9]/90 px-1.5 py-0.5 text-[10px] font-bold">
                               Profil {selectedLeaderProfile}
                            </span>
                         )}
@@ -6169,7 +6169,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
          {/* Header Area */}
          {isTema3 ? renderTema3Header() : isCleanTheme ? (
             <header className={`relative overflow-hidden rounded-b-[1.75rem] lg:rounded-b-[2.5rem] lg:min-h-[324px] z-10 shrink-0 ${isTema3
-                  ? 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] dark:from-[#3A2B18] dark:to-[#241B10] text-[#14142B] dark:text-[#FFF5E8] shadow-[0_14px_32px_rgba(253,186,75,0.28)] dark:shadow-[0_14px_32px_rgba(0,0,0,0.4)]'
+                  ? 'bg-gradient-to-br from-[#FFC962] to-[#FDB447] text-[#14142B] shadow-[0_14px_32px_rgba(253,186,75,0.28)]'
                   : 'bg-[#0E1B2E] text-white shadow-lg'
                }`}>
                {isTema2 && (
@@ -6183,7 +6183,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                      <div className="md:hidden absolute -top-12 -right-12 w-48 h-48 rounded-full bg-white/20" />
                      <div className="md:hidden absolute top-8 right-6 w-20 h-20 rounded-2xl border border-white/25 rotate-12" />
                      <IllustrationTema3 className="hidden md:block absolute -bottom-5 right-[2%] w-[20rem] lg:right-[4%] lg:w-[24rem] max-w-none opacity-95 pointer-events-none z-0" />
-                     <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#FFC962]/85 via-[#FDB447]/30 to-transparent dark:from-[#3A2B18]/90 dark:via-[#241B10]/50" />
+                     <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#FFC962]/85 via-[#FDB447]/30 to-transparent" />
                   </div>
                )}
                <div className="relative mx-auto w-full max-w-6xl px-4 pb-4 sm:pb-6 pt-3 sm:pt-4 lg:px-8 lg:pb-7 lg:pt-5 z-10">

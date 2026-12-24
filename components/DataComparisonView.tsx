@@ -929,7 +929,7 @@ export const DataComparisonView: React.FC<DataComparisonViewProps> = ({ isDarkMo
                   {isDevModeActive && selectedComparisonKeys.length > 0 && (
                      <button
                         onClick={handleBulkDeleteComparison}
-                        className="px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50"
+                        className="h-9 px-3.5 bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums"
                      >
                         <Trash2 size={15} />
                         <span>Hapus Terpilih ({selectedComparisonKeys.length})</span>
@@ -1653,7 +1653,7 @@ export const DataComparisonView: React.FC<DataComparisonViewProps> = ({ isDarkMo
                         {isDevModeActive && selectedComparisonKeys.length > 0 && (
                            <button
                               onClick={handleBulkDeleteComparison}
-                              className="px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50"
+                              className="h-9 px-3.5 bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums"
                            >
                               <Trash2 size={15} />
                               <span>Hapus Terpilih ({selectedComparisonKeys.length})</span>

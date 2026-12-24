@@ -1,0 +1,546 @@
+﻿STRUKTUR TREE: components, public, services
+==========================================
+
+components/
++-- AdminBatchImportsView.tsx
++-- AdminDashboard.tsx
++-- AdminLogin.tsx
++-- AdminSkuData.tsx
++-- AutoUpdateHandler.tsx
++-- DailyQuestView.tsx
++-- Dashboard.tsx
++-- DataComparisonView.tsx
++-- DeviceFeatureModal.tsx
++-- EditDeviceNameModal.tsx
++-- FirestoreManagerView.tsx
++-- gineeOmsStyles.css
++-- GineeOrdersView.tsx
++-- GineeScanKirimView.tsx
++-- GineeScanLogisticsIcon.tsx
++-- InjectExpiredResiView.tsx
++-- LeaderCheckerView.tsx
++-- LeaderScheduleView.tsx
++-- LoginScreen.tsx
++-- ModeSelectionModal.tsx
++-- NameSelectionModal.tsx
++-- PinModal.tsx
++-- PrintFormsView.tsx
++-- ProfileConfigView.tsx
++-- ResiFormatterView.tsx
++-- RoleSelector.tsx
++-- RoleSelector2.tsx
++-- RunningTextBanner.tsx
++-- RunningTextManagerView.tsx
++-- ScannerModal.tsx
++-- SelectionActionDock.tsx
++-- SettingsModal.tsx
++-- SpecialScanView.tsx
++-- SplashScreen.tsx
++-- SupabaseHotSwapView.tsx
++-- SupabaseManagerView.tsx
++-- UserMonitoringView.tsx
+\-- VpsCliTutorialView.tsx
+
+public/
++-- assets/
+|   +-- admin-bg.webp
+|   +-- checker-bg.webp
+|   +-- dashboard-hero.webp
+|   +-- dashboard-hero-internal.webp
+|   +-- dashboard-hero-mobile.webp
+|   +-- dashboard-hero-mobile-internal.webp
+|   +-- gudang-bg.webp
+|   +-- leader-bg.png
+|   +-- leader-bg.webp
+|   +-- login-bg.webp
+|   +-- login-illustration.svg
+|   +-- login-illustration.webp
+|   +-- login-illustration-mobile.webp
+|   +-- login-illustration-tablet.webp
+|   +-- ojol-bg.webp
+|   +-- packing-bg.webp
+|   +-- picker-bg.webp
+|   +-- sortirbatch-bg.webp
+|   \-- sortir-bg.webp
++-- _headers
++-- _redirects
++-- favicon.ico
++-- favicon.svg
++-- manifest.json
++-- robots.txt
+\-- version.json
+
+services/
++-- deletionLogService.ts
++-- deviceCustomNameService.ts
++-- deviceSecurityService.ts
++-- deviceTracker.ts
++-- dualSupabaseService.ts
++-- firebaseClient.ts
++-- firebaseClient-1.ts
++-- gineeCredentialsService.ts
++-- gineeFirestoreService.ts
++-- gineeGlobalSyncService.ts
++-- gineeIndexedDb.ts
++-- gineeService.ts
++-- gineeSupabaseService.ts
++-- labelService.ts
++-- labelService-1.ts
++-- meilisearch.ts
++-- meilisearch-1.ts
++-- pocketbaseAdapter.ts
++-- pocketbaseClient.ts
++-- searchService.ts
++-- searchService-1.ts
++-- supabaseBundlingClient.ts
++-- supabaseBundlingClient-1.ts
++-- supabaseClient.ts
++-- supabaseGineeClient.ts
++-- supabaseMasterSchema.ts
+\-- themeSyncService.ts
+
+STRUKTUR TREE: ROOT WORKSPACE (kalindo scan server ujicoba)
+==========================================================
+kalindo scan server ujicoba/
++-- .git/ (isi folder dilewati)
++-- .wrangler/ (isi folder dilewati)
++-- api/
+|   +-- ginee-proxy.js
+|   \-- ginee-webhook.ts
++-- components/
+|   +-- AdminBatchImportsView.tsx
+|   +-- AdminDashboard.tsx
+|   +-- AdminLogin.tsx
+|   +-- AdminSkuData.tsx
+|   +-- AutoUpdateHandler.tsx
+|   +-- DailyQuestView.tsx
+|   +-- Dashboard.tsx
+|   +-- DataComparisonView.tsx
+|   +-- DeviceFeatureModal.tsx
+|   +-- EditDeviceNameModal.tsx
+|   +-- FirestoreManagerView.tsx
+|   +-- gineeOmsStyles.css
+|   +-- GineeOrdersView.tsx
+|   +-- GineeScanKirimView.tsx
+|   +-- GineeScanLogisticsIcon.tsx
+|   +-- InjectExpiredResiView.tsx
+|   +-- LeaderCheckerView.tsx
+|   +-- LeaderScheduleView.tsx
+|   +-- LoginScreen.tsx
+|   +-- ModeSelectionModal.tsx
+|   +-- NameSelectionModal.tsx
+|   +-- PinModal.tsx
+|   +-- PrintFormsView.tsx
+|   +-- ProfileConfigView.tsx
+|   +-- ResiFormatterView.tsx
+|   +-- RoleSelector.tsx
+|   +-- RoleSelector2.tsx
+|   +-- RunningTextBanner.tsx
+|   +-- RunningTextManagerView.tsx
+|   +-- ScannerModal.tsx
+|   +-- SelectionActionDock.tsx
+|   +-- SettingsModal.tsx
+|   +-- SpecialScanView.tsx
+|   +-- SplashScreen.tsx
+|   +-- SupabaseHotSwapView.tsx
+|   +-- SupabaseManagerView.tsx
+|   +-- UserMonitoringView.tsx
+|   \-- VpsCliTutorialView.tsx
++-- dist/ (isi folder dilewati)
++-- gabungfile/
+|   +-- _headers
+|   +-- _redirects
+|   +-- AdminBatchImportsView.tsx
+|   +-- admin-bg.webp
+|   +-- AdminDashboard.tsx
+|   +-- AdminLogin.tsx
+|   +-- AdminSkuData.tsx
+|   +-- AutoUpdateHandler.tsx
+|   +-- checker-bg.webp
+|   +-- DailyQuestView.tsx
+|   +-- Dashboard.tsx
+|   +-- dashboard-hero.webp
+|   +-- dashboard-hero-internal.webp
+|   +-- dashboard-hero-mobile.webp
+|   +-- dashboard-hero-mobile-internal.webp
+|   +-- DataComparisonView.tsx
+|   +-- deletionLogService.ts
+|   +-- deviceCustomNameService.ts
+|   +-- DeviceFeatureModal.tsx
+|   +-- deviceSecurityService.ts
+|   +-- deviceTracker.ts
+|   +-- dualSupabaseService.ts
+|   +-- EditDeviceNameModal.tsx
+|   +-- favicon.ico
+|   +-- favicon.svg
+|   +-- firebaseClient.ts
+|   +-- firebaseClient-1.ts
+|   +-- FirestoreManagerView.tsx
+|   +-- gineeCredentialsService.ts
+|   +-- gineeFirestoreService.ts
+|   +-- gineeGlobalSyncService.ts
+|   +-- gineeIndexedDb.ts
+|   +-- gineeOmsStyles.css
+|   +-- GineeOrdersView.tsx
+|   +-- GineeScanKirimView.tsx
+|   +-- GineeScanLogisticsIcon.tsx
+|   +-- gineeService.ts
+|   +-- gineeSupabaseService.ts
+|   +-- gudang-bg.webp
+|   +-- InjectExpiredResiView.tsx
+|   +-- labelService.ts
+|   +-- labelService-1.ts
+|   +-- leader-bg.png
+|   +-- leader-bg.webp
+|   +-- LeaderCheckerView.tsx
+|   +-- LeaderScheduleView.tsx
+|   +-- login-bg.webp
+|   +-- login-illustration.svg
+|   +-- login-illustration.webp
+|   +-- login-illustration-mobile.webp
+|   +-- login-illustration-tablet.webp
+|   +-- LoginScreen.tsx
+|   +-- manifest.json
+|   +-- meilisearch.ts
+|   +-- meilisearch-1.ts
+|   +-- ModeSelectionModal.tsx
+|   +-- NameSelectionModal.tsx
+|   +-- ojol-bg.webp
+|   +-- packing-bg.webp
+|   +-- picker-bg.webp
+|   +-- PinModal.tsx
+|   +-- pocketbaseAdapter.ts
+|   +-- pocketbaseClient.ts
+|   +-- PrintFormsView.tsx
+|   +-- ProfileConfigView.tsx
+|   +-- ResiFormatterView.tsx
+|   +-- robots.txt
+|   +-- RoleSelector.tsx
+|   +-- RoleSelector2.tsx
+|   +-- RunningTextBanner.tsx
+|   +-- RunningTextManagerView.tsx
+|   +-- ScannerModal.tsx
+|   +-- searchService.ts
+|   +-- searchService-1.ts
+|   +-- SelectionActionDock.tsx
+|   +-- SettingsModal.tsx
+|   +-- sortirbatch-bg.webp
+|   +-- sortir-bg.webp
+|   +-- SpecialScanView.tsx
+|   +-- SplashScreen.tsx
+|   +-- supabaseBundlingClient.ts
+|   +-- supabaseBundlingClient-1.ts
+|   +-- supabaseClient.ts
+|   +-- supabaseGineeClient.ts
+|   +-- SupabaseHotSwapView.tsx
+|   +-- SupabaseManagerView.tsx
+|   +-- supabaseMasterSchema.ts
+|   +-- themeSyncService.ts
+|   +-- UserMonitoringView.tsx
+|   +-- version.json
+|   \-- VpsCliTutorialView.tsx
++-- legacy_functions/
+|   \-- api/
+|       +-- ginee/
+|       |   \-- [[path]].ts
+|       \-- ginee-proxy.ts
++-- node_modules/ (isi folder dilewati)
++-- public/
+|   +-- assets/
+|   |   +-- admin-bg.webp
+|   |   +-- checker-bg.webp
+|   |   +-- dashboard-hero.webp
+|   |   +-- dashboard-hero-internal.webp
+|   |   +-- dashboard-hero-mobile.webp
+|   |   +-- dashboard-hero-mobile-internal.webp
+|   |   +-- gudang-bg.webp
+|   |   +-- leader-bg.png
+|   |   +-- leader-bg.webp
+|   |   +-- login-bg.webp
+|   |   +-- login-illustration.svg
+|   |   +-- login-illustration.webp
+|   |   +-- login-illustration-mobile.webp
+|   |   +-- login-illustration-tablet.webp
+|   |   +-- ojol-bg.webp
+|   |   +-- packing-bg.webp
+|   |   +-- picker-bg.webp
+|   |   +-- sortirbatch-bg.webp
+|   |   \-- sortir-bg.webp
+|   +-- _headers
+|   +-- _redirects
+|   +-- favicon.ico
+|   +-- favicon.svg
+|   +-- manifest.json
+|   +-- robots.txt
+|   \-- version.json
++-- scratch/
+|   +-- add_scan_kirim.py
+|   +-- analyze_discrepancy.mjs
+|   +-- analyze_ginee_statuses.cjs
+|   +-- analyze_missing_batches.cjs
+|   +-- apply_packing_2_analytics_part1.js
+|   +-- check_79_batches.cjs
+|   +-- check_all_tidak_terdaftar.cjs
+|   +-- check_allowed_apis.cjs
+|   +-- check_app_settings.mjs
+|   +-- check_barcodes_5678.cjs
+|   +-- check_batch_dates.cjs
+|   +-- check_batches.cjs
+|   +-- check_both_orders.mjs
+|   +-- check_cancel_details.mjs
+|   +-- check_fails.cjs
+|   +-- check_firestore_order.mjs
+|   +-- check_fs_scanned_items.cjs
+|   +-- check_latest_imports.cjs
+|   +-- check_missing_batch.cjs
+|   +-- check_newest.cjs
+|   +-- check_picker_fails.cjs
+|   +-- check_recent_fs.cjs
+|   +-- check_sep11_fs.mjs
+|   +-- check_sep11_roles.mjs
+|   +-- check_target_sb.mjs
+|   +-- check_ts_desc.cjs
+|   +-- check_vps_tables.cjs
+|   +-- check_webhook_data.cjs
+|   +-- check_weird_barcodes.cjs
+|   +-- cleanup_corrupt_doc.mjs
+|   +-- count_batches.cjs
+|   +-- count_batches_26.cjs
+|   +-- count_today_orders.cjs
+|   +-- debug_find_order.mjs
+|   +-- debug_paging.cjs
+|   +-- deep_check_firestore.mjs
+|   +-- diagnose_order_discrepancy.cjs
+|   +-- edit_admin.py
+|   +-- exact_admin_check.mjs
+|   +-- fast_check_sb.cjs
+|   +-- find_7min.mjs
+|   +-- find_accessible_endpoints.cjs
+|   +-- find_all_enabled_apis.cjs
+|   +-- find_all_zero_scans.cjs
+|   +-- find_batches_with_items.cjs
+|   +-- find_cari.cjs
+|   +-- find_compare_buttons.cjs
+|   +-- find_empty_batches.cjs
+|   +-- find_gtl7267567759.cjs
+|   +-- find_order.cjs
+|   +-- find_order_exact_hour.mjs
+|   +-- find_order_pages.mjs
+|   +-- find_real_order.mjs
+|   +-- find_zero_batches.cjs
+|   +-- find_zero_scans_detailed.cjs
+|   +-- find_zero_scans_fast.cjs
+|   +-- inspect_50_orders.mjs
+|   +-- inspect_6380.cjs
+|   +-- inspect_specific_batches.cjs
+|   +-- investigate_missing.cjs
+|   +-- investigate_spx.cjs
+|   +-- print_cancel_summary.mjs
+|   +-- probe_all_order_endpoints.cjs
+|   +-- probe_endpoints.cjs
+|   +-- probe_ship_endpoints.cjs
+|   +-- query_firestore_barcode.cjs
+|   +-- save_real_order.mjs
+|   +-- search_batches.cjs
+|   +-- search_firestore_orders.mjs
+|   +-- search_firestore_rest.mjs
+|   +-- test_409.js
+|   +-- test_date_formats.cjs
+|   +-- test_detail_endpoints.cjs
+|   +-- test_direct_created_at.mjs
+|   +-- test_endpoints.js
+|   +-- test_fake_awb.cjs
+|   +-- test_fetch_service.cjs
+|   +-- test_fetch_today.cjs
+|   +-- test_firestore_ks.cjs
+|   +-- test_fs_query.cjs
+|   +-- test_ginee_detail.cjs
+|   +-- test_ginee_detail.js
+|   +-- test_html_parser.cjs
+|   +-- test_index_perf.mjs
+|   +-- test_list_filters.cjs
+|   +-- test_optimal_batch_fetch.mjs
+|   +-- test_order_numbers_filter.cjs
+|   +-- test_postgres.cjs
+|   +-- test_proxy_resi.cjs
+|   +-- test_query_param.cjs
+|   +-- test_read_file.cjs
+|   +-- test_rest_api.cjs
+|   +-- test_search_param.mjs
+|   +-- test_status_orders.cjs
+|   +-- test_timeouts.mjs
+|   +-- test_upsert_setting.mjs
+|   \-- test_vps_insert.cjs
++-- scripts/
+|   +-- patches/
+|   |   +-- add_leader_2_menu.py
+|   |   +-- fix_dom_date.py
+|   |   +-- fix_includes.py
+|   |   +-- fix_leader_fetch.py
+|   |   +-- fix_ui_responsive.py
+|   |   +-- patch_leader2.py
+|   |   +-- patch_leader2_checkbox.py
+|   |   +-- patch_leader2_handlers.py
+|   |   +-- patch_picker.py
+|   |   \-- scratch_replace.py
+|   +-- merge_import.py
+|   +-- migrate_from_pb.cjs
+|   \-- restore_missing_batch_items.cjs
++-- services/
+|   +-- deletionLogService.ts
+|   +-- deviceCustomNameService.ts
+|   +-- deviceSecurityService.ts
+|   +-- deviceTracker.ts
+|   +-- dualSupabaseService.ts
+|   +-- firebaseClient.ts
+|   +-- firebaseClient-1.ts
+|   +-- gineeCredentialsService.ts
+|   +-- gineeFirestoreService.ts
+|   +-- gineeGlobalSyncService.ts
+|   +-- gineeIndexedDb.ts
+|   +-- gineeService.ts
+|   +-- gineeSupabaseService.ts
+|   +-- labelService.ts
+|   +-- labelService-1.ts
+|   +-- meilisearch.ts
+|   +-- meilisearch-1.ts
+|   +-- pocketbaseAdapter.ts
+|   +-- pocketbaseClient.ts
+|   +-- searchService.ts
+|   +-- searchService-1.ts
+|   +-- supabaseBundlingClient.ts
+|   +-- supabaseBundlingClient-1.ts
+|   +-- supabaseClient.ts
+|   +-- supabaseGineeClient.ts
+|   +-- supabaseMasterSchema.ts
+|   \-- themeSyncService.ts
++-- supabase/
+|   +-- .temp/
+|   |   +-- cli-latest
+|   |   +-- gotrue-version
+|   |   +-- pooler-url
+|   |   +-- postgres-version
+|   |   +-- project-ref
+|   |   +-- rest-version
+|   |   +-- storage-migration
+|   |   \-- storage-version
+|   +-- functions/
+|   |   \-- ginee-proxy/
+|   |       +-- index.ts
+|   |       \-- README.md
+|   \-- config.toml
++-- .env
++-- .gitignore
++-- add_batch_id_index.sql
++-- add_order_id_columns.sql
++-- add_picker2_data.py
++-- add_settings.py
++-- App.tsx
++-- audit_july_batches.mjs
++-- auto_vlookup_order_id_trigger.sql
++-- backfill_order_id.sql
++-- check_batch_order_id.sql
++-- check_batches.cjs
++-- check_columns.sql
++-- check_db_constraints.sql
++-- check_excel_dates.mjs
++-- check_fs_imports.cjs
++-- check_scans_columns.sql
++-- check_supabase.py
++-- create_cancelled_orders_table.sql
++-- create_deletion_logs_table.sql
++-- create_ginee_credentials_table.sql
++-- create_ginee_scan_kirim_history_table.sql
++-- create_leader_off_schedules_table.sql
++-- create_picker_daily_claims_table.sql
++-- delete-JT12607971529.cjs
++-- eslint.config.js
++-- find_batch_views.cjs
++-- fix.cjs
++-- fix_duplicate_constraint.sql
++-- fix_import_ui.mjs
++-- fix_menu_visibility.cjs
++-- fix_syntax.cjs
++-- fix_syntax_2.mjs
++-- fix_tab.mjs
++-- fix_ts.py
++-- fix2.cjs
++-- fix3.cjs
++-- fix4.cjs
++-- fix5.cjs
++-- fix-batch-data-2.cjs
++-- fix-batch-tabs.cjs
++-- fix-buttons.cjs
++-- fix-comparison-autorefresh.cjs
++-- fix-ranges.cjs
++-- fix-spx.cjs
++-- import_csv_to_firestore.cjs
++-- import_old.txt
++-- index.css
++-- index.html
++-- index.tsx
++-- inject_settings.py
++-- inject_settings_ui.py
++-- injectBtn.cjs
++-- insert_app_roles.mjs
++-- insert_picker2.mjs
++-- inspect-004647886474.cjs
++-- inspect-batch.cjs
++-- inspect-bug20.cjs
++-- inspect-db.cjs
++-- inspect-firestore20.cjs
++-- inspect-JT12607971529.cjs
++-- inspect-scanned.cjs
++-- inspect-spx.cjs
++-- investigate_all_packing_dates.mjs
++-- kalindo_selfhosted_complete_schema.sql
++-- metadata.json
++-- optimize_admin_delete.sql
++-- optimize_barcode_indexes.sql
++-- package.json
++-- package-lock.json
++-- PANDUAN_SELF_HOSTED_SUPABASE_VPS.md
++-- postcss.config.js
++-- README.md
++-- remove_quest.py
++-- remove_tailwind_cdn.py
++-- revert_picker2.mjs
++-- scanned_items_2026-09-07_to_2026-09-12.csv
++-- security_hardening.sql
++-- supabase_add_menu_context.sql
++-- supabase_ginee_schema.sql
++-- sync-existing-dates.cjs
++-- tailwind.config.js
++-- temp_diff.txt
++-- temp_git.txt
++-- temp_git2.txt
++-- temp_replace.py
++-- test_fs.cjs
++-- test_fs.mjs
++-- test_scans.cjs
++-- test_tabs.cjs
++-- test-dates.cjs
++-- test-leader.cjs
++-- test-query.cjs
++-- test-sb.js
++-- test-sb.mjs
++-- test-supa.cjs
++-- test-supabase.cjs
++-- test-supabase.js
++-- test-supabase-count.cjs
++-- tsc_errors.txt
++-- tsc_errors2.txt
++-- tsconfig.app.json
++-- tsconfig.json
++-- tsconfig.node.json
++-- types.ts
++-- update_employees.mjs
++-- update_menu_array.cjs
++-- update_picker.cjs
++-- update_picker2.cjs
++-- updateCondition.cjs
++-- update-version.js
++-- upload_old.txt
++-- vercel.json
++-- vite.config.ts
+\-- wrap_settings.py
