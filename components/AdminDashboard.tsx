@@ -9315,6 +9315,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return { isDuplicate: false };
    };
 
+   // Ambil nama file Excel dari kolom PALING TERAKHIR pada data tempelan.
+   // Contoh tempelan 3 kolom dari Excel:
+   //   "2612162Q9F15NA	2612162Q9F15NA	OJOL 14.1 RIYANDI 16 (2).pdf"
+   // Kolom ketiga itulah nama file Excel, jadi tidak perlu diketik manual.
+   const extractExcelFilenameFromPaste = (text: string): string => {
+      const lines = (text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+         const cols = line.split(/\t+|\s{2,}/).map(c => c.trim()).filter(Boolean);
+         if (cols.length < 2) continue;
+         const last = cols[cols.length - 1];
+         if (!/[\s.]/.test(last)) continue;
+         return last.toUpperCase();
+      }
+      return '';
+   };
+
    const handleSaveBatch = async () => {
       if (!batchExcelFilename.trim()) {
          alert("Nama File Excel harus diisi!");
@@ -29865,6 +29881,9 @@ if (filterPackingShift !== 'ALL') {
                            onChange={(e) => {
                               const val = e.target.value.replace(/@/g, '');
                               setBatchImportText(val);
+                              // Tempel 3 kolom (mis. A, B, C) -> kolom C jadi Nama File Excel.
+                              const detectedFilename = extractExcelFilenameFromPaste(val);
+                              if (detectedFilename) setBatchExcelFilename(detectedFilename);
                            }}
                            placeholder="Tempel barcode di sini...&#10;Contoh:&#10;GTL123456&#10;GTL789012"
                            className="w-full h-64 p-5 pr-14 bg-gray-50 dark:bg-gray-900/50 border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all font-mono text-sm resize-none scrollbar-hide dark:text-gray-200"
