@@ -514,12 +514,17 @@ export const PinModal: React.FC<PinModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity"
+        className="absolute inset-0 bg-[#050F2E]/75 transition-opacity"
         onClick={onClose}
       ></div>
 
       {/* Modal - Wider on Desktop */}
-      <div className="bg-white dark:bg-gray-900 w-full max-w-[380px] sm:max-w-md md:max-w-3xl rounded-[2rem] sm:rounded-[2.5rem] shadow-2xl relative z-10 overflow-hidden border border-gray-100 dark:border-gray-800 animate-[popIn_0.3s_cubic-bezier(0.175,0.885,0.32,1.275)] my-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Verifikasi Keamanan"
+        className="bg-white dark:bg-gray-900 w-full max-w-[380px] sm:max-w-md md:max-w-3xl rounded-[28px] sm:rounded-[2.5rem] shadow-[0_24px_60px_-24px_rgba(5,15,46,0.65)] relative z-10 overflow-hidden border border-[#D6DBE6] dark:border-gray-800 animate-[popIn_0.3s_cubic-bezier(0.175,0.885,0.32,1.275)] my-auto"
+      >
         <div className="flex flex-col md:flex-row">
           {/* Desktop Left Side Decor */}
           <div
@@ -545,20 +550,21 @@ export const PinModal: React.FC<PinModalProps> = ({
           {/* Input Area */}
           <div className="w-full md:w-1/2 pt-6 pb-5 px-4 sm:px-6 flex flex-col items-center justify-center bg-white dark:bg-gray-900">
             {/* Mobile Icon */}
-            <div
-              className={`md:hidden w-14 h-14 ${colors.mobileIcon} rounded-2xl flex items-center justify-center mb-3`}
-            >
-              <ShieldCheck size={28} />
+            <div className="mb-3 flex h-[60px] w-[60px] items-center justify-center rounded-[18px] border border-[#1765D6]/25 bg-[#1765D6]/10 dark:border-gray-700 dark:bg-gray-800 md:hidden">
+              <ShieldCheck size={30} className="text-[#1765D6]" strokeWidth={1.7} />
             </div>
 
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1 md:hidden">
-              Enter Security PIN
+            <h3 className="mb-1 text-[21px] font-bold text-[#101828] dark:text-white md:hidden">
+              Verifikasi Keamanan
             </h3>
             <h3 className="hidden md:block text-xl font-bold text-gray-900 dark:text-white mb-1">
               User Access
             </h3>
 
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-4 text-center px-4 md:px-0">
+            <p className="mx-auto mb-4 max-w-[19rem] px-4 text-center text-[14px] leading-relaxed text-[#5A6478] dark:text-gray-400 md:hidden">
+              Masukkan 6 digit PIN Anda.
+            </p>
+            <p className="mb-4 hidden px-0 text-xs text-gray-500 dark:text-gray-400 md:block">
               Enter your 6-digit personal code.
             </p>
 
@@ -572,9 +578,9 @@ export const PinModal: React.FC<PinModalProps> = ({
                     ${
                       i < pin.length
                         ? error
-                          ? 'bg-red-500 scale-110'
+                          ? 'bg-[#D93025] scale-110'
                           : `${colors.dot} scale-110`
-                        : 'bg-gray-200 dark:bg-gray-700'
+                        : 'bg-[#D6DBE6] dark:bg-gray-700'
                     }
                   `}
                 />
@@ -584,17 +590,17 @@ export const PinModal: React.FC<PinModalProps> = ({
             {/* Status Message Area */}
             <div className="min-h-6 mb-2 flex items-center justify-center w-full px-2">
               {lockoutSeconds > 0 ? (
-                <p className="text-amber-600 dark:text-amber-400 text-xs font-bold bg-amber-50 dark:bg-amber-900/30 px-3 py-1.5 rounded-full border border-amber-200 dark:border-amber-800 text-center animate-pulse">
+                <p className="rounded-2xl border border-[#B45309]/25 bg-[#B45309]/[0.08] px-3.5 py-2 text-center text-[13px] font-semibold text-[#92400E] dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-400">
                   Terlalu banyak percobaan. Tunggu{' '}
                   <span className="font-mono text-sm underline">{lockoutSeconds}s</span>
                 </p>
               ) : isValidating ? (
-                <p className="text-blue-600 dark:text-blue-400 text-xs font-semibold flex items-center bg-blue-50 dark:bg-blue-900/20 px-3 py-1 rounded-full border border-blue-100 dark:border-blue-800">
+                <p className="flex items-center rounded-2xl border border-[#1765D6]/20 bg-[#1765D6]/[0.08] px-3.5 py-2 text-[13px] font-semibold text-[#1765D6] dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-400">
                   <Loader2 size={13} className="animate-spin mr-1.5" />
                   Memverifikasi PIN...
                 </p>
               ) : error ? (
-                <p className="text-red-500 text-xs font-bold animate-pulse bg-red-50 dark:bg-red-900/20 px-3 py-1 rounded-full border border-red-100 dark:border-red-800">
+                <p className="rounded-2xl border border-[#D93025]/25 bg-[#D93025]/[0.08] px-3.5 py-2 text-[13px] font-bold text-[#B3261E] dark:border-red-800 dark:bg-red-900/20">
                   PIN salah. Silakan coba lagi.
                 </p>
               ) : null}
@@ -611,7 +617,7 @@ export const PinModal: React.FC<PinModalProps> = ({
                   key={num}
                   disabled={lockoutSeconds > 0 || isValidating}
                   onClick={() => handleNumberClick(num.toString())}
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-2xl sm:text-3xl font-bold text-gray-800 dark:text-gray-100 flex items-center justify-center transition-all active:scale-90 active:bg-blue-100 dark:active:bg-gray-600 shadow-xs hover:shadow-md cursor-pointer select-none disabled:cursor-not-allowed"
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-full border border-[#D6DBE6] dark:border-gray-700 bg-[#F5F7FB] dark:bg-gray-800 hover:bg-[#EDF1F8] dark:hover:bg-gray-700 text-[24px] sm:text-[28px] font-semibold text-[#101828] dark:text-gray-100 flex items-center justify-center transition-all active:scale-95 active:bg-[#1765D6]/[0.12] dark:active:bg-gray-600 cursor-pointer select-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1765D6]/45"
                 >
                   {num}
                 </button>
@@ -622,22 +628,23 @@ export const PinModal: React.FC<PinModalProps> = ({
               <button
                 disabled={lockoutSeconds > 0 || isValidating}
                 onClick={() => handleNumberClick('0')}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-2xl sm:text-3xl font-bold text-gray-800 dark:text-gray-100 flex items-center justify-center transition-all active:scale-90 active:bg-blue-100 dark:active:bg-gray-600 shadow-xs hover:shadow-md cursor-pointer select-none disabled:cursor-not-allowed"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-full border border-[#D6DBE6] dark:border-gray-700 bg-[#F5F7FB] dark:bg-gray-800 hover:bg-[#EDF1F8] dark:hover:bg-gray-700 text-[24px] sm:text-[28px] font-semibold text-[#101828] dark:text-gray-100 flex items-center justify-center transition-all active:scale-95 active:bg-[#1765D6]/[0.12] dark:active:bg-gray-600 cursor-pointer select-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1765D6]/45"
               >
                 0
               </button>
               <button
                 disabled={lockoutSeconds > 0 || isValidating}
                 onClick={handleDelete}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-full text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-center transition-all active:scale-90 active:bg-gray-200 dark:active:bg-gray-700 cursor-pointer select-none disabled:cursor-not-allowed"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-full text-[#5A6478] dark:text-gray-400 hover:text-[#101828] dark:hover:text-gray-200 hover:bg-[#EDF1F8] dark:hover:bg-gray-800 flex items-center justify-center transition-all active:scale-95 active:bg-[#E3E9F4] dark:active:bg-gray-700 cursor-pointer select-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1765D6]/45"
               >
                 <Delete size={26} />
               </button>
             </div>
 
             <button
+              type="button"
               onClick={onClose}
-              className="mt-3 text-sm text-gray-500 dark:text-gray-400 font-semibold hover:text-gray-700 dark:hover:text-gray-200 py-1.5 px-6 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-all active:scale-95"
+              className="mt-5 flex h-[50px] w-full max-w-[280px] sm:max-w-[320px] items-center justify-center rounded-full border border-[#D6DBE6] bg-white px-4 text-[17px] font-semibold text-[#101828] transition-colors hover:bg-[#EDF1F8] active:scale-[0.99] cursor-pointer dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1765D6]/35"
             >
               Batal
             </button>
