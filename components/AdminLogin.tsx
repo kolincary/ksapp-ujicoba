@@ -366,40 +366,55 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBack }) => 
     <>
       {/* MODAL PIN TAMU */}
       {showPinModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl p-6 w-full max-w-sm border border-gray-100 dark:border-gray-800 animate-[fadeIn_0.2s_ease-out]">
-            <h3 className="text-base font-bold text-gray-900 dark:text-white mb-2 text-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050F2E]/75 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="guest-pin-title"
+            className="w-full max-w-[340px] rounded-[28px] bg-white p-6 shadow-[0_24px_60px_-24px_rgba(5,15,46,0.65)] dark:bg-gray-900"
+          >
+            <h3 id="guest-pin-title" className="text-center text-[21px] font-bold text-[#101828] dark:text-white">
               Masukkan PIN Tamu
             </h3>
-            <form onSubmit={handleGuestLogin}>
+            <p className="mx-auto mt-1.5 max-w-[18rem] text-center text-[14px] leading-relaxed text-[#5A6478] dark:text-gray-400">
+              PIN tamu diberikan oleh admin yang sedang berjaga
+            </p>
+
+            <form onSubmit={handleGuestLogin} className="mt-5">
+              <label htmlFor="guest-pin" className="mb-1.5 block text-[13px] font-semibold text-[#5A6478] dark:text-gray-400">
+                PIN Tamu
+              </label>
               <input
+                id="guest-pin"
                 type="password"
+                inputMode="numeric"
                 value={guestPin}
                 onChange={(e) => setGuestPin(e.target.value)}
-                className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2.5 text-center text-xl tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-blue-500/50 mb-4 font-mono text-gray-900 dark:text-white"
                 placeholder="****"
                 autoFocus
                 maxLength={6}
+                className="h-[54px] w-full rounded-2xl border border-[#D6DBE6] bg-[#F5F7FB] px-4 text-center text-[22px] font-semibold tracking-[0.4em] text-[#101828] transition-colors placeholder:tracking-[0.3em] placeholder:text-[#8A93A6] focus:border-[#1765D6] focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-[#1765D6]/25 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder:text-gray-500"
               />
-              <div className="flex gap-2">
+
+              <div className="mt-5 flex gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     setShowPinModal(false);
                     setGuestPin('');
                   }}
-                  className="flex-1 py-2 px-4 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-medium rounded-xl text-xs transition-colors cursor-pointer"
+                  className="h-[50px] flex-1 cursor-pointer rounded-full border border-[#D6DBE6] bg-white text-[17px] font-semibold text-[#101828] transition-colors hover:bg-[#EDF1F8] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1765D6]/35 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className={`flex-1 py-2 px-4 font-semibold rounded-xl text-xs shadow-md transition-colors cursor-pointer ${
+                  className={`h-[50px] flex-1 cursor-pointer rounded-full text-[17px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-offset-2 ${
                     activeTheme === 'tema_3'
-                      ? 'bg-[#F5A623] hover:bg-[#E09212] text-white'
+                      ? 'bg-[#F5A623] text-[#14142B] hover:bg-[#E09212] focus-visible:ring-[#F5A623]/45'
                       : activeTheme === 'tema_2'
-                        ? 'bg-[#0E1B2E] hover:bg-[#17294A] text-[#F2B705] dark:bg-[#F2B705] dark:text-[#0E1B2E]'
-                        : 'bg-blue-600 hover:bg-blue-500 text-white'
+                        ? 'bg-[#0E1B2E] text-[#F2B705] hover:bg-[#17294A] dark:bg-[#F2B705] dark:text-[#0E1B2E] dark:hover:bg-[#E5A904] focus-visible:ring-[#0E1B2E]/45'
+                        : 'bg-[#1765D6] text-white hover:bg-[#1355B8] focus-visible:ring-[#1765D6]/45'
                   }`}
                 >
                   Masuk
@@ -995,160 +1010,207 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBack }) => 
   return (
     <div className="h-full min-h-[100dvh] w-full flex flex-col lg:flex-row bg-[#f8fafc] dark:bg-gray-950 transition-colors duration-500 ease-in-out relative overflow-x-hidden overflow-y-auto lg:overflow-hidden select-none">
       {/* ================= MOBILE & TABLET LAYOUT (< lg) ================= */}
-      <div className="lg:hidden relative w-full min-h-[100dvh] flex flex-col justify-between items-center p-4 sm:p-6 overflow-hidden bg-gradient-to-b from-[#1d63ed] via-[#2563eb] to-[#0f172a] text-white">
-        {/* Responsive WebP Background Graphic */}
-        <div className="absolute inset-0 w-full h-full pointer-events-none z-0">
-          <picture className="w-full h-full block">
-            <source
-              media="(max-width: 639px)"
-              srcSet="/assets/login-illustration-mobile.webp"
-              type="image/webp"
-            />
-            <source
-              media="(min-width: 640px) and (max-width: 1023px)"
-              srcSet="/assets/login-illustration-tablet.webp"
-              type="image/webp"
-            />
-            <img
-              src="/assets/login-illustration-mobile.webp"
-              alt="Kalindo Scan Mobile Illustration"
-              className="w-full h-full object-cover object-center opacity-30 mix-blend-overlay"
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = '/assets/login-illustration.webp';
-              }}
-            />
-          </picture>
-          <div className="absolute inset-0 bg-gradient-to-t from-gray-950/85 via-blue-950/30 to-blue-900/10 pointer-events-none"></div>
-        </div>
+      <div
+        className="lg:hidden relative flex min-h-[100dvh] w-full flex-col items-center overflow-hidden px-6 pb-6 pt-8"
+        style={{
+          fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          background: 'linear-gradient(to bottom, #1553DA 0%, #1540A8 45%, #050F2E 100%)'
+        }}
+      >
+        {/* Dekorasi isometrik: satu lapis garis, menggantikan gambar latar */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 390 844"
+          preserveAspectRatio="xMidYMid slice"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          <g fill="none" stroke="#C4DAFF" strokeWidth="1.5" strokeLinecap="round" opacity="0.11">
+            <g>
+              <path d="M300 46 L336 68 L336 112 L300 134 L264 112 L264 68 Z" />
+              <path d="M264 68 L300 90 L336 68" />
+              <path d="M300 90 L300 134" />
+            </g>
+            <g>
+              <path d="M58 500 L88 518 L88 554 L58 572 L28 554 L28 518 Z" />
+              <path d="M28 518 L58 536 L88 518" />
+              <path d="M58 536 L58 572" />
+            </g>
+            <g>
+              <path d="M96 742 L150 770 L150 826 L96 854 L42 826 L42 770 Z" />
+              <path d="M42 770 L96 798 L150 770" />
+              <path d="M96 798 L96 854" />
+            </g>
+            <g>
+              <path d="M190 786 L232 808 L232 852 L190 874 L148 852 L148 808 Z" />
+              <path d="M148 808 L190 830 L232 808" />
+              <path d="M190 830 L190 874" />
+            </g>
+            <g>
+              <path d="M286 730 L334 756 L334 806 L286 832 L238 806 L238 756 Z" />
+              <path d="M238 756 L286 782 L334 756" />
+              <path d="M286 782 L286 832" />
+            </g>
+            <path d="M-20 330 Q95 250 210 330 T440 330" strokeDasharray="7 9" opacity="0.85" />
+            <path d="M-20 400 Q95 320 210 400 T440 400" strokeDasharray="7 9" opacity="0.6" />
+          </g>
+        </svg>
 
-        {/* Ambient Glows */}
-        <div className="absolute -top-10 -left-10 w-44 h-44 bg-blue-300/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute -bottom-10 -right-10 w-44 h-44 bg-indigo-400/20 rounded-full blur-3xl pointer-events-none"></div>
-
-        {/* Top Header Navigation & Branding */}
-        <div className="relative z-10 w-full max-w-[24rem] sm:max-w-[26rem] pt-2 flex items-center justify-between">
+        {/* Navigasi atas */}
+        <div className="relative z-10 flex w-full max-w-[400px] items-center justify-between">
           <button
+            type="button"
             onClick={onBack}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-md hover:bg-white/25 text-white text-xs font-semibold border border-white/20 transition-all active:scale-95 shadow-md cursor-pointer"
+            className="flex h-[38px] cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-white/25 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1553DA]"
           >
             <ArrowLeft size={14} />
             <span>Kembali</span>
           </button>
 
-          <div className="flex items-center gap-1.5 text-blue-100 font-bold text-xs tracking-wider uppercase bg-white/10 px-3 py-1 rounded-full border border-white/10 backdrop-blur-xs">
-            <Shield size={12} className="text-blue-300" />
-            <span>Admin Mode</span>
-          </div>
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#C4DAFF]/80">
+            Admin Mode
+          </span>
         </div>
 
-        {/* Branding Badge Mobile */}
-        <div className="relative z-10 pt-2 flex flex-col items-center text-center">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mb-1.5 border border-white/40 shadow-xl">
-            <Shield size={24} className="text-white" strokeWidth={1.75} />
+        {/* Identitas modul */}
+        <div className="relative z-10 flex flex-col items-center pt-6 text-center">
+          <div className="grid h-[60px] w-[60px] shrink-0 place-items-center rounded-[18px] border border-white/25 bg-white/15">
+            <ShieldCheck size={30} className="text-white" strokeWidth={1.7} />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white drop-shadow-md">
-            Admin <span className="text-blue-200">Portal</span>
+          <h1 className="mt-4 text-[32px] font-extrabold leading-tight tracking-tight text-white">
+            Admin <span className="text-[#C4DAFF]">Portal</span>
           </h1>
-          <p className="text-blue-100/90 text-xs sm:text-sm font-medium mt-0.5 max-w-xs leading-tight drop-shadow">
+          <p className="mt-1 text-[15px] font-semibold text-white/90">
             Warehouse Management Console
           </p>
         </div>
 
-        {/* Center Glassmorphic Form Card Mobile */}
-        <div className="relative z-10 w-full max-w-[24rem] sm:max-w-[26rem] bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/60 dark:border-gray-800 p-5 sm:p-6 my-auto text-gray-900 dark:text-white">
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="text-center mb-1">
-              <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">
-                Masuk Administrator
-              </h2>
-              <p className="text-gray-500 dark:text-gray-400 text-xs mt-0.5">
-                Silakan isi kredensial akun admin Anda
-              </p>
-            </div>
-
-            {error && (
-              <div className="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 p-2.5 rounded-xl text-xs flex items-center gap-2 border border-red-100 dark:border-red-800/50">
-                <AlertCircle size={15} className="shrink-0 text-red-500" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div className="space-y-2.5">
-              <div className="relative">
-                <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Username Admin"
-                  className="w-full h-10 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl pl-9 pr-4 text-xs sm:text-sm text-gray-900 dark:text-white focus:outline-none focus:border-blue-500 transition-all placeholder:text-gray-400"
-                  autoFocus
-                />
+        {/* Kartu formulir */}
+        <div className="relative z-10 my-auto w-full max-w-[400px] pt-6">
+          <div className="rounded-[28px] bg-[#F5F7FB] px-6 py-7 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.45)]">
+            <form onSubmit={handleSubmit}>
+              <div className="text-center">
+                <h2 className="text-[21px] font-bold text-[#101828]">
+                  Masuk Administrator
+                </h2>
+                <p className="mx-auto mt-1.5 max-w-[19rem] text-[14px] leading-relaxed text-[#5A6478]">
+                  Silakan isi kredensial akun admin Anda
+                </p>
               </div>
 
-              <div className="relative">
-                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Password Admin"
-                  className="w-full h-10 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl pl-9 pr-9 text-xs sm:text-sm text-gray-900 dark:text-white focus:outline-none focus:border-blue-500 transition-all placeholder:text-gray-400"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors p-1"
+              {error && (
+                <div
+                  role="alert"
+                  aria-live="polite"
+                  className="mt-4 flex items-start gap-2 rounded-2xl border border-[#D93025]/25 bg-[#D93025]/[0.08] px-3.5 py-3 text-[13px] leading-snug text-[#B3261E]"
                 >
-                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                </button>
-              </div>
-            </div>
-
-            {adminLockoutSeconds > 0 && (
-              <div className="bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-300 p-2.5 rounded-xl text-xs flex items-center gap-2 border border-amber-200 dark:border-amber-800">
-                <AlertCircle size={15} className="shrink-0 text-amber-500" />
-                <span>
-                  Terlalu banyak percobaan gagal. Tunggu <b>{adminLockoutSeconds}s</b>
-                </span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={isLoading || adminLockoutSeconds > 0}
-              className="w-full h-10 sm:h-11 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-400 dark:disabled:bg-gray-700 text-white font-medium rounded-full shadow-md hover:shadow-lg transition-all active:scale-[0.99] flex items-center justify-center gap-2 text-xs sm:text-sm mt-3 cursor-pointer disabled:cursor-not-allowed"
-            >
-              {isLoading ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : adminLockoutSeconds > 0 ? (
-                `Terkunci (${adminLockoutSeconds}s)`
-              ) : (
-                'Verifikasi Akses'
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <span className="flex-1">{error}</span>
+                </div>
               )}
-            </button>
-            <button
-              type="button"
-              disabled={isLoading || adminLockoutSeconds > 0}
-              onClick={() => setShowPinModal(true)}
-              className="w-full h-9 sm:h-10 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium rounded-full border border-slate-200/80 dark:border-slate-700/80 text-xs sm:text-sm transition-all active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
-            >
-              Masuk sebagai tamu
-            </button>
-          </form>
 
-          <div className="mt-3 text-center">
-            <p className="text-[10px] text-gray-400 dark:text-gray-500 leading-tight">
+              <div className="mt-5">
+                <label htmlFor="admin-username" className="mb-1.5 block text-[13px] font-semibold text-[#5A6478]">
+                  Username
+                </label>
+                <div className="relative">
+                  <User size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#8A93A6]" />
+                  <input
+                    id="admin-username"
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Masukkan username"
+                    autoComplete="username"
+                    className="h-[54px] w-full rounded-2xl border border-[#D6DBE6] bg-white pl-12 pr-4 text-[17px] font-medium text-[#101828] transition-colors placeholder:text-[#8A93A6] focus:border-[#1765D6] focus:outline-none focus:ring-[3px] focus:ring-[#1765D6]/25"
+                    autoFocus
+                  />
+                </div>
+              </div>
+
+              <div className="mt-3.5">
+                <label htmlFor="admin-password" className="mb-1.5 block text-[13px] font-semibold text-[#5A6478]">
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#8A93A6]" />
+                  <input
+                    id="admin-password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Masukkan password"
+                    autoComplete="current-password"
+                    className="h-[54px] w-full rounded-2xl border border-[#D6DBE6] bg-white pl-12 pr-12 text-[17px] font-medium text-[#101828] transition-colors placeholder:text-[#8A93A6] focus:border-[#1765D6] focus:outline-none focus:ring-[3px] focus:ring-[#1765D6]/25"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                    aria-pressed={showPassword}
+                    className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-[#8A93A6] transition-colors hover:bg-[#EDF1F8] hover:text-[#101828] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1765D6]/35"
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              {adminLockoutSeconds > 0 && (
+                <div
+                  role="status"
+                  className="mt-3.5 flex items-start gap-2 rounded-2xl border border-[#B45309]/25 bg-[#B45309]/[0.08] px-3.5 py-3 text-[13px] leading-snug text-[#92400E]"
+                >
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <span>
+                    Terlalu banyak percobaan gagal. Tunggu <b>{adminLockoutSeconds}s</b>
+                  </span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isLoading || adminLockoutSeconds > 0}
+                aria-busy={isLoading}
+                className="mt-5 flex h-[54px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1765D6] px-4 text-[17px] font-bold text-white transition-colors hover:bg-[#1355B8] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1765D6]/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F7FB]"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" />
+                    <span>Memverifikasi...</span>
+                  </>
+                ) : adminLockoutSeconds > 0 ? (
+                  `Terkunci (${adminLockoutSeconds}s)`
+                ) : (
+                  'Verifikasi Akses'
+                )}
+              </button>
+
+              <div className="mt-5 flex items-center gap-3">
+                <span className="h-px flex-1 bg-[#D6DBE6]" />
+                <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#8A93A6]">Akses Tamu</span>
+                <span className="h-px flex-1 bg-[#D6DBE6]" />
+              </div>
+
+              <button
+                type="button"
+                disabled={isLoading || adminLockoutSeconds > 0}
+                onClick={() => setShowPinModal(true)}
+                className="mt-5 flex h-[50px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#D6DBE6] bg-white text-[17px] font-semibold text-[#101828] transition-colors hover:bg-[#EDF1F8] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1765D6]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F7FB]"
+              >
+                <KeyRound size={19} className="shrink-0" />
+                <span>Masuk sebagai tamu</span>
+              </button>
+            </form>
+
+            <p className="mx-auto mt-5 max-w-[19rem] text-center text-[13px] leading-relaxed text-[#7A849B]">
               Akses ini hanya untuk personal berwenang. Semua aktivitas masuk akan dicatat.
             </p>
           </div>
         </div>
 
-        {/* Footer Copyright */}
-        <div className="relative z-10 pb-1 text-[10px] text-blue-200/70 font-medium">
+        {/* Footer */}
+        <p className="relative z-10 mt-6 text-center text-[13px] font-medium text-white/60">
           Kalindo Scan &copy; {new Date().getFullYear()} Admin Portal
-        </div>
+        </p>
       </div>
 
       {/* ================= DESKTOP LAYOUT (>= lg) ================= */}
