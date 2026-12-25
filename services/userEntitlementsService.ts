@@ -1,8 +1,9 @@
 import { supabase } from './supabaseClient';
 
 export type PaidFeatureKey = 'sound_pack' | 'pro_themes' | 'pro_analytics';
+export type PaymentFeatureKey = PaidFeatureKey | 'bundle_all';
 export type ProSoundPackId = 'default' | 'mechanical' | 'retro_8bit' | 'soft_chime' | 'voice_id';
-export type ProThemeId = 'default' | 'amoled_black' | 'warm_paper' | 'emerald_night' | 'ocean_slate';
+export type ProThemeId = 'default' | 'tema_4' | 'tema_5' | 'tema_6';
 export type ScanSoundEvent = 'success' | 'duplicate' | 'error' | 'cancel';
 
 export interface UserEntitlement {
@@ -47,9 +48,9 @@ export const PAID_FEATURES: PaidFeatureMeta[] = [
   },
   {
     key: 'pro_themes',
-    title: 'Tema Eksklusif Nyaman Mata',
+    title: 'Tema Desain 4, 5 & 6',
     priceLabel: 'Rp15.000 / permanen',
-    description: 'AMOLED Pure Black hemat baterai, Warm Paper, Emerald Night, dan Ocean Slate.',
+    description: 'Tema 4 AMOLED, Tema 5 Emerald Night, dan Tema 6 Ocean Slate bergaya modern nyaman di mata.',
   },
   {
     key: 'pro_analytics',
@@ -58,6 +59,210 @@ export const PAID_FEATURES: PaidFeatureMeta[] = [
     description: 'Target harian pribadi, kecepatan scan/menit, heatmap per jam & Zen Mode (hanya di dalam aplikasi, tanpa export).',
   },
 ];
+
+export interface PaymentPlan {
+  key: PaymentFeatureKey;
+  title: string;
+  amount: number;
+  durationDays: number | null; // null = permanen
+  durationLabel: string;
+  badge?: string;
+}
+
+export const PAYMENT_PLANS: PaymentPlan[] = [
+  { key: 'bundle_all', title: 'Paket Lengkap (Semua Add-on)', amount: 25000, durationDays: null, durationLabel: 'Hemat Rp10.000 • Permanen', badge: 'Terlaris' },
+  { key: 'pro_themes', title: 'Tema Desain 4, 5 & 6', amount: 15000, durationDays: null, durationLabel: 'Sekali bayar (Permanen)' },
+  { key: 'sound_pack', title: 'Custom Sound Pack & Getar', amount: 10000, durationDays: null, durationLabel: 'Sekali bayar (Permanen)' },
+  { key: 'pro_analytics', title: 'Analitik Pribadi & Target', amount: 10000, durationDays: 30, durationLabel: 'Aktif 30 hari' },
+];
+
+export interface AddonPaymentSettings {
+  qrisImageUrl: string;
+  bankName: string;
+  bankAccountNo: string;
+  bankAccountName: string;
+  adminWhatsapp: string;
+}
+
+export interface AddonPaymentRequest {
+  id?: string;
+  payment_code: string;
+  user_key: string;
+  user_email?: string | null;
+  employee_name?: string | null;
+  feature_key: PaymentFeatureKey;
+  plan_label: string;
+  amount: number;
+  duration_days?: number | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  note?: string;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  created_at?: string;
+}
+
+export const DEFAULT_PAYMENT_SETTINGS: AddonPaymentSettings = {
+  qrisImageUrl: '',
+  bankName: 'BCA',
+  bankAccountNo: '',
+  bankAccountName: 'Admin Kalindo',
+  adminWhatsapp: '',
+};
+
+const PAYMENT_SETTINGS_KEY = 'addon_payment_settings';
+
+export async function fetchAddonPaymentSettings(): Promise<AddonPaymentSettings> {
+  try {
+    const { data } = await supabase
+      .from('app_settings')
+      .select('setting_value')
+      .eq('setting_key', PAYMENT_SETTINGS_KEY)
+      .maybeSingle();
+    if (data?.setting_value) {
+      const parsed = typeof data.setting_value === 'string' ? JSON.parse(data.setting_value) : data.setting_value;
+      return { ...DEFAULT_PAYMENT_SETTINGS, ...parsed };
+    }
+  } catch {}
+  return DEFAULT_PAYMENT_SETTINGS;
+}
+
+export async function saveAddonPaymentSettings(settings: AddonPaymentSettings): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await supabase
+      .from('app_settings')
+      .upsert({
+        setting_key: PAYMENT_SETTINGS_KEY,
+        setting_value: JSON.stringify(settings),
+      }, { onConflict: 'setting_key' });
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Gagal menyimpan pengaturan pembayaran' };
+  }
+}
+
+export function generatePaymentCode(): string {
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return `KLD-${num}`;
+}
+
+export async function createPaymentRequest(params: {
+  userEmail?: string | null;
+  employeeName?: string | null;
+  plan: PaymentPlan;
+  note?: string;
+  paymentCode?: string;
+}): Promise<{ success: boolean; request?: AddonPaymentRequest; error?: string }> {
+  const userKey = buildUserKey(params.userEmail, params.employeeName);
+  const paymentCode = params.paymentCode || generatePaymentCode();
+  const payload: AddonPaymentRequest = {
+    payment_code: paymentCode,
+    user_key: userKey,
+    user_email: params.userEmail ? params.userEmail.trim().toLowerCase() : null,
+    employee_name: params.employeeName ? params.employeeName.trim().toUpperCase() : null,
+    feature_key: params.plan.key,
+    plan_label: params.plan.title,
+    amount: params.plan.amount,
+    duration_days: params.plan.durationDays,
+    status: 'PENDING',
+    note: params.note || '',
+  };
+  try {
+    const { data, error } = await supabase
+      .from('addon_payment_requests')
+      .insert(payload)
+      .select()
+      .single();
+    if (error) return { success: false, error: error.message };
+    return { success: true, request: (data || payload) as AddonPaymentRequest };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Gagal mengirim konfirmasi pembayaran' };
+  }
+}
+
+export async function listPaymentRequests(): Promise<{ data: AddonPaymentRequest[]; error?: string }> {
+  try {
+    const { data, error } = await supabase
+      .from('addon_payment_requests')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) return { data: [], error: error.message };
+    return { data: (data || []) as AddonPaymentRequest[] };
+  } catch (err: any) {
+    return { data: [], error: err?.message || 'Gagal memuat permintaan pembayaran' };
+  }
+}
+
+export async function approvePaymentRequest(
+  req: AddonPaymentRequest,
+  adminUsername = 'admin'
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const existing = await fetchUserEntitlements(req.user_email, req.employee_name);
+    const expiresAt = req.duration_days
+      ? new Date(Date.now() + req.duration_days * 86400000).toISOString()
+      : null;
+
+    const updated: UserEntitlement = {
+      ...existing,
+      user_key: req.user_key,
+      user_email: req.user_email || existing.user_email || null,
+      employee_name: req.employee_name || existing.employee_name || null,
+      notes: `Lunas ${req.payment_code} (${req.plan_label})`,
+      updated_by: adminUsername,
+    };
+
+    if (req.feature_key === 'bundle_all' || req.feature_key === 'sound_pack') {
+      updated.feature_sound_pack = true;
+      updated.sound_pack_expires_at = expiresAt;
+    }
+    if (req.feature_key === 'bundle_all' || req.feature_key === 'pro_themes') {
+      updated.feature_pro_themes = true;
+      updated.pro_themes_expires_at = expiresAt;
+    }
+    if (req.feature_key === 'bundle_all' || req.feature_key === 'pro_analytics') {
+      updated.feature_pro_analytics = true;
+      updated.pro_analytics_expires_at = req.feature_key === 'bundle_all' ? null : expiresAt;
+    }
+
+    const entRes = await upsertUserEntitlement(updated);
+    if (!entRes.success) return entRes;
+
+    const { error } = await supabase
+      .from('addon_payment_requests')
+      .update({
+        status: 'APPROVED',
+        reviewed_by: adminUsername,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq('id', req.id);
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Gagal menyetujui pembayaran' };
+  }
+}
+
+export async function rejectPaymentRequest(
+  reqId: string,
+  adminUsername = 'admin'
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await supabase
+      .from('addon_payment_requests')
+      .update({
+        status: 'REJECTED',
+        reviewed_by: adminUsername,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq('id', reqId);
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Gagal menolak pembayaran' };
+  }
+}
 
 export const PRO_SOUND_PACKS: {
   id: ProSoundPackId;
@@ -75,15 +280,47 @@ export const PRO_SOUND_PACKS: {
 export const PRO_THEMES: {
   id: ProThemeId;
   name: string;
+  badge: string;
   desc: string;
   swatches: [string, string, string];
+  iconBg: string;
+  iconColor: string;
+  badgeBg: string;
   isPro: boolean;
 }[] = [
-  { id: 'default', name: 'Standar Aplikasi', desc: 'Tampilan bawaan sistem', swatches: ['#ffffff', '#2563eb', '#0f172a'], isPro: false },
-  { id: 'amoled_black', name: 'AMOLED Pure Black', desc: 'Hitam pekat hemat baterai & anti silau malam', swatches: ['#000000', '#38bdf8', '#111111'], isPro: true },
-  { id: 'warm_paper', name: 'Warm Paper', desc: 'Nuansa kertas hangat, nyaman untuk mata', swatches: ['#f6f0e4', '#b45309', '#2b241c'], isPro: true },
-  { id: 'emerald_night', name: 'Emerald Night', desc: 'Gelap tenang dengan aksen hijau zamrud', swatches: ['#071612', '#10b981', '#0f2922'], isPro: true },
-  { id: 'ocean_slate', name: 'Ocean Slate', desc: 'Biru-abu kalem, fokus untuk shift panjang', swatches: ['#0f172a', '#60a5fa', '#1e293b'], isPro: true },
+  {
+    id: 'tema_4',
+    name: 'Tema 4',
+    badge: 'AMOLED Black',
+    desc: 'Hitam pekat hemat baterai & anti silau shift malam.',
+    swatches: ['#000000', '#38bdf8', '#111111'],
+    iconBg: '#111827',
+    iconColor: '#38bdf8',
+    badgeBg: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+    isPro: true,
+  },
+  {
+    id: 'tema_5',
+    name: 'Tema 5',
+    badge: 'Emerald Night',
+    desc: 'Hijau zamrud gelap, tenang & nyaman di mata.',
+    swatches: ['#071612', '#10b981', '#0f2922'],
+    iconBg: '#064e3b',
+    iconColor: '#34d399',
+    badgeBg: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+    isPro: true,
+  },
+  {
+    id: 'tema_6',
+    name: 'Tema 6',
+    badge: 'Ocean Slate',
+    desc: 'Biru-abu kalem, fokus bersih untuk scan cepat.',
+    swatches: ['#0b1220', '#60a5fa', '#1e293b'],
+    iconBg: '#1e3a8a',
+    iconColor: '#93c5fd',
+    badgeBg: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+    isPro: true,
+  },
 ];
 
 const ENTITLEMENT_CACHE_PREFIX = 'kalindo_entitlement_v1_';
@@ -445,84 +682,69 @@ export function triggerCustomHaptic(event: ScanSoundEvent, enabled: boolean): vo
 // ─── Theme CSS Injector (Pro Themes) ─────────────────────────────────────────
 const PRO_THEME_STYLE_ID = 'kalindo-pro-theme-styles';
 const PRO_THEME_CSS = `
-html[data-pro-theme="amoled_black"] body,
-html[data-pro-theme="amoled_black"] .pk-root {
+html[data-pro-theme="tema_4"] body,
+html[data-pro-theme="tema_4"] .pk-root {
   background-color: #000000 !important;
   color: #f4f4f5 !important;
 }
-html[data-pro-theme="amoled_black"] .dark\\:bg-gray-950,
-html[data-pro-theme="amoled_black"] .dark\\:bg-gray-900,
-html[data-pro-theme="amoled_black"] .bg-gray-50,
-html[data-pro-theme="amoled_black"] .bg-white {
+html[data-pro-theme="tema_4"] .dark\\:bg-gray-950,
+html[data-pro-theme="tema_4"] .dark\\:bg-gray-900,
+html[data-pro-theme="tema_4"] .bg-gray-50,
+html[data-pro-theme="tema_4"] .bg-white {
   background-color: #050505 !important;
   color: #f4f4f5 !important;
 }
-html[data-pro-theme="amoled_black"] .bg-gray-100,
-html[data-pro-theme="amoled_black"] .dark\\:bg-gray-800 {
+html[data-pro-theme="tema_4"] .bg-gray-100,
+html[data-pro-theme="tema_4"] .dark\\:bg-gray-800 {
   background-color: #111111 !important;
 }
-html[data-pro-theme="amoled_black"] .border-gray-200,
-html[data-pro-theme="amoled_black"] .dark\\:border-gray-800,
-html[data-pro-theme="amoled_black"] .dark\\:border-gray-700 {
+html[data-pro-theme="tema_4"] .border-gray-200,
+html[data-pro-theme="tema_4"] .dark\\:border-gray-800,
+html[data-pro-theme="tema_4"] .dark\\:border-gray-700 {
   border-color: #1f2937 !important;
 }
 
-html[data-pro-theme="warm_paper"] body,
-html[data-pro-theme="warm_paper"] .pk-root,
-html[data-pro-theme="warm_paper"] .bg-gray-50 {
-  background-color: #f6f0e4 !important;
-  color: #2b241c !important;
-}
-html[data-pro-theme="warm_paper"] .bg-white {
-  background-color: #fbf7ef !important;
-  color: #2b241c !important;
-}
-html[data-pro-theme="warm_paper"] .border-gray-200,
-html[data-pro-theme="warm_paper"] .border-gray-100 {
-  border-color: #e2d6c0 !important;
-}
-
-html[data-pro-theme="emerald_night"] body,
-html[data-pro-theme="emerald_night"] .pk-root {
+html[data-pro-theme="tema_5"] body,
+html[data-pro-theme="tema_5"] .pk-root {
   background-color: #071612 !important;
   color: #ecfdf5 !important;
 }
-html[data-pro-theme="emerald_night"] .dark\\:bg-gray-950,
-html[data-pro-theme="emerald_night"] .dark\\:bg-gray-900,
-html[data-pro-theme="emerald_night"] .bg-gray-50,
-html[data-pro-theme="emerald_night"] .bg-white {
+html[data-pro-theme="tema_5"] .dark\\:bg-gray-950,
+html[data-pro-theme="tema_5"] .dark\\:bg-gray-900,
+html[data-pro-theme="tema_5"] .bg-gray-50,
+html[data-pro-theme="tema_5"] .bg-white {
   background-color: #0b201a !important;
   color: #ecfdf5 !important;
 }
-html[data-pro-theme="emerald_night"] .dark\\:bg-gray-800,
-html[data-pro-theme="emerald_night"] .bg-gray-100 {
+html[data-pro-theme="tema_5"] .dark\\:bg-gray-800,
+html[data-pro-theme="tema_5"] .bg-gray-100 {
   background-color: #113027 !important;
 }
-html[data-pro-theme="emerald_night"] .border-gray-200,
-html[data-pro-theme="emerald_night"] .dark\\:border-gray-800,
-html[data-pro-theme="emerald_night"] .dark\\:border-gray-700 {
+html[data-pro-theme="tema_5"] .border-gray-200,
+html[data-pro-theme="tema_5"] .dark\\:border-gray-800,
+html[data-pro-theme="tema_5"] .dark\\:border-gray-700 {
   border-color: #1c4a3c !important;
 }
 
-html[data-pro-theme="ocean_slate"] body,
-html[data-pro-theme="ocean_slate"] .pk-root {
+html[data-pro-theme="tema_6"] body,
+html[data-pro-theme="tema_6"] .pk-root {
   background-color: #0b1220 !important;
   color: #f1f5f9 !important;
 }
-html[data-pro-theme="ocean_slate"] .dark\\:bg-gray-950,
-html[data-pro-theme="ocean_slate"] .dark\\:bg-gray-900,
-html[data-pro-theme="ocean_slate"] .bg-gray-50,
-html[data-pro-theme="ocean_slate"] .bg-white {
+html[data-pro-theme="tema_6"] .dark\\:bg-gray-950,
+html[data-pro-theme="tema_6"] .dark\\:bg-gray-900,
+html[data-pro-theme="tema_6"] .bg-gray-50,
+html[data-pro-theme="tema_6"] .bg-white {
   background-color: #10192b !important;
   color: #f1f5f9 !important;
 }
-html[data-pro-theme="ocean_slate"] .dark\\:bg-gray-800,
-html[data-pro-theme="ocean_slate"] .bg-gray-100 {
+html[data-pro-theme="tema_6"] .dark\\:bg-gray-800,
+html[data-pro-theme="tema_6"] .bg-gray-100 {
   background-color: #18253d !important;
 }
-html[data-pro-theme="ocean_slate"] .border-gray-200,
-html[data-pro-theme="ocean_slate"] .dark\\:border-gray-800,
-html[data-pro-theme="ocean_slate"] .dark\\:border-gray-700 {
+html[data-pro-theme="tema_6"] .border-gray-200,
+html[data-pro-theme="tema_6"] .dark\\:border-gray-800,
+html[data-pro-theme="tema_6"] .dark\\:border-gray-700 {
   border-color: #263653 !important;
 }
 `;

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, Target, Flame, Clock, Gauge, Lock, CheckCircle2, Loader2, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Target, Flame, Clock, Gauge, Lock, CheckCircle2, Loader2, ShieldAlert } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import {
   UserAddonPreferences,
@@ -160,30 +160,31 @@ export const ProAnalyticsModal: React.FC<ProAnalyticsModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-2xl">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-0 sm:p-4">
+      <div className="hidden sm:block absolute inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
+      <div className="relative z-10 w-full h-full sm:h-auto sm:max-w-lg sm:max-h-[90vh] flex flex-col overflow-hidden rounded-none sm:rounded-2xl bg-white dark:bg-gray-900 border-0 sm:border border-gray-200 dark:border-gray-800 shadow-2xl">
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xs border-b border-gray-200 dark:border-gray-800">
-          <div>
-            <h3 className="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-              <Target size={18} className="text-blue-600 dark:text-blue-400" />
-              Analitik & Target Pribadi
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-              Hanya terlihat di akun Anda • Tanpa fitur export/simpan keluar
-            </p>
-          </div>
+        <div className="sticky top-0 z-10 flex items-center gap-3 px-4 py-3.5 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xs border-b border-gray-200 dark:border-gray-800 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer"
+            aria-label="Kembali"
+            className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center justify-center shrink-0 cursor-pointer"
           >
-            <X size={18} />
+            <ArrowLeft size={18} />
           </button>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2 truncate">
+              <Target size={18} className="text-blue-600 dark:text-blue-400 shrink-0" />
+              Analitik & Target Pribadi
+            </h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
+              Hanya terlihat di akun Anda • Tanpa fitur export/simpan keluar
+            </p>
+          </div>
         </div>
 
-        <div className="p-5 space-y-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
           {!hasAccess ? (
             <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/25 p-5 text-center space-y-2.5">
               <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto">

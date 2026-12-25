@@ -30,17 +30,37 @@ CREATE TABLE IF NOT EXISTS public.user_addon_preferences (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS public.addon_payment_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  payment_code TEXT UNIQUE NOT NULL,
+  user_key TEXT NOT NULL,
+  user_email TEXT,
+  employee_name TEXT,
+  feature_key TEXT NOT NULL, -- 'sound_pack' | 'pro_themes' | 'pro_analytics' | 'bundle_all'
+  plan_label TEXT NOT NULL,
+  amount INTEGER NOT NULL,
+  duration_days INTEGER, -- NULL = permanen, 30 = 30 hari
+  status TEXT NOT NULL DEFAULT 'PENDING', -- 'PENDING' | 'APPROVED' | 'REJECTED'
+  note TEXT DEFAULT '',
+  reviewed_by TEXT,
+  reviewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE INDEX IF NOT EXISTS idx_user_entitlements_email ON public.user_entitlements (user_email);
 CREATE INDEX IF NOT EXISTS idx_user_entitlements_name ON public.user_entitlements (employee_name);
+CREATE INDEX IF NOT EXISTS idx_addon_payment_requests_status ON public.addon_payment_requests (status, created_at DESC);
 
 -- Sesuaikan dengan konfigurasi VPS Kalindo Scan
 ALTER TABLE public.user_entitlements DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_addon_preferences DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.addon_payment_requests DISABLE ROW LEVEL SECURITY;
 
 GRANT ALL ON TABLE public.user_entitlements TO anon, authenticated, service_role;
 GRANT ALL ON TABLE public.user_addon_preferences TO anon, authenticated, service_role;
+GRANT ALL ON TABLE public.addon_payment_requests TO anon, authenticated, service_role;
 
--- Aktifkan Supabase Realtime agar perubahan akses oleh Admin langsung aktif di perangkat user
+-- Aktifkan Supabase Realtime agar perubahan akses & konfirmasi bayar langsung aktif di perangkat user
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
@@ -48,6 +68,11 @@ BEGIN
       ALTER PUBLICATION supabase_realtime ADD TABLE public.user_entitlements;
     EXCEPTION WHEN duplicate_object THEN
       RAISE NOTICE 'user_entitlements sudah terdaftar di supabase_realtime';
+    END;
+    BEGIN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.addon_payment_requests;
+    EXCEPTION WHEN duplicate_object THEN
+      RAISE NOTICE 'addon_payment_requests sudah terdaftar di supabase_realtime';
     END;
   END IF;
 END $$;
