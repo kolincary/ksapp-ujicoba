@@ -32,6 +32,8 @@ import {
   rejectPaymentRequest,
   fetchAddonPaymentSettings,
   saveAddonPaymentSettings,
+  fetchProAddonsGlobalEnabled,
+  setProAddonsGlobalEnabled,
 } from '../services/userEntitlementsService';
 
 interface ProAddonsManagerViewProps {
@@ -51,21 +53,42 @@ export const ProAddonsManagerView: React.FC<ProAddonsManagerViewProps> = ({ curr
   const [newNotes, setNewNotes] = useState('');
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [globalEnabled, setGlobalEnabled] = useState(false);
+  const [togglingGlobal, setTogglingGlobal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const loadData = async () => {
     setLoading(true);
     setErrorMsg(null);
-    const [entRes, reqRes, sRes] = await Promise.all([
+    const [entRes, reqRes, sRes, gEnabled] = await Promise.all([
       listAllUserEntitlements(),
       listPaymentRequests(),
       fetchAddonPaymentSettings(),
+      fetchProAddonsGlobalEnabled(),
     ]);
     if (entRes.error) setErrorMsg(entRes.error);
     else setRows(entRes.data);
     if (!reqRes.error) setRequests(reqRes.data);
     setPaySettings(sRes);
+    setGlobalEnabled(gEnabled);
     setLoading(false);
+  };
+
+  const handleToggleGlobal = async () => {
+    const next = !globalEnabled;
+    setTogglingGlobal(true);
+    const res = await setProAddonsGlobalEnabled(next);
+    setTogglingGlobal(false);
+    if (!res.success) {
+      setErrorMsg(res.error || 'Gagal mengubah status global');
+      return;
+    }
+    setGlobalEnabled(next);
+    showToast(
+      next
+        ? '✓ Fitur Ekstra & Tema sekarang TAMPIL di Pengaturan semua user (Realtime).'
+        : '⏸ Fitur Ekstra & Tema sekarang DISEMBUNYIKAN dari Pengaturan semua user (Realtime).'
+    );
   };
 
   useEffect(() => {
@@ -211,15 +234,35 @@ export const ProAddonsManagerView: React.FC<ProAddonsManagerViewProps> = ({ curr
             Kelola hak akses <strong>Sound Pack</strong>, <strong>Tema 4/5/6</strong>, <strong>Analitik Pribadi</strong>, serta ACC pembayaran QRIS/Transfer sekali klik.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={loadData}
-          disabled={loading}
-          className="h-9 px-3.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-xs font-medium text-gray-700 dark:text-gray-200 flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          <span>Muat Ulang</span>
-        </button>
+        <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleToggleGlobal}
+            disabled={togglingGlobal}
+            className={`h-9 px-3.5 rounded-lg border text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-50 ${
+              globalEnabled
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-700'
+            }`}
+            title="Tampilkan atau sembunyikan menu Fitur Ekstra & Tema di Pengaturan semua user secara Realtime"
+          >
+            {togglingGlobal ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <span className={`w-2 h-2 rounded-full ${globalEnabled ? 'bg-emerald-500' : 'bg-gray-400'}`} />
+            )}
+            <span>Global: {globalEnabled ? 'ON (Tampil)' : 'OFF (Tersembunyi)'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={loadData}
+            disabled={loading}
+            className="h-9 px-3.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-xs font-medium text-gray-700 dark:text-gray-200 flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            <span>Muat Ulang</span>
+          </button>
+        </div>
       </div>
 
       {/* Tabs */}

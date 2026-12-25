@@ -51,6 +51,12 @@ CREATE INDEX IF NOT EXISTS idx_user_entitlements_email ON public.user_entitlemen
 CREATE INDEX IF NOT EXISTS idx_user_entitlements_name ON public.user_entitlements (employee_name);
 CREATE INDEX IF NOT EXISTS idx_addon_payment_requests_status ON public.addon_payment_requests (status, created_at DESC);
 
+-- Default universal OFF untuk menu "Fitur Ekstra & Tema" di Pengaturan user
+-- Admin dapat mengubah nilainya ke 'true' / 'false' kapan saja (Realtime tanpa refresh)
+INSERT INTO public.app_settings (setting_key, setting_value)
+VALUES ('pro_addons_enabled', 'false')
+ON CONFLICT (setting_key) DO NOTHING;
+
 -- Sesuaikan dengan konfigurasi VPS Kalindo Scan
 ALTER TABLE public.user_entitlements DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_addon_preferences DISABLE ROW LEVEL SECURITY;

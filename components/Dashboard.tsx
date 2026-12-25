@@ -17,6 +17,8 @@ import {
    playProSound,
    triggerCustomHaptic,
    applyProTheme,
+   fetchProAddonsGlobalEnabled,
+   PRO_ADDONS_GLOBAL_ENABLED_KEY,
 } from '../services/userEntitlementsService';
 import { RunningTextBanner } from './RunningTextBanner';
 import { supabase, supabaseNew, supabaseLeader } from '../services/supabaseClient';
@@ -386,13 +388,58 @@ export const Dashboard: React.FC<DashboardProps> = ({
    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
    const [isProAddonsOpen, setIsProAddonsOpen] = useState(false);
    const [isProAnalyticsOpen, setIsProAnalyticsOpen] = useState(false);
+   // Universal feature flag dari Supabase app_settings ('pro_addons_enabled'), DEFAULT: false (OFF / tersembunyi)
+   const [isProAddonsGlobalEnabled, setIsProAddonsGlobalEnabled] = useState(false);
    const addonUserKey = useMemo(() => buildUserKey(userEmail, employeeName), [userEmail, employeeName]);
    const [userEntitlement, setUserEntitlement] = useState<UserEntitlement | null>(null);
    const [addonPrefs, setAddonPrefs] = useState<UserAddonPreferences>(() => getDefaultPreferences(buildUserKey(userEmail, employeeName)));
 
-   const hasProSoundPack = isFeatureActive(userEntitlement, 'sound_pack');
-   const hasProThemes = isFeatureActive(userEntitlement, 'pro_themes');
-   const hasProAnalytics = isFeatureActive(userEntitlement, 'pro_analytics');
+   const hasProSoundPack = isProAddonsGlobalEnabled && isFeatureActive(userEntitlement, 'sound_pack');
+   const hasProThemes = isProAddonsGlobalEnabled && isFeatureActive(userEntitlement, 'pro_themes');
+   const hasProAnalytics = isProAddonsGlobalEnabled && isFeatureActive(userEntitlement, 'pro_analytics');
+
+   useEffect(() => {
+      let active = true;
+      const loadGlobalFlag = async () => {
+         const enabled = await fetchProAddonsGlobalEnabled();
+         if (!active) return;
+         setIsProAddonsGlobalEnabled(enabled);
+         if (!enabled) {
+            setIsProAddonsOpen(false);
+            setIsProAnalyticsOpen(false);
+         }
+      };
+      loadGlobalFlag();
+
+      const flagCh = supabase
+         .channel('pro_addons_global_flag_listener')
+         .on('postgres_changes', {
+            event: '*',
+            schema: 'public',
+            table: 'app_settings',
+            filter: `setting_key=eq.${PRO_ADDONS_GLOBAL_ENABLED_KEY}`,
+         }, (payload: any) => {
+            if (!active) return;
+            if (payload.eventType === 'DELETE') {
+               setIsProAddonsGlobalEnabled(false);
+               setIsProAddonsOpen(false);
+               setIsProAnalyticsOpen(false);
+               return;
+            }
+            const nextVal = String(payload.new?.setting_value ?? '').trim().toLowerCase() === 'true';
+            setIsProAddonsGlobalEnabled(nextVal);
+            if (!nextVal) {
+               setIsProAddonsOpen(false);
+               setIsProAnalyticsOpen(false);
+            }
+         })
+         .subscribe();
+
+      return () => {
+         active = false;
+         supabase.removeChannel(flagCh);
+      };
+   }, []);
 
    useEffect(() => {
       let active = true;
@@ -7309,7 +7356,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             soundLibrary={SOUND_LIBRARY}
             devMode={devMode}
             onToggleDevMode={() => setDevMode(prev => !prev)}
-            onOpenProAddons={() => setIsProAddonsOpen(true)}
+            onOpenProAddons={isProAddonsGlobalEnabled ? () => setIsProAddonsOpen(true) : undefined}
          />
 
          <ProAddonsModal

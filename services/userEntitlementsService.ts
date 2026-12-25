@@ -110,6 +110,41 @@ export const DEFAULT_PAYMENT_SETTINGS: AddonPaymentSettings = {
 };
 
 const PAYMENT_SETTINGS_KEY = 'addon_payment_settings';
+export const PRO_ADDONS_GLOBAL_ENABLED_KEY = 'pro_addons_enabled';
+
+/**
+ * Cek apakah menu "Fitur Ekstra & Tema" aktif secara universal (global).
+ * DEFAULT: false (OFF / tersembunyi di Pengaturan semua user).
+ */
+export async function fetchProAddonsGlobalEnabled(): Promise<boolean> {
+  try {
+    const { data, error } = await supabase
+      .from('app_settings')
+      .select('setting_value')
+      .eq('setting_key', PRO_ADDONS_GLOBAL_ENABLED_KEY)
+      .maybeSingle();
+
+    if (!error && data && data.setting_value !== undefined && data.setting_value !== null) {
+      return String(data.setting_value).trim().toLowerCase() === 'true';
+    }
+  } catch {}
+  return false;
+}
+
+export async function setProAddonsGlobalEnabled(enabled: boolean): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await supabase
+      .from('app_settings')
+      .upsert({
+        setting_key: PRO_ADDONS_GLOBAL_ENABLED_KEY,
+        setting_value: enabled ? 'true' : 'false',
+      }, { onConflict: 'setting_key' });
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Gagal mengubah status global' };
+  }
+}
 
 export async function fetchAddonPaymentSettings(): Promise<AddonPaymentSettings> {
   try {
