@@ -2200,46 +2200,42 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             }
          };
 
-         const [
-            primaryScans,
-            archiveScans,
-            oldScans,
-            primaryLeaderPending,
-            archiveLeaderPending,
-            primaryLeader2,
-            archiveLeader2
-         ] = await Promise.all([
+         const dedupeAndSort = (rows: any[]) => {
+            const uniqueMap = new Map();
+            rows.forEach(item => {
+               if (!item) return;
+               const key = item.id || `${item.barcode}_${item.role}_${item.timestamp}`;
+               if (!uniqueMap.has(key)) {
+                  uniqueMap.set(key, item);
+               }
+            });
+            return Array.from(uniqueMap.values()).sort((a: any, b: any) => {
+               const getT = (x: any) => x.timestamp ? new Date(x.timestamp).getTime() : 0;
+               return getT(b) - getT(a);
+            });
+         };
+
+         // Kedua grup jalan bersamaan, tetapi hasil VPS dipasang lebih dulu.
+         // Jadi admin tidak menunggu DB arsip/lama yang lambat, dan hasil akhirnya tetap lengkap.
+         const primaryPromise = Promise.all([
             fetchSb(supabase, 'SUPABASE_PRIMARY', 'Supabase VPS', 'scanned_items'),
+            fetchSb(supabase, 'SUPABASE_PRIMARY', 'Supabase VPS', 'leader_pending_scans', 'LEADER_PENDING'),
+            fetchSb(supabase, 'SUPABASE_PRIMARY', 'Supabase VPS', 'leader_scan_2', 'LEADER_2')
+         ]);
+         const secondaryPromise = Promise.all([
             fetchSb(supabaseNew, 'SUPABASE_ARCHIVE', 'Supabase Archive', 'scanned_items'),
             fetchSb(supabaseSpecialOld, 'SUPABASE_OLD', 'Supabase Lama', 'scanned_items'),
-            fetchSb(supabase, 'SUPABASE_PRIMARY', 'Supabase VPS', 'leader_pending_scans', 'LEADER_PENDING'),
             fetchSb(supabaseNew, 'SUPABASE_ARCHIVE', 'Supabase Archive', 'leader_pending_scans', 'LEADER_PENDING'),
-            fetchSb(supabase, 'SUPABASE_PRIMARY', 'Supabase VPS', 'leader_scan_2', 'LEADER_2'),
             fetchSb(supabaseNew, 'SUPABASE_ARCHIVE', 'Supabase Archive', 'leader_scan_2', 'LEADER_2')
          ]);
 
-         let allMerged = [
-            ...primaryScans,
-            ...archiveScans,
-            ...oldScans,
-            ...primaryLeaderPending,
-            ...archiveLeaderPending,
-            ...primaryLeader2,
-            ...archiveLeader2
-         ];
+         const firstPass = dedupeAndSort(await primaryPromise);
+         if (firstPass.length > 0) {
+            setGlobalSearchResults(firstPass);
+         }
 
-         const uniqueMap = new Map();
-         allMerged.forEach(item => {
-            const key = item.id || `${item.barcode}_${item.role}_${item.timestamp}`;
-            if (!uniqueMap.has(key)) {
-               uniqueMap.set(key, item);
-            }
-         });
-
-         const sortedResults = Array.from(uniqueMap.values()).sort((a: any, b: any) => {
-            const getT = (x: any) => x.timestamp ? new Date(x.timestamp).getTime() : 0;
-            return getT(b) - getT(a);
-         });
+         const secondaryRows = await secondaryPromise;
+         const sortedResults = dedupeAndSort([...firstPass, ...secondaryRows[0], ...secondaryRows[1], ...secondaryRows[2], ...secondaryRows[3]]);
 
          setGlobalSearchResults(sortedResults);
          if (sortedResults.length === 0) {
@@ -2309,8 +2305,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             for (let i = 0; i < barcodes.length; i += 20) {
                importChunks.push(barcodes.slice(i, i + 20));
             }
-            for (let c = 0; c < importChunks.length; c += 4) {
-               const batchChunks = importChunks.slice(c, c + 4);
+            // Semua chunk sekaligus: tidak ada gelombang berurutan yang menumpuk timeout.
+            {
+               const batchChunks = importChunks;
                await Promise.all(
                   batchChunks.map(async (chunk) => {
                      try {
@@ -2347,8 +2344,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             // 2. Fallback ke batch_items -> batches(excel_filename) untuk resi yang belum ketemu di admin_batch_imports
             const missingForBatchItems = barcodes.filter(b => !excelMap.has(b));
             if (missingForBatchItems.length > 0) {
+               const fallbackChunks: string[][] = [];
                for (let i = 0; i < missingForBatchItems.length; i += 40) {
-                  const sub = missingForBatchItems.slice(i, i + 40);
+                  fallbackChunks.push(missingForBatchItems.slice(i, i + 40));
+               }
+               await Promise.all(fallbackChunks.map(async (sub) => {
                   try {
                      const lookupVals = Array.from(new Set(sub.flatMap(b => [b, b.toLowerCase()])));
                      const queryPromise = supabase
@@ -2373,7 +2373,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         }
                      }
                   } catch {}
-               }
+               }));
             }
 
             return excelMap;
@@ -2383,8 +2383,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             if (!client) return [];
             const rowsAll: any[] = [];
             // Proses 4 chunk secara paralel agar cepat dan aman
-            for (let c = 0; c < chunks.length; c += 4) {
-               const batchChunks = chunks.slice(c, c + 4);
+            for (let c = 0; c < chunks.length; c += 8) {
+               const batchChunks = chunks.slice(c, c + 8);
                const results = await Promise.all(
                   batchChunks.map(async (chunk) => {
                      try {
@@ -2419,6 +2419,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             return rowsAll;
          };
 
+         // Peta nama file Excel dimuat paralel tetapi tidak menahan hasil scan.
+         const excelPromise = fetchBatchExcelMap().catch(() => new Map());
+
          const [
             primaryScans,
             archiveScans,
@@ -2426,8 +2429,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             primaryLeaderPending,
             archiveLeaderPending,
             primaryLeader2,
-            archiveLeader2,
-            excelLookupMap
+            archiveLeader2
          ] = await Promise.all([
             fetchSbMass(supabase, 'SUPABASE_PRIMARY', 'Supabase VPS', 'scanned_items'),
             fetchSbMass(supabaseNew, 'SUPABASE_ARCHIVE', 'Supabase Archive', 'scanned_items'),
@@ -2435,10 +2437,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             fetchSbMass(supabase, 'SUPABASE_PRIMARY', 'Supabase VPS', 'leader_pending_scans', 'LEADER_PENDING'),
             fetchSbMass(supabaseNew, 'SUPABASE_ARCHIVE', 'Supabase Archive', 'leader_pending_scans', 'LEADER_PENDING'),
             fetchSbMass(supabase, 'SUPABASE_PRIMARY', 'Supabase VPS', 'leader_scan_2', 'LEADER_2'),
-            fetchSbMass(supabaseNew, 'SUPABASE_ARCHIVE', 'Supabase Archive', 'leader_scan_2', 'LEADER_2'),
-            fetchBatchExcelMap()
+            fetchSbMass(supabaseNew, 'SUPABASE_ARCHIVE', 'Supabase Archive', 'leader_scan_2', 'LEADER_2')
          ]);
-         setGlobalMassExcelMap(excelLookupMap);
 
          const allMerged = [
             ...primaryScans,
@@ -2464,6 +2464,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
          });
 
          setGlobalSearchResults(sortedResults);
+
+         // Kolom nama file Excel menyusul, supaya data yang sudah ketemu langsung terlihat.
+         excelPromise.then(map => setGlobalMassExcelMap(map));
       } catch (err: any) {
          console.error("Critical Failure in Global Mass Search:", err);
          alert("Terjadi kesalahan saat pencarian massal: " + err.message);
@@ -31737,45 +31740,43 @@ if (filterPackingShift !== 'ALL') {
 
          {/* MODAL KONFIRMASI LOGOUT ADMIN */}
          <div id="admin-logout-dialog" className="hidden fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-gray-100 dark:border-gray-700 animate-[popIn_0.15s_ease-out]">
-               <div className="flex items-center gap-3.5 mb-3">
-                  <div className="w-11 h-11 rounded-2xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600 dark:text-red-400 shrink-0 shadow-inner">
-                     <LogOut size={22} />
+            <div
+               role="dialog"
+               aria-modal="true"
+               aria-labelledby="admin-logout-title"
+               className="bg-white dark:bg-gray-800 w-full max-w-[420px] rounded-[28px] border border-[#E7EBF3] dark:border-gray-700 p-7 shadow-[0_24px_60px_-24px_rgba(5,15,46,0.55)] animate-[popIn_0.15s_ease-out]"
+            >
+               <div className="flex flex-col items-center text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#FEECEA] text-[#E5342A] dark:bg-red-900/30 dark:text-red-400">
+                     <LogOut size={28} strokeWidth={1.9} />
                   </div>
-                  <div>
-                     <h3 className="text-base font-bold text-gray-900 dark:text-white leading-tight">
-                        Konfirmasi Logout
-                     </h3>
-                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                        Keluar dari Admin Panel
-                     </p>
+                  <h3 id="admin-logout-title" className="mt-4 text-[21px] font-bold leading-tight text-[#101828] dark:text-white">
+                     Konfirmasi Logout
+                  </h3>
+                  <p className="mx-auto mt-5 max-w-[19rem] text-[14px] leading-relaxed text-[#5A6478] dark:text-gray-400">
+                     Apakah Anda yakin ingin keluar dari sesi admin <strong className="font-semibold text-[#101828] dark:text-white">{currentAdmin?.name || currentAdmin?.username || 'ini'}</strong>?
+                  </p>
+
+                  <div className="mt-6 flex w-full gap-3">
+                     <button
+                        type="button"
+                        onClick={() => { const el = document.getElementById('admin-logout-dialog'); if (el) el.classList.add('hidden'); }}
+                        className="flex h-[52px] flex-1 cursor-pointer items-center justify-center rounded-[16px] bg-[#F2F4F8] text-[17px] font-semibold text-[#101828] transition-colors hover:bg-[#E7EBF3] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#101828]/25 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
+                     >
+                        Batal
+                     </button>
+                     <button
+                        type="button"
+                        onClick={() => {
+                           const el = document.getElementById('admin-logout-dialog');
+                           if (el) el.classList.add('hidden');
+                           onLogout();
+                        }}
+                        className="flex h-[52px] flex-1 cursor-pointer items-center justify-center rounded-[16px] bg-[#E5342A] text-[17px] font-bold text-white transition-colors hover:bg-[#CC2A21] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#E5342A]/45"
+                     >
+                        Ya, Keluar
+                     </button>
                   </div>
-               </div>
-               
-               <p className="text-sm text-gray-600 dark:text-gray-300 mb-6 leading-relaxed">
-                  Apakah Anda yakin ingin keluar dari sesi admin <strong className="text-gray-900 dark:text-white font-semibold">{currentAdmin?.name || currentAdmin?.username || 'ini'}</strong>?
-               </p>
-               
-               <div className="flex items-center justify-end gap-3">
-                  <button
-                     type="button"
-                     onClick={() => { const el = document.getElementById('admin-logout-dialog'); if (el) el.classList.add('hidden'); }}
-                     className="px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 rounded-xl transition-colors cursor-pointer"
-                  >
-                     Batal
-                  </button>
-                  <button
-                     type="button"
-                     onClick={() => {
-                        const el = document.getElementById('admin-logout-dialog');
-                        if (el) el.classList.add('hidden');
-                        onLogout();
-                     }}
-                     className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors shadow-md shadow-red-600/20 cursor-pointer flex items-center gap-2"
-                  >
-                     <LogOut size={15} />
-                     <span>Ya, Keluar</span>
-                  </button>
                </div>
             </div>
          </div>
