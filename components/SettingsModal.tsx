@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Moon, Sun, Volume2, VolumeX, Monitor, AlignLeft, AlignCenter, AlignRight, ScanLine, Lock, KeyRound, ChevronRight, ArrowLeft, Delete, Loader2, CheckCircle, ShieldCheck, Repeat, Infinity, Music, Play, Smartphone, Gauge, Zap, CheckSquare, Save, Palette, Check } from 'lucide-react';
+import { X, Moon, Sun, Volume2, VolumeX, Monitor, AlignLeft, AlignCenter, AlignRight, ScanLine, Lock, KeyRound, ChevronRight, ArrowLeft, Delete, Loader2, CheckCircle, ShieldCheck, Repeat, Infinity, Music, Play, Smartphone, Gauge, Zap, CheckSquare, Save, Palette, Check, Sparkles } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { UserRole } from '../types';
 import { getActiveLoginTheme, saveUserLoginTheme, LoginThemeVariant } from '../services/themeSyncService';
@@ -35,6 +35,8 @@ interface SettingsModalProps {
    // Dev Mode Props
    devMode?: boolean;
    onToggleDevMode?: () => void;
+   // Pro Add-ons Props
+   onOpenProAddons?: () => void;
 }
 
 type SettingsView = 'MAIN' | 'CHANGE_PIN' | 'SOUND_SETTINGS' | 'SUPABASE_CONFIG';
@@ -170,7 +172,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
    isVibrationEnabled, toggleVibration, scanSpeed, setScanSpeed,
    userEmail, employeeName, scanButtonPosition = 'right', setScanButtonPosition, role, isContinuousScan = false, toggleContinuousScan,
    successSoundKey = 'BEEP2', setSuccessSoundKey, errorSoundKey = 'DOWN', setErrorSoundKey, soundLibrary,
-   devMode = false, onToggleDevMode
+   devMode = false, onToggleDevMode, onOpenProAddons
 }) => {
    const [view, setView] = useState<SettingsView>('MAIN');
 
@@ -872,6 +874,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                            </button>
                         )}
                      </div>
+
+                     {onOpenProAddons && (
+                        <button
+                           type="button"
+                           onClick={() => {
+                              onClose();
+                              onOpenProAddons();
+                           }}
+                           className={`w-full flex items-center justify-between gap-3 p-3.5 ${cardSurfaceCls} border rounded-2xl shadow-2xs hover:border-blue-300 dark:hover:border-blue-700 transition-all text-left cursor-pointer`}
+                        >
+                           <div className="flex items-center gap-3 min-w-0">
+                              <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-200/70 dark:border-blue-800/60">
+                                 <Sparkles size={16} strokeWidth={1.75} />
+                              </span>
+                              <div className="min-w-0">
+                                 <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">Fitur Ekstra & Tema</p>
+                                 <p className="text-[11px] text-slate-500 dark:text-gray-400 truncate">Sound Pack, Tema Nyaman Mata, Target & Analitik Pribadi</p>
+                              </div>
+                           </div>
+                           <ChevronRight size={16} className="text-slate-400 shrink-0" />
+                        </button>
+                     )}
 
                      {/* Toggle & Action Cards - 2 Columns on Desktop, 1 Column on Mobile */}
                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

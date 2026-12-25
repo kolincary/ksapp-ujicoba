@@ -4,6 +4,20 @@ import { UserRole, ScannedItem, FailedItem } from '../types';
 import { ScanLine, Loader2, Settings, Search, Zap, CheckCircle2, Clock, Package, Monitor, User, AlertCircle, Menu, History, FileText, ArrowRight, X, ListOrdered, ArrowLeft, Wifi, WifiOff, CloudOff, CloudCog, Lock, Target, ChevronDown, ChevronUp, Calendar, AlertTriangle, RefreshCw, CheckSquare, Square, Trash2, ChevronRight, XCircle, Layers, Check, Save, Star, ShieldCheck, Truck, AlertOctagon, LayoutDashboard } from 'lucide-react';
 import { ScannerModal } from './ScannerModal';
 import { SettingsModal } from './SettingsModal';
+import { ProAddonsModal } from './ProAddonsModal';
+import { ProAnalyticsModal } from './ProAnalyticsModal';
+import {
+   UserEntitlement,
+   UserAddonPreferences,
+   buildUserKey,
+   getDefaultPreferences,
+   fetchUserEntitlements,
+   fetchUserAddonPreferences,
+   isFeatureActive,
+   playProSound,
+   triggerCustomHaptic,
+   applyProTheme,
+} from '../services/userEntitlementsService';
 import { RunningTextBanner } from './RunningTextBanner';
 import { supabase, supabaseNew, supabaseLeader } from '../services/supabaseClient';
 import { supabaseBundling } from '../services/supabaseBundlingClient';
@@ -370,6 +384,52 @@ export const Dashboard: React.FC<DashboardProps> = ({
    const [manualInput, setManualInput] = useState('');
    const [isManualSubmitting, setIsManualSubmitting] = useState(false);
    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+   const [isProAddonsOpen, setIsProAddonsOpen] = useState(false);
+   const [isProAnalyticsOpen, setIsProAnalyticsOpen] = useState(false);
+   const addonUserKey = useMemo(() => buildUserKey(userEmail, employeeName), [userEmail, employeeName]);
+   const [userEntitlement, setUserEntitlement] = useState<UserEntitlement | null>(null);
+   const [addonPrefs, setAddonPrefs] = useState<UserAddonPreferences>(() => getDefaultPreferences(buildUserKey(userEmail, employeeName)));
+
+   const hasProSoundPack = isFeatureActive(userEntitlement, 'sound_pack');
+   const hasProThemes = isFeatureActive(userEntitlement, 'pro_themes');
+   const hasProAnalytics = isFeatureActive(userEntitlement, 'pro_analytics');
+
+   useEffect(() => {
+      let active = true;
+      const loadAddons = async () => {
+         const [ent, pref] = await Promise.all([
+            fetchUserEntitlements(userEmail, employeeName),
+            fetchUserAddonPreferences(addonUserKey),
+         ]);
+         if (!active) return;
+         setUserEntitlement(ent);
+         setAddonPrefs(pref);
+      };
+      loadAddons();
+
+      const ch = supabase
+         .channel(`entitlement_${addonUserKey}`)
+         .on('postgres_changes', { event: '*', schema: 'public', table: 'user_entitlements' }, () => {
+            loadAddons();
+         })
+         .subscribe();
+
+      return () => {
+         active = false;
+         supabase.removeChannel(ch);
+      };
+   }, [userEmail, employeeName, addonUserKey]);
+
+   useEffect(() => {
+      if (hasProThemes && addonPrefs.selected_pro_theme !== 'default') {
+         applyProTheme(addonPrefs.selected_pro_theme);
+      } else {
+         applyProTheme('default');
+      }
+      return () => {
+         applyProTheme('default');
+      };
+   }, [hasProThemes, addonPrefs.selected_pro_theme]);
    const [devMode, setDevMode] = useState(false);
    const [activeLoginTheme, setActiveLoginTheme] = useState<LoginThemeVariant>(() => getActiveLoginTheme());
 
@@ -1594,19 +1654,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
    const playSuccess = () => {
       // Audio
-      if (successAudio.current && isSoundEnabled) {
-         successAudio.current.currentTime = 0;
-         successAudio.current.play().catch(e => console.log("Audio play failed", e));
+      if (isSoundEnabled) {
+         const playedPro = hasProSoundPack && addonPrefs.selected_sound_pack !== 'default'
+            ? playProSound(addonPrefs.selected_sound_pack, 'success')
+            : false;
+         if (!playedPro && successAudio.current) {
+            successAudio.current.currentTime = 0;
+            successAudio.current.play().catch(e => console.log("Audio play failed", e));
+         }
       }
-      // Vibration: Force attempt without checks to bypass some browser logic
+      // Vibration
       if (isVibrationEnabled) {
-         try {
-            // Simple vibration for success
-            if (navigator.vibrate) {
-               navigator.vibrate(200);
+         if (hasProSoundPack && addonPrefs.haptic_custom) {
+            triggerCustomHaptic('success', true);
+         } else {
+            try {
+               if (navigator.vibrate) {
+                  navigator.vibrate(200);
+               }
+            } catch (e) {
+               console.warn("Vibration failed:", e);
             }
-         } catch (e) {
-            console.warn("Vibration failed:", e);
          }
       }
    };
@@ -1635,24 +1703,34 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
    const playError = () => {
       // Audio
-      if (errorAudio.current && isSoundEnabled) {
-         errorAudio.current.currentTime = 0;
-         errorAudio.current.play().catch(e => {
-            console.log("Audio play failed, playing synth fallback", e);
-            playErrorSynth();
-         });
-      } else {
-         playErrorSynth();
+      if (isSoundEnabled) {
+         const playedPro = hasProSoundPack && addonPrefs.selected_sound_pack !== 'default'
+            ? playProSound(addonPrefs.selected_sound_pack, 'error')
+            : false;
+         if (!playedPro) {
+            if (errorAudio.current) {
+               errorAudio.current.currentTime = 0;
+               errorAudio.current.play().catch(e => {
+                  console.log("Audio play failed, playing synth fallback", e);
+                  playErrorSynth();
+               });
+            } else {
+               playErrorSynth();
+            }
+         }
       }
       // Vibration: Stronger pattern
       if (isVibrationEnabled) {
-         try {
-            // Error pattern
-            if (navigator.vibrate) {
-               navigator.vibrate([100, 50, 100, 50, 300]);
+         if (hasProSoundPack && addonPrefs.haptic_custom) {
+            triggerCustomHaptic('error', true);
+         } else {
+            try {
+               if (navigator.vibrate) {
+                  navigator.vibrate([100, 50, 100, 50, 300]);
+               }
+            } catch (e) {
+               console.warn("Vibration failed:", e);
             }
-         } catch (e) {
-            console.warn("Vibration failed:", e);
          }
       }
    };
@@ -7231,6 +7309,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
             soundLibrary={SOUND_LIBRARY}
             devMode={devMode}
             onToggleDevMode={() => setDevMode(prev => !prev)}
+            onOpenProAddons={() => setIsProAddonsOpen(true)}
+         />
+
+         <ProAddonsModal
+            isOpen={isProAddonsOpen}
+            onClose={() => setIsProAddonsOpen(false)}
+            entitlement={userEntitlement}
+            preferences={addonPrefs}
+            onPreferencesChange={setAddonPrefs}
+            onOpenAnalytics={() => setIsProAnalyticsOpen(true)}
+         />
+
+         <ProAnalyticsModal
+            isOpen={isProAnalyticsOpen}
+            onClose={() => setIsProAnalyticsOpen(false)}
+            hasAccess={hasProAnalytics}
+            employeeName={employeeName}
+            role={role}
+            todayHistory={items}
+            preferences={addonPrefs}
+            onPreferencesChange={setAddonPrefs}
          />
 
 

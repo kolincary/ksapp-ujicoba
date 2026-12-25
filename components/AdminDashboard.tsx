@@ -25,6 +25,7 @@ import { GineeScanKirimView } from './GineeScanKirimView';
 import { SupabaseHotSwapView } from './SupabaseHotSwapView';
 import { UserMonitoringView } from './UserMonitoringView';
 import { VpsCliTutorialView } from './VpsCliTutorialView';
+import { ProAddonsManagerView } from './ProAddonsManagerView';
 import { SelectionActionDock } from './SelectionActionDock';
 import {
    Terminal,
@@ -182,6 +183,7 @@ const SIDEBAR_MENUS_LIST = [
   { id: 'PINS', label: 'PIN Management' },
   { id: 'PROFILE_CONFIG', label: 'Pengaturan Profil' },
   { id: 'VPS_CLI_TUTORIAL', label: 'Panduan VPS (CMD/CLI)' },
+  { id: 'PRO_ADDONS_MANAGER', label: 'Fitur Berbayar' },
   { id: 'SUPABASE_CONFIG', label: 'DB Config' },
   { id: 'SUPABASE_MANAGER', label: 'Supabase Manager' },
   { id: 'RUNNING_TEXT_MANAGER', label: 'Pengumuman Manager' },
@@ -355,6 +357,7 @@ const VIEW_PERMISSIONS: Partial<Record<AdminView, string | string[]>> = {
    'PESANAN_90_HARI': ['view_pesanan_90_hari', 'view_dashboard'],
    'SCAN_DAN_KIRIM': ['view_scan_dan_kirim', 'view_pesanan_90_hari', 'view_dashboard'],
    'VPS_CLI_TUTORIAL': '',
+   'PRO_ADDONS_MANAGER': '',
 };
 
 // --- HELPERS ---
@@ -1781,6 +1784,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
    const getPageTitle = () => {
       if (activeView === 'MENU_VISIBILITY') return 'Menu Visibility';
+      if (activeView === 'PRO_ADDONS_MANAGER') return 'Fitur Berbayar';
       if (activeView === 'TRACK_RESI') return 'Tracking Resi';
       if (activeView === 'LEADER_2_DATA') return 'Rekap Leader';
       if (activeView === 'LEADER_PENDING_ADMIN') return 'Pending Scan Leader (LT3)';
@@ -14753,6 +14757,7 @@ if (filterPackingShift !== 'ALL') {
                      {isDevModeNew && (
                         <SidebarItem hiddenMenus={[]} view="MENU_VISIBILITY" icon={EyeOff} label="Menu Visibility" requiredPerm="" activeView={activeView} hasPermission={hasPermission} onSelect={handleSidebarSelect} />
                      )}
+                     <SidebarItem hiddenMenus={hiddenMenus} view="PRO_ADDONS_MANAGER" icon={Sparkles} label="Fitur Berbayar" requiredPerm="" activeView={activeView} hasPermission={hasPermission} onSelect={handleSidebarSelect} />
                      <SidebarItem hiddenMenus={currentAdmin?.username === 'Tamu' ? ['PRINT_FORMS', ...(hiddenMenus || [])] : hiddenMenus} view="PRINT_FORMS" icon={Printer} label="Print Form Cetak" requiredPerm="" activeView={activeView} hasPermission={hasPermission} onSelect={handleSidebarSelect} />
                   </SidebarSection>
                )}
@@ -19182,6 +19187,10 @@ if (filterPackingShift !== 'ALL') {
 
                         {activeView === 'VPS_CLI_TUTORIAL' && isDevModeNew && (
                            <VpsCliTutorialView />
+                        )}
+
+                        {activeView === 'PRO_ADDONS_MANAGER' && (
+                           <ProAddonsManagerView currentAdminUsername={currentAdmin?.username} />
                         )}
 
                         {activeView === 'SUPABASE_CONFIG' && (
