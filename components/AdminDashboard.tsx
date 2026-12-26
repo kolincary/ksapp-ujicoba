@@ -160,6 +160,7 @@ const SIDEBAR_MENUS_LIST = [
   { id: 'ADMIN_NOTES', label: 'Catatan Shift & Urgent' },
   { id: 'SEARCH_ALL', label: 'Search Data' },
   { id: 'SEARCH_ALL_FIRESTORE', label: 'Search Data 2' },
+  { id: 'SISAAN_KEMARIN', label: 'Sisaan Kemarin (Dedup)' },
   { id: 'PACKING_DATA', label: 'Data Packing Copy' },
   { id: 'PACKING_2_DATA', label: 'Data Packing' },
   { id: 'SORTIR_DATA', label: 'Data Sortir' },
@@ -341,6 +342,7 @@ const VIEW_PERMISSIONS: Partial<Record<AdminView, string | string[]>> = {
    'COMPARE_PACKING_PICKER': 'view_compare_packing',
    'SEARCH_ALL': ['view_search_data', 'view_dashboard'],
    'SEARCH_ALL_FIRESTORE': ['view_search_data', 'view_dashboard'],
+   'SISAAN_KEMARIN': ['view_search_data', 'view_dashboard'],
    'CHECK_INVOICE': 'view_check_invoice',
    'FAKE_REPORT': 'view_fake_report',
    'CANCEL_DATA': 'manage_cancel_data',
@@ -360,10 +362,61 @@ const VIEW_PERMISSIONS: Partial<Record<AdminView, string | string[]>> = {
    'PRO_ADDONS_MANAGER': '',
 };
 
+// --- SISAAN KEMARIN (DEDUP RESI) TYPES ---
+type SisaanSourceType = 'LOGISTIK' | 'GUDANG' | 'LEADER' | 'ACUAN';
+
+interface SisaanItem {
+   uid: string;
+   barcode: string;
+   key: string;
+   source: SisaanSourceType;
+   staff?: string;
+   timestamp?: number;
+   note?: string;
+}
+
+type SisaanAcuanMode = 'TEXT' | 'EXCEL';
+
+interface SisaanAcuanState {
+   mode: SisaanAcuanMode;
+   sourceLabel: string;
+   rawInput?: string;
+   rawCount: number;
+   items: SisaanItem[];
+   duplicates: SisaanItem[];
+}
+
+interface SisaanResult {
+   analyzedDate: string;
+   acuanSourceLabel: string;
+   acuanRawCount: number;
+   acuanUniqueCount: number;
+   logistikRowCount: number;
+   pendingRowCount: number;
+   cancelledVariantCount: number;
+   sisa: SisaanItem[];
+   cocokLogistik: SisaanItem[];
+   cocokPending: SisaanItem[];
+   readyLater: SisaanItem[];
+   dupeAcuan: SisaanItem[];
+   dupeLogistik: SisaanItem[];
+   dupePending: SisaanItem[];
+}
+
 // --- HELPERS ---
 
 const getTodayString = () => {
    const d = new Date();
+   const year = d.getFullYear();
+   const month = String(d.getMonth() + 1).padStart(2, '0');
+   const day = String(d.getDate()).padStart(2, '0');
+   return `${year}-${month}-${day}`;
+};
+
+// Tanggal kemarin (default untuk menu Sisaan Kemarin)
+const getYesterdayString = () => {
+   const d = new Date();
+   d.setDate(d.getDate() - 1);
    const year = d.getFullYear();
    const month = String(d.getMonth() + 1).padStart(2, '0');
    const day = String(d.getDate()).padStart(2, '0');
@@ -1812,6 +1865,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (activeView === 'RESI_FORMATTER') return 'Format Resi & Strip';
       if (activeView === 'PESANAN_90_HARI') return 'Pesanan 90 Hari Terakhir';
       if (activeView === 'SCAN_DAN_KIRIM') return 'Scan dan Kirim';
+      if (activeView === 'SISAAN_KEMARIN') return 'Sisaan Kemarin (Dedup Resi)';
       return activeView.replace(/_/g, ' ');
    };
    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -4581,6 +4635,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       packingListCount: 0,
       uniqueStaff: 0
    });
+   // --- SISAAN KEMARIN (DEDUP OTOMATIS) STATE ---
+   const [sisaanDate, setSisaanDate] = useState<string>(() => getYesterdayString());
+   const [sisaanAcuanMode, setSisaanAcuanMode] = useState<SisaanAcuanMode>('TEXT');
+   const [sisaanAcuanText, setSisaanAcuanText] = useState('');
+   const [sisaanAcuanTextApplied, setSisaanAcuanTextApplied] = useState<SisaanAcuanState | null>(null);
+   const [sisaanAcuanExcel, setSisaanAcuanExcel] = useState<SisaanAcuanState | null>(null);
+   const [isAnalyzingSisaan, setIsAnalyzingSisaan] = useState(false);
+   const [sisaanProgress, setSisaanProgress] = useState('');
+   const [sisaanSearchTerm, setSisaanSearchTerm] = useState('');
+   const [sisaanActiveSection, setSisaanActiveSection] = useState<'FINAL' | 'COCOK_LOGISTIK' | 'COCOK_LT3' | 'READY_LATER' | 'DUP_ACUAN' | 'DUP_LOGISTIK' | 'DUP_PENDING'>('FINAL');
+   const [sisaanResult, setSisaanResult] = useState<SisaanResult | null>(null);
    const [excelFilesToImport, setExcelFilesToImport] = useState<File[]>([]);
    const [isExcelDragActive, setIsExcelDragActive] = useState(false);
    const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -6495,6 +6560,477 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
          console.error('Error loading dual comparison data:', err);
       } finally {
          setIsLoadingDualComparison(false);
+      }
+   };
+
+   // --- SISAAN KEMARIN: ACUAN (TEXT / EXCEL) -> UNIQUE -> COCOKKAN KE LOGISTIK & PENDING SCANS (LT3) ---
+   // Mode baca saja: tidak ada data yang diubah / dihapus di database.
+   const sisaanKeyOf = (rawValue: any): string => {
+      const raw = (rawValue || '').toString().trim();
+      if (!raw) return '';
+      const padded = sanitizeAndPadBarcode(raw) || raw.toUpperCase();
+      return normalizeBarcodeKey(padded) || padded;
+   };
+
+   const sisaanKeyVariants = (rawValue: any): string[] => {
+      const raw = (rawValue || '').toString().trim().toUpperCase();
+      if (!raw) return [];
+      const out = new Set<string>();
+      out.add(raw);
+      out.add(raw.replace(/[^A-Z0-9]/g, ''));
+      if (raw.startsWith('0026')) out.add(raw.slice(2));
+      const norm = normalizeBarcodeKey(raw);
+      if (norm) out.add(norm);
+      const sisaan = sisaanKeyOf(raw);
+      if (sisaan) out.add(sisaan);
+      out.delete('');
+      return Array.from(out);
+   };
+
+   const sisaanDisplayBarcode = (rawValue: any): string => {
+      let s = (rawValue || '').toString().trim();
+      if (s.startsWith('0026')) s = s.slice(2);
+      if (/^LXAD[^-]/i.test(s)) s = 'LXAD-' + s.substring(4);
+      if (/^JNAP[^-]/i.test(s)) s = 'JNAP-' + s.substring(4);
+      if (/^JNEB[^-]/i.test(s)) s = 'JNEB-' + s.substring(4);
+      return s;
+   };
+
+   const sisaanSortByBarcode = (items: SisaanItem[]): SisaanItem[] =>
+      [...items].sort((a, b) => (a.barcode || '').localeCompare(b.barcode || '', 'id'));
+
+   // Skor kecocokan nama kolom acuan (header baris 1): "AWB/No. Tracking" dst.
+   const sisaanScoreHeader = (raw: any): number => {
+      const norm = (raw ?? '').toString().trim().toLowerCase().replace(/[\s._-]+/g, '');
+      if (!norm) return 0;
+      if (norm === 'awb/notracking' || norm === 'awbnotracking' || norm === 'awb/notrack' || norm === 'awbnotrack') return 5;
+      if (norm.includes('awb') && norm.includes('tracking')) return 4;
+      if (norm === 'notracking' || norm === 'notrack' || norm === 'tracking' || norm === 'nomortracking') return 3;
+      if (norm === 'awb' || norm === 'noawb' || norm === 'nomorawb') return 2;
+      return 0;
+   };
+
+   // Ubah daftar token mentah (dari teks / kolom Excel) menjadi acuan UNIK (1 resi = 1 baris)
+   const sisaanBuildAcuanState = (rawTokens: any[], mode: SisaanAcuanMode, sourceLabel: string): SisaanAcuanState => {
+      const map = new Map<string, SisaanItem>();
+      const occurrences = new Map<string, number>();
+      const duplicates: SisaanItem[] = [];
+      let rawCount = 0;
+
+      rawTokens.forEach((token, idx) => {
+         const raw = (token ?? '').toString().trim().replace(/^["']+|["']+$/g, '');
+         if (!raw) return;
+         if (sisaanScoreHeader(raw) > 0) return; // header berulang / nama kolom
+         if (raw.replace(/[^A-Za-z0-9]/g, '').length < 4) return; // bukan nomor resi
+         const key = sisaanKeyOf(raw);
+         if (!key) return;
+
+         rawCount += 1;
+         const barcode = sisaanDisplayBarcode(raw);
+         if (map.has(key)) {
+            occurrences.set(key, (occurrences.get(key) || 1) + 1);
+            duplicates.push({
+               uid: `ACUAN_DUP_${idx}_${key}`,
+               barcode,
+               key,
+               source: 'ACUAN',
+               note: 'duplikat di acuan (sudah diwakili 1 resi)'
+            });
+            return;
+         }
+         map.set(key, {
+            uid: `ACUAN_${idx}_${key}`,
+            barcode,
+            key,
+            source: 'ACUAN'
+         });
+         occurrences.set(key, 1);
+      });
+
+      map.forEach((item, key) => {
+         const total = occurrences.get(key) || 1;
+         item.note = total > 1 ? `muncul ${total}x di acuan` : 'muncul 1x di acuan';
+      });
+
+      return {
+         mode,
+         sourceLabel,
+         rawCount,
+         items: sisaanSortByBarcode(Array.from(map.values())),
+         duplicates
+      };
+   };
+
+   const sisaanActiveAcuan: SisaanAcuanState | null = sisaanAcuanMode === 'EXCEL' ? sisaanAcuanExcel : sisaanAcuanTextApplied;
+
+
+   // Terapkan acuan dari teks tempel (hasil scan barcode / copy-paste daftar AWB)
+   const handleSisaanAcuanApplyText = () => {
+      const raw = sisaanAcuanText || '';
+      const tokens = raw
+         .split(/[\r\n,;\t]+/)
+         .flatMap(line => line.trim().split(/\s+/))
+         .filter(Boolean);
+      if (tokens.length === 0) {
+         alert('Tempel daftar resi (AWB/No. Tracking) terlebih dahulu.');
+         return;
+      }
+      const state = sisaanBuildAcuanState(tokens, 'TEXT', 'Teks tempel (scan barcode)');
+      if (state.items.length === 0) {
+         alert('Tidak ada resi valid yang bisa dibaca dari teks.');
+         return;
+      }
+      state.rawInput = raw;
+      setSisaanAcuanTextApplied(state);
+      setSisaanAcuanMode('TEXT');
+      showToast(`✓ Acuan teks: ${state.items.length.toLocaleString('id-ID')} resi unik dari ${state.rawCount.toLocaleString('id-ID')} baris`, 'success');
+   };
+
+   // Terapkan acuan dari file Excel: kolom dicari otomatis dari header baris 1 bernama "AWB/No. Tracking"
+   const handleSisaanAcuanExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+         const buf = await file.arrayBuffer();
+         const wb = XLSX.read(new Uint8Array(buf), { type: 'array', cellDates: true, cellText: true, raw: false });
+
+         let matched: { sheetName: string; rows: any[][]; headerRowIdx: number; colIdx: number; label: string } | null = null;
+
+         // Pass 1: cari header di baris 1 pada semua sheet. Pass 2: fallback ke 10 baris pertama.
+         for (const pass of [1, 2]) {
+            for (const sheetName of wb.SheetNames) {
+               const ws = wb.Sheets[sheetName];
+               if (!ws) continue;
+               const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false }) as any[][];
+               if (!rows || rows.length === 0) continue;
+               const rowLimit = pass === 1 ? 1 : Math.min(rows.length, 10);
+               let best: { score: number; headerRowIdx: number; colIdx: number; label: string } | null = null;
+               for (let r = 0; r < rowLimit; r++) {
+                  const row = rows[r] || [];
+                  for (let c = 0; c < row.length; c++) {
+                     const score = sisaanScoreHeader(row[c]);
+                     if (score <= 0) continue;
+                     if (!best || score > best.score) {
+                        best = { score, headerRowIdx: r, colIdx: c, label: (row[c] ?? '').toString().trim() };
+                     }
+                  }
+               }
+               if (best) {
+                  matched = { sheetName, rows, headerRowIdx: best.headerRowIdx, colIdx: best.colIdx, label: best.label };
+                  break;
+               }
+            }
+            if (matched) break;
+         }
+
+         if (!matched) {
+            alert('Kolom "AWB/No. Tracking" tidak ditemukan di file Excel. Pastikan ada header bernama AWB/No. Tracking pada baris 1 (boleh di kolom A, B, C, dan seterusnya).');
+            return;
+         }
+
+         const colIdx = matched.colIdx;
+         const tokens = matched.rows.slice(matched.headerRowIdx + 1).map(row => (row || [])[colIdx]);
+         const colLetter = XLSX.utils.encode_col(colIdx);
+         const sourceLabel = `Excel: ${file.name} • sheet "${matched.sheetName}" • kolom ${colLetter} baris ${matched.headerRowIdx + 1} ("${matched.label}")`;
+         const state = sisaanBuildAcuanState(tokens, 'EXCEL', sourceLabel);
+
+         if (state.items.length === 0) {
+            alert(`Kolom ${colLetter} ("${matched.label}") tidak berisi nomor resi yang bisa dibaca.`);
+            return;
+         }
+
+         setSisaanAcuanExcel(state);
+         setSisaanAcuanMode('EXCEL');
+         showToast(`✓ Acuan Excel: ${state.items.length.toLocaleString('id-ID')} resi unik dari ${state.rawCount.toLocaleString('id-ID')} baris`, 'success');
+      } catch (err: any) {
+         console.error('Error membaca file acuan Excel:', err);
+         alert('Gagal membaca file Excel: ' + (err?.message || 'Error tidak diketahui'));
+      } finally {
+         e.target.value = '';
+      }
+   };
+
+   const handleSisaanAcuanClear = (mode: SisaanAcuanMode) => {
+      if (mode === 'TEXT') {
+         setSisaanAcuanText('');
+         setSisaanAcuanTextApplied(null);
+      } else {
+         setSisaanAcuanExcel(null);
+      }
+      setSisaanResult(null);
+   };
+
+   const handleAnalyzeSisaanKemarin = async (targetDateOverride?: string) => {
+      const acuan = sisaanActiveAcuan;
+      if (!acuan || acuan.items.length === 0) {
+         alert('Isi Data Acuan dulu: tempel teks scan barcode atau upload file Excel dengan kolom "AWB/No. Tracking".');
+         return;
+      }
+      const targetDate = (targetDateOverride || sisaanDate || getYesterdayString()).trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+         alert('Pilih tanggal sisaan terlebih dahulu.');
+         return;
+      }
+
+      setIsAnalyzingSisaan(true);
+      setSisaanProgress('Mengambil data logistik, pending scans LT3, dan daftar cancel...');
+      setSisaanResult(null);
+
+      try {
+         const start = new Date(targetDate + 'T00:00:00').getTime();
+         const end = new Date(targetDate + 'T23:59:59.999').getTime();
+
+         const [logistikRaw, pendingRaw, cancelRows, gudangCancelRes] = await Promise.all([
+            fetchAllRecordsForRoles(['LOGISTIK', 'Logistik'], start, end),
+            fetchAllActivePendingScans(),
+            fetchAllActiveCancelledOrders(),
+            supabase
+               .from('scanned_items')
+               .select('barcode')
+               .gte('timestamp', start)
+               .lte('timestamp', end)
+               .or('menu_context.ilike.%cancel%,status.ilike.%cancel%')
+         ]);
+
+         // 1. Kumpulan variasi resi cancel (master cancel + scan cancel gudang pada tanggal terpilih)
+         const cancelledKeySet = new Set<string>();
+         (cancelRows || []).forEach((c: any) => {
+            sisaanKeyVariants(c.barcode).forEach(k => cancelledKeySet.add(k));
+         });
+         if (gudangCancelRes && gudangCancelRes.data) {
+            gudangCancelRes.data.forEach((g: any) => {
+               sisaanKeyVariants(g.barcode).forEach(k => cancelledKeySet.add(k));
+            });
+         }
+         const isCancelledItem = (barcode: string, key: string) => {
+            if (cancelledKeySet.has(key)) return true;
+            return sisaanKeyVariants(barcode).some(v => cancelledKeySet.has(v));
+         };
+
+         // 2. Baris logistik tanggal terpilih (tanpa cancel)
+         const logistikRows: SisaanItem[] = [];
+         (logistikRaw || []).forEach((row: any, idx: number) => {
+            const raw = (row?.barcode || '').toString().trim();
+            if (!raw) return;
+            const key = sisaanKeyOf(raw);
+            if (!key) return;
+            const item: SisaanItem = {
+               uid: `LOG_${row?.id ?? idx}_${key}`,
+               barcode: sisaanDisplayBarcode(raw),
+               key,
+               source: 'LOGISTIK',
+               staff: row?.employee_name || undefined,
+               timestamp: typeof row?.timestamp === 'number' ? row.timestamp : undefined
+            };
+            if (isCancelledItem(item.barcode, key)) return;
+            logistikRows.push(item);
+         });
+
+         // 3. Baris Pending Scans LT3 (pending gudang + pending leader, tanpa cancel)
+         const pendingRows: SisaanItem[] = [];
+         (pendingRaw || []).forEach((p: any, idx: number) => {
+            const raw = (p?.barcode || '').toString().trim();
+            if (!raw) return;
+            const key = sisaanKeyOf(raw);
+            if (!key) return;
+            const source: SisaanSourceType = p?.source === 'LEADER' ? 'LEADER' : 'GUDANG';
+            const item: SisaanItem = {
+               uid: `${source === 'LEADER' ? 'LDR' : 'GDG'}_${idx}_${key}`,
+               barcode: sisaanDisplayBarcode(raw),
+               key,
+               source,
+               staff: p?.staff || undefined,
+               timestamp: typeof p?.timestamp === 'number' ? p.timestamp : undefined
+            };
+            if (isCancelledItem(item.barcode, key)) return;
+            pendingRows.push(item);
+         });
+
+         // 4. Dedup internal per sumber: 1 resi = 1 baris (sisanya dicatat sebagai duplikat)
+         const dedupeInternal = (items: SisaanItem[]) => {
+            const seen = new Map<string, SisaanItem>();
+            const removed: SisaanItem[] = [];
+            items.forEach(item => {
+               const variants = [item.key, ...sisaanKeyVariants(item.barcode)];
+               let hitKey = '';
+               for (const v of variants) {
+                  if (seen.has(v)) { hitKey = v; break; }
+               }
+               if (hitKey) {
+                  removed.push(item);
+                  return;
+               }
+               variants.forEach(v => seen.set(v, item));
+            });
+            return { kept: Array.from(new Set(seen.values())), removed };
+         };
+
+         setSisaanProgress('Dedup internal data logistik & pending LT3...');
+         const logDedup = dedupeInternal(logistikRows);
+         const pendDedup = dedupeInternal(pendingRows);
+
+         // 5. Index variasi barcode -> baris terpilih
+         const buildVariantIndex = (items: SisaanItem[]) => {
+            const index = new Map<string, SisaanItem>();
+            items.forEach(item => {
+               const variants = [item.key, ...sisaanKeyVariants(item.barcode)];
+               variants.forEach(v => {
+                  if (v && !index.has(v)) index.set(v, item);
+               });
+            });
+            return index;
+         };
+         const logIndex = buildVariantIndex(logDedup.kept);
+         const pendIndex = buildVariantIndex(pendDedup.kept);
+         const findMatch = (index: Map<string, SisaanItem>, item: SisaanItem): SisaanItem | null => {
+            const candidates = [item.key, ...sisaanKeyVariants(item.barcode)];
+            for (const c of candidates) {
+               if (!c) continue;
+               const hit = index.get(c);
+               if (hit) return hit;
+            }
+            return null;
+         };
+
+         // 6. Cocokkan acuan unik ke logistik, lalu ke pending LT3
+         setSisaanProgress(`Mencocokkan ${acuan.items.length.toLocaleString('id-ID')} resi acuan ke logistik & pending LT3...`);
+         const cocokLogistik: SisaanItem[] = [];
+         const cocokPending: SisaanItem[] = [];
+         const belumKetemu: SisaanItem[] = [];
+
+         acuan.items.forEach(a => {
+            const hitLog = findMatch(logIndex, a);
+            if (hitLog) {
+               cocokLogistik.push({
+                  uid: `CL_${a.uid}`,
+                  barcode: a.barcode,
+                  key: a.key,
+                  source: 'LOGISTIK',
+                  staff: hitLog.staff,
+                  timestamp: hitLog.timestamp,
+                  note: 'cocok di data logistik'
+               });
+               return;
+            }
+            const hitPend = findMatch(pendIndex, a);
+            if (hitPend) {
+               cocokPending.push({
+                  uid: `CP_${a.uid}`,
+                  barcode: a.barcode,
+                  key: a.key,
+                  source: hitPend.source,
+                  staff: hitPend.staff,
+                  timestamp: hitPend.timestamp,
+                  note: hitPend.source === 'LEADER' ? 'cocok di pending leader (LT3)' : 'cocok di pending gudang (LT3)'
+               });
+               return;
+            }
+            belumKetemu.push({
+               uid: `SISA_${a.uid}`,
+               barcode: a.barcode,
+               key: a.key,
+               source: 'ACUAN',
+               note: a.note
+            });
+         });
+
+
+         // 7. Resi yang belum ketemu: cek apakah sudah ada scan READY gudang setelah tanggal terpilih
+         setSisaanProgress(`Memeriksa ${belumKetemu.length.toLocaleString('id-ID')} resi yang belum ketemu (READY setelah tanggal sisaan)...`);
+         const readyIndex = new Map<string, SisaanItem>();
+         const readySearchCodes = Array.from(new Set(belumKetemu.flatMap(item => {
+            const u = item.barcode.toUpperCase();
+            const arr = [u, item.key];
+            if (u.startsWith('0026')) arr.push(u.slice(2));
+            if (!u.startsWith('00')) arr.push('00' + u);
+            const sisaan = sisaanKeyOf(u);
+            if (sisaan) arr.push(sisaan);
+            return arr;
+         }))).filter(Boolean);
+
+         for (let i = 0; i < readySearchCodes.length; i += 200) {
+            try {
+               const { data, error } = await supabase
+                  .from('scanned_items')
+                  .select('barcode, timestamp, menu_context, status, role, employee_name')
+                  .eq('role', 'GUDANG')
+                  .gt('timestamp', end)
+                  .or('menu_context.eq.READY,status.eq.READY')
+                  .in('barcode', readySearchCodes.slice(i, i + 200));
+               if (!error && data) {
+                  data.forEach((r: any) => {
+                     const code = (r.barcode || '').toString().trim();
+                     if (!code) return;
+                     const item: SisaanItem = {
+                        uid: `RDY_${r.id ?? code}`,
+                        barcode: sisaanDisplayBarcode(code),
+                        key: sisaanKeyOf(code),
+                        source: 'GUDANG',
+                        staff: r.employee_name || undefined,
+                        timestamp: typeof r.timestamp === 'number' ? r.timestamp : undefined
+                     };
+                     sisaanKeyVariants(code).forEach(v => {
+                        if (!readyIndex.has(v)) readyIndex.set(v, item);
+                     });
+                  });
+               }
+            } catch (e) {
+               console.warn('Sisaan READY lookup error:', e);
+            }
+         }
+
+         const readyLater: SisaanItem[] = [];
+         const sisa: SisaanItem[] = [];
+         belumKetemu.forEach(a => {
+            let hit: SisaanItem | null = null;
+            const candidates = [a.key, ...sisaanKeyVariants(a.barcode)];
+            for (const c of candidates) {
+               if (!c) continue;
+               const found = readyIndex.get(c);
+               if (found) { hit = found; break; }
+            }
+            if (hit) {
+               readyLater.push({
+                  uid: `RL_${a.uid}`,
+                  barcode: a.barcode,
+                  key: a.key,
+                  source: 'GUDANG',
+                  staff: hit.staff,
+                  timestamp: hit.timestamp,
+                  note: 'sudah scan READY setelah tanggal sisaan'
+               });
+            } else {
+               sisa.push(a);
+            }
+         });
+
+         const result: SisaanResult = {
+            analyzedDate: targetDate,
+            acuanSourceLabel: acuan.sourceLabel,
+            acuanRawCount: acuan.rawCount,
+            acuanUniqueCount: acuan.items.length,
+            logistikRowCount: logistikRows.length,
+            pendingRowCount: pendingRows.length,
+            cancelledVariantCount: cancelledKeySet.size,
+            sisa: sisaanSortByBarcode(sisa),
+            cocokLogistik: sisaanSortByBarcode(cocokLogistik),
+            cocokPending: sisaanSortByBarcode(cocokPending),
+            readyLater: sisaanSortByBarcode(readyLater),
+            dupeAcuan: acuan.duplicates,
+            dupeLogistik: logDedup.removed,
+            dupePending: pendDedup.removed
+         };
+
+         setSisaanResult(result);
+         setSisaanSearchTerm('');
+         setSisaanActiveSection('FINAL');
+         showToast(`✓ Selesai: ${result.sisa.length.toLocaleString('id-ID')} resi sisa dicari (dari ${result.acuanUniqueCount.toLocaleString('id-ID')} acuan unik)`, 'success');
+      } catch (err: any) {
+         console.error('Error analyzing sisaan kemarin:', err);
+         alert('Gagal menganalisa sisaan: ' + (err?.message || 'Error tidak diketahui'));
+      } finally {
+         setIsAnalyzingSisaan(false);
+         setSisaanProgress('');
       }
    };
 
@@ -14715,7 +15251,10 @@ if (filterPackingShift !== 'ALL') {
                      <SidebarItem hiddenMenus={hiddenMenus} view="USER_MONITORING" icon={User} label="Check Active User" requiredPerm="view_dashboard" activeView={activeView} hasPermission={hasPermission} onSelect={handleSidebarSelect} />
                      <SidebarItem hiddenMenus={hiddenMenus} view="ADMIN_NOTES" icon={StickyNote} label="Catatan Shift & Urgent" requiredPerm="" activeView={activeView} hasPermission={hasPermission} onSelect={handleSidebarSelect} />
                      {(hasPermission('view_dashboard') || hasPermission('view_search_data')) && (
-                        <SidebarItem hiddenMenus={hiddenMenus} view="SEARCH_ALL" icon={Search} label="Search Data" requiredPerm="" activeView={activeView} hasPermission={hasPermission} onSelect={handleSidebarSelect} />
+                        <>
+                           <SidebarItem hiddenMenus={hiddenMenus} view="SEARCH_ALL" icon={Search} label="Search Data" requiredPerm="" activeView={activeView} hasPermission={hasPermission} onSelect={handleSidebarSelect} />
+                           <SidebarItem hiddenMenus={hiddenMenus} view="SISAAN_KEMARIN" icon={ArrowRightLeft} label="Sisaan Kemarin" requiredPerm="" activeView={activeView} hasPermission={hasPermission} onSelect={handleSidebarSelect} />
+                        </>
                      )}
                   </SidebarSection>
                )}
@@ -18287,6 +18826,523 @@ if (filterPackingShift !== 'ALL') {
                            );
                         })()}
 
+                        {activeView === 'SISAAN_KEMARIN' && (() => {
+                           const sourceLabel = (src: SisaanSourceType) =>
+                              src === 'LOGISTIK' ? 'Logistik' : src === 'LEADER' ? 'Pending Leader' : src === 'GUDANG' ? 'Pending Gudang' : 'Acuan';
+                           const sourceClass = (src: SisaanSourceType) =>
+                              src === 'LOGISTIK'
+                                 ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 border-blue-200 dark:border-blue-900/60'
+                                 : src === 'LEADER'
+                                    ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 border-purple-200 dark:border-purple-900/60'
+                                    : src === 'ACUAN'
+                                       ? 'bg-gray-100 text-gray-700 dark:bg-gray-700/60 dark:text-gray-200 border-gray-200 dark:border-gray-600'
+                                       : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-900/60';
+
+                           const acuanState = sisaanActiveAcuan;
+                           const acuanReady = !!acuanState && acuanState.items.length > 0;
+                           const textAcuanDirty = !!sisaanAcuanTextApplied && (sisaanAcuanTextApplied.rawInput || '') !== (sisaanAcuanText || '');
+                           const result = sisaanResult;
+                           const acuanSourceChanged = !!result && !!acuanState && result.acuanSourceLabel !== acuanState.sourceLabel;
+                           const isStaleResult = !!result && (result.analyzedDate !== sisaanDate || acuanSourceChanged);
+
+                           const sectionCards: {
+                              id: 'FINAL' | 'COCOK_LOGISTIK' | 'COCOK_LT3' | 'READY_LATER' | 'DUP_ACUAN' | 'DUP_LOGISTIK' | 'DUP_PENDING';
+                              label: string;
+                              desc: string;
+                              items: SisaanItem[];
+                           }[] = result ? [
+                              {
+                                 id: 'FINAL',
+                                 label: 'Sisa Akhir (Dicari)',
+                                 desc: 'Resi acuan unik yang tidak ada di data logistik, tidak ada di pending scans LT3, dan belum ada scan READY setelah tanggal sisaan — inilah daftar yang perlu dicari.',
+                                 items: result.sisa
+                              },
+                              {
+                                 id: 'COCOK_LOGISTIK',
+                                 label: 'Cocok Logistik',
+                                 desc: 'Resi acuan yang sudah tercatat pada scan logistik di tanggal sisaan (dianggap selesai, dikeluarkan dari daftar cari).',
+                                 items: result.cocokLogistik
+                              },
+                              {
+                                 id: 'COCOK_LT3',
+                                 label: 'Cocok Pending LT3',
+                                 desc: 'Resi acuan yang masih ada di Pending Scans LT3 (pending gudang atau pending leader).',
+                                 items: result.cocokPending
+                              },
+                              {
+                                 id: 'READY_LATER',
+                                 label: 'Selesai Belakangan',
+                                 desc: 'Resi acuan yang sudah punya scan READY di gudang setelah tanggal sisaan yang dipilih.',
+                                 items: result.readyLater
+                              },
+                              {
+                                 id: 'DUP_ACUAN',
+                                 label: 'Duplikat Acuan',
+                                 desc: 'Baris ganda pada data acuan (teks/Excel) yang dibuang saat proses unik — per resi hanya dipakai 1 baris.',
+                                 items: result.dupeAcuan
+                              },
+                              {
+                                 id: 'DUP_LOGISTIK',
+                                 label: 'Duplikat Logistik',
+                                 desc: 'Baris logistik ganda dengan resi yang sama (per resi disisakan 1 baris untuk pencocokan).',
+                                 items: result.dupeLogistik
+                              },
+                              {
+                                 id: 'DUP_PENDING',
+                                 label: 'Duplikat Pending LT3',
+                                 desc: 'Baris pending gudang/leader ganda dengan resi yang sama (per resi disisakan 1 baris untuk pencocokan).',
+                                 items: result.dupePending
+                              }
+                           ] : [];
+
+                           const activeSection = sectionCards.find(sec => sec.id === sisaanActiveSection) || sectionCards[0];
+                           const sisaanTerm = sisaanSearchTerm.trim().toLowerCase();
+                           const visibleItems = activeSection
+                              ? (sisaanTerm
+                                 ? activeSection.items.filter(it =>
+                                    (it.barcode || '').toLowerCase().includes(sisaanTerm) ||
+                                    (it.staff || '').toLowerCase().includes(sisaanTerm) ||
+                                    (it.note || '').toLowerCase().includes(sisaanTerm) ||
+                                    (it.key || '').toLowerCase().includes(sisaanTerm))
+                                 : activeSection.items)
+                              : [];
+
+                           const formatSisaanTime = (ts?: number) => ts
+                              ? new Date(ts).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
+                              : '—';
+
+                           const handleCopySisaanResi = async () => {
+                              const list = visibleItems.map(it => it.barcode).filter(Boolean);
+                              if (list.length === 0) {
+                                 alert('Tidak ada resi untuk disalin.');
+                                 return;
+                              }
+                              try {
+                                 await navigator.clipboard.writeText(list.join('\n'));
+                                 showToast(`✓ ${list.length.toLocaleString('id-ID')} resi disalin ke clipboard`, 'success');
+                              } catch {
+                                 alert('Gagal menyalin ke clipboard.');
+                              }
+                           };
+
+
+                           const handleExportSisaanKemarin = () => {
+                              if (!result || !activeSection || visibleItems.length === 0) {
+                                 alert('Tidak ada data untuk diexport.');
+                                 return;
+                              }
+                              const rows = visibleItems.map((it, idx) => ({
+                                 'No': idx + 1,
+                                 'AWB/No. Tracking': it.barcode,
+                                 'Kategori': activeSection.label,
+                                 'Sumber': sourceLabel(it.source),
+                                 'Staff': it.staff || '-',
+                                 'Waktu Scan': formatSisaanTime(it.timestamp),
+                                 'Keterangan': it.note || '-'
+                              }));
+                              const wb = XLSX.utils.book_new();
+                              const ws = XLSX.utils.json_to_sheet(rows);
+                              XLSX.utils.book_append_sheet(wb, ws, 'Sisaan Kemarin');
+                              XLSX.writeFile(wb, `Sisaan_Kemarin_${result.analyzedDate}_${activeSection.id}.xlsx`);
+                              showToast('✓ File Excel Sisaan Kemarin berhasil didownload!', 'success');
+                           };
+
+                           const handleSendSisaanToSearch = () => {
+                              const list = (result?.sisa || []).map(it => it.barcode).filter(Boolean);
+                              if (list.length === 0) {
+                                 alert('Tidak ada resi sisa untuk dicari.');
+                                 return;
+                              }
+                              setGlobalMassInput(list.join('\n'));
+                              setGlobalSearchMode('MASS');
+                              showToast(`✓ ${list.length.toLocaleString('id-ID')} resi sisa dikirim ke Search Data (mode Cari Massal). Tekan "Cari massal" untuk memulai.`, 'success');
+                              handleSidebarSelect('SEARCH_ALL');
+                           };
+
+                           const sisaanSummaryCards = result ? [
+                              { label: 'Acuan Unik', value: result.acuanUniqueCount, cls: 'text-blue-600 dark:text-blue-400', icon: Layers },
+                              { label: 'Cocok Logistik', value: result.cocokLogistik.length, cls: 'text-emerald-600 dark:text-emerald-400', icon: Truck },
+                              { label: 'Cocok Pending LT3', value: result.cocokPending.length, cls: 'text-indigo-600 dark:text-indigo-400', icon: Warehouse },
+                              { label: 'Duplikat Acuan Dibuang', value: result.dupeAcuan.length, cls: 'text-amber-600 dark:text-amber-400', icon: Eraser },
+                              { label: 'Sisa Akhir (Dicari)', value: result.sisa.length, cls: 'text-red-600 dark:text-red-400', icon: Target }
+                           ] : [];
+
+                           const funnelRows = result ? [
+                              { label: 'Baris acuan terbaca', value: result.acuanRawCount, note: result.acuanSourceLabel, cls: 'text-gray-700 dark:text-gray-200' },
+                              { label: 'Duplikat acuan dibuang', value: result.dupeAcuan.length, note: 'baris ganda pada acuan (1 resi = 1 baris)', cls: 'text-amber-600 dark:text-amber-400' },
+                              { label: 'Acuan unik', value: result.acuanUniqueCount, note: 'dasar pencocokan ke logistik & pending LT3', cls: 'font-semibold text-gray-900 dark:text-gray-100' },
+                              { label: `Baris logistik ${formatDisplayDate(result.analyzedDate)}`, value: result.logistikRowCount, note: `${result.dupeLogistik.length.toLocaleString('id-ID')} duplikat internal dibuang • ${result.cancelledVariantCount.toLocaleString('id-ID')} variasi resi cancel diabaikan`, cls: 'text-blue-600 dark:text-blue-400' },
+                              { label: 'Baris pending scans LT3 aktif', value: result.pendingRowCount, note: `${result.dupePending.length.toLocaleString('id-ID')} duplikat internal dibuang`, cls: 'text-sky-600 dark:text-sky-400' },
+                              { label: 'Cocok di logistik', value: result.cocokLogistik.length, note: 'resi acuan yang sudah ada di logistik', cls: 'text-emerald-600 dark:text-emerald-400' },
+                              { label: 'Cocok di pending LT3', value: result.cocokPending.length, note: 'resi acuan yang ada di pending gudang / pending leader', cls: 'text-indigo-600 dark:text-indigo-400' },
+                              { label: 'Selesai belakangan (READY)', value: result.readyLater.length, note: 'sudah ada scan READY gudang setelah tanggal sisaan', cls: 'text-violet-600 dark:text-violet-400' },
+                              { label: 'Sisa akhir (resi dicari)', value: result.sisa.length, note: 'belum ada di logistik, pending LT3, maupun READY', cls: 'font-semibold text-red-600 dark:text-red-400' }
+                           ] : [];
+
+
+                           return (
+                              <div className="w-full h-full min-h-full bg-gray-50 dark:bg-gray-900 flex flex-col overflow-y-auto">
+                                 <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shrink-0">
+                                    <div className="max-w-7xl mx-auto w-full px-4 py-5 sm:px-8 sm:py-6 space-y-4">
+                                       <div className="flex items-start gap-3">
+                                          <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                                             <ArrowRightLeft size={20} />
+                                          </div>
+                                          <div className="min-w-0">
+                                             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 tracking-tight">Sisaan Kemarin (Dedup Resi)</h2>
+                                             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                                                Data acuan diambil dari import teks (scan barcode) atau file Excel (kolom &ldquo;AWB/No. Tracking&rdquo;) lalu di-unique, baru dicocokkan &amp; dibersihkan duplikatnya terhadap data Logistik dan Pending Scans (LT3). Mode baca saja — tidak ada data yang diubah di database.
+                                             </p>
+                                          </div>
+                                       </div>
+
+                                       {/* 1. DATA ACUAN */}
+                                       <div className="rounded-2xl border border-gray-200 dark:border-gray-700 p-3 sm:p-4 space-y-3 bg-gray-50/60 dark:bg-gray-900/40">
+                                          <div className="flex flex-wrap items-center gap-2">
+                                             <span className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900/60 text-blue-600 dark:text-blue-300 text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
+                                             <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Data Acuan</h3>
+                                             <span className="text-[11px] text-gray-500 dark:text-gray-400">hasil import teks scan barcode atau file Excel (kolom AWB/No. Tracking)</span>
+                                          </div>
+                                          <div className="flex flex-wrap items-center gap-1.5">
+                                             {(['TEXT', 'EXCEL'] as SisaanAcuanMode[]).map(m => (
+                                                <button
+                                                   key={m}
+                                                   onClick={() => setSisaanAcuanMode(m)}
+                                                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors duration-150 cursor-pointer border ${
+                                                      sisaanAcuanMode === m
+                                                         ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 border-gray-900 dark:border-gray-100'
+                                                         : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
+                                                   }`}
+                                                >
+                                                   {m === 'TEXT' ? <Clipboard size={13} /> : <FileSpreadsheet size={13} />}
+                                                   <span>{m === 'TEXT' ? 'Tempel Teks (Scan Barcode)' : 'Upload Excel'}</span>
+                                                   {m === 'TEXT' && sisaanAcuanTextApplied && (
+                                                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${sisaanAcuanMode === m ? 'bg-white/20 dark:bg-gray-900/10' : 'bg-gray-100 dark:bg-gray-700'}`}>{sisaanAcuanTextApplied.items.length.toLocaleString('id-ID')}</span>
+                                                   )}
+                                                   {m === 'EXCEL' && sisaanAcuanExcel && (
+                                                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${sisaanAcuanMode === m ? 'bg-white/20 dark:bg-gray-900/10' : 'bg-gray-100 dark:bg-gray-700'}`}>{sisaanAcuanExcel.items.length.toLocaleString('id-ID')}</span>
+                                                   )}
+                                                </button>
+                                             ))}
+                                          </div>
+                                          {sisaanAcuanMode === 'TEXT' ? (
+                                             <div className="space-y-2">
+                                                <textarea
+                                                   value={sisaanAcuanText}
+                                                   onChange={(e) => setSisaanAcuanText(e.target.value)}
+                                                   rows={5}
+                                                   placeholder={'Tempel daftar resi AWB/No. Tracking di sini (1 resi per baris), contoh:\nLXAD1234567890\nJNAP0099887766'}
+                                                   className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-xs sm:text-sm font-mono text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40 resize-y"
+                                                />
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                   <button
+                                                      onClick={handleSisaanAcuanApplyText}
+                                                      className="flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 transition-colors duration-150 cursor-pointer"
+                                                   >
+                                                      <CheckCircle2 size={14} />
+                                                      <span>Proses &amp; Unik-kan Teks</span>
+                                                   </button>
+                                                   {sisaanAcuanTextApplied && (
+                                                      <button
+                                                         onClick={() => handleSisaanAcuanClear('TEXT')}
+                                                         className="flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-medium bg-white hover:bg-gray-50 dark:bg-gray-900 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 transition-colors duration-150 cursor-pointer"
+                                                      >
+                                                         <Trash2 size={13} />
+                                                         <span>Bersihkan</span>
+                                                      </button>
+                                                   )}
+                                                   <span className="text-[11px] text-gray-500 dark:text-gray-400">Baris ganda pada teks otomatis ditampilkan 1 kali (unik).</span>
+                                                </div>
+                                                {textAcuanDirty && (
+                                                   <div className="flex items-center gap-1.5 text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-xl px-3 py-1.5">
+                                                      <AlertTriangle size={12} className="shrink-0" />
+                                                      <span>Teks sudah berubah — klik &ldquo;Proses &amp; Unik-kan Teks&rdquo; agar acuan aktif ikut diperbarui.</span>
+                                                   </div>
+                                                )}
+                                             </div>
+                                          ) : (
+
+                                             <div className="space-y-2">
+                                                <label className="flex flex-col items-center justify-center gap-1.5 h-24 w-full border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-500 dark:text-gray-400 hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer transition-colors">
+                                                   <UploadCloud size={18} />
+                                                   <span>Pilih file Excel (.xlsx / .xls / .csv)</span>
+                                                   <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleSisaanAcuanExcelUpload} />
+                                                </label>
+                                                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                                                   Kolom dicari otomatis dari header baris 1 bernama <span className="font-semibold text-gray-700 dark:text-gray-200">AWB/No. Tracking</span> — posisinya bebas (kolom A, B, C, dst).
+                                                </p>
+                                                {sisaanAcuanExcel && (
+                                                   <div className="flex flex-wrap items-center gap-2">
+                                                      <span className="text-[11px] text-gray-500 dark:text-gray-400 break-all">{sisaanAcuanExcel.sourceLabel}</span>
+                                                      <button
+                                                         onClick={() => handleSisaanAcuanClear('EXCEL')}
+                                                         className="flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-medium bg-white hover:bg-gray-50 dark:bg-gray-900 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 transition-colors duration-150 cursor-pointer"
+                                                      >
+                                                         <Trash2 size={13} />
+                                                         <span>Bersihkan</span>
+                                                      </button>
+                                                   </div>
+                                                )}
+                                             </div>
+                                          )}
+                                          {acuanState && (
+                                             <div className="flex items-start gap-2 text-[11px] bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 rounded-xl px-3 py-2 text-emerald-800 dark:text-emerald-200">
+                                                <CheckCircle2 size={13} className="shrink-0 mt-0.5" />
+                                                <span className="break-words">
+                                                   Acuan aktif ({acuanState.mode === 'EXCEL' ? 'Excel' : 'Teks'}): <span className="font-semibold">{acuanState.items.length.toLocaleString('id-ID')}</span> resi unik dari {acuanState.rawCount.toLocaleString('id-ID')} baris
+                                                   {acuanState.duplicates.length > 0 ? ` — ${acuanState.duplicates.length.toLocaleString('id-ID')} duplikat dibuang` : ' — tidak ada duplikat'}.
+                                                </span>
+                                             </div>
+                                          )}
+
+                                       </div>
+                                       {/* 2. TANGGAL SISAAN & ANALISA */}
+                                       <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
+                                          <div>
+                                             <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Tanggal sisaan (default: kemarin)</label>
+                                             <input
+                                                type="date"
+                                                value={sisaanDate}
+                                                max={getTodayString()}
+                                                onChange={(e) => setSisaanDate(e.target.value)}
+                                                className="h-10 px-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                                             />
+                                          </div>
+                                          <button
+                                             onClick={() => handleAnalyzeSisaanKemarin()}
+                                             disabled={isAnalyzingSisaan || !acuanReady}
+                                             title={!acuanReady ? 'Isi Data Acuan terlebih dahulu (langkah 1)' : 'Cocokkan acuan ke data logistik & pending scans LT3'}
+                                             className="flex items-center justify-center gap-2 h-10 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium text-sm transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                          >
+                                             {isAnalyzingSisaan ? <Loader2 size={16} className="animate-spin" /> : <ArrowRightLeft size={16} />}
+                                             <span>{isAnalyzingSisaan ? 'Menganalisa...' : 'Analisa & Cocokkan'}</span>
+                                          </button>
+                                          <button
+                                             onClick={() => handleAnalyzeSisaanKemarin()}
+                                             disabled={isAnalyzingSisaan || !acuanReady}
+                                             className="flex items-center justify-center gap-2 h-10 px-4 bg-white hover:bg-gray-50 dark:bg-gray-900 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-xl font-medium text-sm transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                          >
+                                             <RefreshCw size={15} className={isAnalyzingSisaan ? 'animate-spin' : ''} />
+                                             <span>Muat ulang</span>
+                                          </button>
+                                          {!acuanReady && (
+                                             <span className="text-[11px] text-amber-600 dark:text-amber-400 sm:pb-2.5">Isi Data Acuan dulu di langkah 1 (tempel teks atau upload Excel).</span>
+                                          )}
+                                       </div>
+
+                                       {isStaleResult && result && !isAnalyzingSisaan && (
+                                          <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-xl px-3 py-2">
+                                             <Info size={14} className="shrink-0" />
+                                             <span className="truncate">
+                                                {result.analyzedDate !== sisaanDate
+                                                   ? `Hasil di bawah adalah analisa tanggal ${formatDisplayDate(result.analyzedDate)}. Klik "Analisa & Cocokkan" untuk memakai tanggal ${formatDisplayDate(sisaanDate)}.`
+                                                   : 'Data acuan aktif berubah setelah analisa terakhir. Klik "Analisa & Cocokkan" untuk memakai acuan terbaru.'}
+                                             </span>
+                                          </div>
+                                       )}
+
+                                       {isAnalyzingSisaan && (
+                                          <div className="flex items-center gap-2 text-xs text-blue-700 dark:text-blue-300 bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/60 rounded-xl px-3 py-2">
+                                             <Loader2 size={14} className="animate-spin shrink-0" />
+                                             <span className="truncate">{sisaanProgress || 'Memproses...'}</span>
+                                          </div>
+                                       )}
+
+                                    </div>
+                                 </div>
+                                 <div className="max-w-7xl mx-auto w-full px-4 py-5 sm:px-8 space-y-4 pb-16">
+                                    {!result && !isAnalyzingSisaan && (
+                                       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-8 text-center">
+                                          <Info size={26} className="mx-auto mb-3 text-gray-300 dark:text-gray-600" />
+                                          <p className="text-sm text-gray-600 dark:text-gray-300 font-medium">
+                                             {acuanReady
+                                                ? `Belum ada hasil pencocokan untuk tanggal ${formatDisplayDate(sisaanDate)}.`
+                                                : 'Belum ada data acuan yang diproses.'}
+                                          </p>
+                                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-2xl mx-auto">
+                                             {acuanReady
+                                                ? <>Klik <span className="font-semibold">Analisa &amp; Cocokkan</span> untuk mencocokkan {(acuanState?.items.length || 0).toLocaleString('id-ID')} resi acuan unik ke data logistik tanggal {formatDisplayDate(sisaanDate)} dan Pending Scans (LT3), lalu menampilkan sisa resi yang belum ditemukan.</>
+                                                : <>Langkah: (1) tempel teks scan barcode atau upload file Excel yang punya kolom <span className="font-semibold">AWB/No. Tracking</span> di baris 1, (2) klik Proses/Upload supaya data acuan di-unique, (3) pilih tanggal sisaan lalu klik Analisa &amp; Cocokkan.</>}
+                                          </p>
+                                       </div>
+                                    )}
+
+                                    {isAnalyzingSisaan && !result && (
+                                       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 space-y-3 animate-pulse">
+                                          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+                                             {[0, 1, 2, 3, 4].map(i => (
+                                                <div key={i} className="h-20 rounded-xl bg-gray-100 dark:bg-gray-700/50" />
+                                             ))}
+                                          </div>
+                                          <div className="h-32 rounded-xl bg-gray-100 dark:bg-gray-700/50" />
+                                       </div>
+                                    )}
+
+                                    {result && (
+                                       <>
+
+                                          {/* RINGKASAN */}
+                                          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+                                             {sisaanSummaryCards.map(card => (
+                                                <div key={card.label} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl px-4 py-3">
+                                                   <div className="flex items-center gap-2 text-[11px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                                                      <card.icon size={13} className={card.cls} />
+                                                      <span className="truncate">{card.label}</span>
+                                                   </div>
+                                                   <div className={`mt-1 text-2xl font-semibold tabular-nums ${card.cls}`}>{card.value.toLocaleString('id-ID')}</div>
+                                                </div>
+                                             ))}
+                                          </div>
+
+                                          {/* RINGKASAN PROSES */}
+                                          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl overflow-hidden">
+                                             <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center gap-2">
+                                                <BarChart3 size={14} className="text-sky-600 dark:text-sky-400" />
+                                                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Ringkasan Proses</h3>
+                                                <span className="text-[11px] text-gray-500 dark:text-gray-400">acuan unik → cocok logistik → cocok pending LT3 → sisa akhir</span>
+                                             </div>
+                                             <div className="overflow-x-auto">
+                                                <table className="w-full text-xs">
+                                                   <thead className="bg-gray-50 dark:bg-gray-900/60 text-gray-500 dark:text-gray-400">
+                                                      <tr>
+                                                         <th className="px-3 py-2 text-left font-medium">Tahap</th>
+                                                         <th className="px-3 py-2 text-right font-medium w-28">Jumlah</th>
+                                                         <th className="px-3 py-2 text-left font-medium">Keterangan</th>
+                                                      </tr>
+                                                   </thead>
+                                                   <tbody className="tabular-nums">
+                                                      {funnelRows.map(row => (
+                                                         <tr key={row.label} className="border-t border-gray-100 dark:border-gray-700/70">
+                                                            <td className="px-3 py-2 text-gray-700 dark:text-gray-200">{row.label}</td>
+                                                            <td className={`px-3 py-2 text-right ${row.cls}`}>{row.value.toLocaleString('id-ID')}</td>
+                                                            <td className="px-3 py-2 text-[11px] text-gray-500 dark:text-gray-400 break-words">{row.note}</td>
+                                                         </tr>
+                                                      ))}
+                                                   </tbody>
+                                                </table>
+                                             </div>
+                                          </div>
+
+                                          {/* KATEGORI & AKSI */}
+                                          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl overflow-hidden">
+                                             <div className="px-4 pt-3 pb-2 flex flex-wrap items-center gap-1.5 border-b border-gray-200 dark:border-gray-700">
+                                                {sectionCards.map(sec => (
+                                                   <button
+                                                      key={sec.id}
+                                                      onClick={() => setSisaanActiveSection(sec.id)}
+                                                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors duration-150 cursor-pointer border ${
+                                                         sisaanActiveSection === sec.id
+                                                            ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 border-gray-900 dark:border-gray-100'
+                                                            : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
+                                                      }`}
+                                                   >
+                                                      <span>{sec.label}</span>
+                                                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${sisaanActiveSection === sec.id ? 'bg-white/20 dark:bg-gray-900/10' : 'bg-gray-100 dark:bg-gray-700'}`}>{sec.items.length.toLocaleString('id-ID')}</span>
+                                                   </button>
+                                                ))}
+                                             </div>
+                                             <div className="px-4 py-3 flex flex-col lg:flex-row lg:items-center gap-2.5 border-b border-gray-200 dark:border-gray-700">
+                                                <div className="relative flex-1 min-w-0">
+                                                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                                   <input
+                                                      value={sisaanSearchTerm}
+                                                      onChange={(e) => setSisaanSearchTerm(e.target.value)}
+                                                      placeholder="Filter resi, staff, atau keterangan pada kategori ini..."
+                                                      className="w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                                                   />
+                                                </div>
+                                                <div className="flex flex-wrap items-center gap-2">
+
+                                                   <button
+                                                      onClick={handleCopySisaanResi}
+                                                      className="flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl text-xs font-medium bg-white hover:bg-gray-50 dark:bg-gray-900 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                                                   >
+                                                      <Copy size={14} />
+                                                      <span>Copy Resi ({visibleItems.length.toLocaleString('id-ID')})</span>
+                                                   </button>
+                                                   <button
+                                                      onClick={handleExportSisaanKemarin}
+                                                      className="flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                                                   >
+                                                      <FileSpreadsheet size={14} />
+                                                      <span>Export Excel</span>
+                                                   </button>
+                                                   <button
+                                                      onClick={handleSendSisaanToSearch}
+                                                      disabled={result.sisa.length === 0}
+                                                      className="flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                                                   >
+                                                      <Search size={14} />
+                                                      <span>Cari di Search Data</span>
+                                                   </button>
+                                                </div>
+                                             </div>
+                                             {activeSection && (
+                                                <div className="px-4 py-2 text-[11px] text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                                                   <span className="font-semibold text-gray-700 dark:text-gray-200">{activeSection.label}:</span> {activeSection.desc}
+                                                </div>
+                                             )}
+
+                                             <div className="overflow-x-auto">
+                                                <table className="w-full text-xs sm:text-sm">
+                                                   <thead className="bg-gray-50 dark:bg-gray-900/60 text-gray-500 dark:text-gray-400">
+                                                      <tr>
+                                                         <th className="px-3 py-2 text-left font-medium w-12">No</th>
+                                                         <th className="px-3 py-2 text-left font-medium">AWB/No. Tracking</th>
+                                                         <th className="px-3 py-2 text-left font-medium">Sumber</th>
+                                                         <th className="px-3 py-2 text-left font-medium">Staff</th>
+                                                         <th className="px-3 py-2 text-left font-medium">Waktu Scan</th>
+                                                         <th className="px-3 py-2 text-left font-medium">Keterangan</th>
+                                                      </tr>
+                                                   </thead>
+                                                   <tbody>
+                                                      {visibleItems.slice(0, 500).map((it, idx) => (
+                                                         <tr key={`${it.uid}_${idx}`} className="border-t border-gray-100 dark:border-gray-700/70 hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                                                            <td className="px-3 py-2 text-gray-400 tabular-nums">{idx + 1}</td>
+                                                            <td className="px-3 py-2 font-mono text-gray-900 dark:text-gray-100">
+                                                               <button
+                                                                  onClick={() => {
+                                                                     navigator.clipboard?.writeText(it.barcode);
+                                                                     showToast(`Resi ${it.barcode} disalin`, 'success');
+                                                                  }}
+                                                                  className="hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer text-left"
+                                                                  title="Klik untuk menyalin resi"
+                                                               >
+                                                                  {it.barcode}
+                                                               </button>
+                                                            </td>
+                                                            <td className="px-3 py-2">
+                                                               <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border ${sourceClass(it.source)}`}>{sourceLabel(it.source)}</span>
+                                                            </td>
+                                                            <td className="px-3 py-2 text-gray-600 dark:text-gray-300">{it.staff || '—'}</td>
+                                                            <td className="px-3 py-2 text-gray-500 dark:text-gray-400 whitespace-nowrap">{formatSisaanTime(it.timestamp)}</td>
+                                                            <td className="px-3 py-2 text-[11px] text-gray-500 dark:text-gray-400">{it.note || '—'}</td>
+                                                         </tr>
+                                                      ))}
+                                                      {visibleItems.length === 0 && (
+                                                         <tr>
+                                                            <td colSpan={6} className="px-3 py-10 text-center text-gray-400 dark:text-gray-500">
+                                                               Tidak ada data pada kategori ini.
+                                                            </td>
+                                                         </tr>
+                                                      )}
+                                                   </tbody>
+                                                </table>
+                                             </div>
+                                             {visibleItems.length > 500 && (
+                                                <div className="px-4 py-2 text-[11px] text-gray-500 dark:text-gray-400 border-t border-gray-200 dark:border-gray-700">
+                                                   Menampilkan 500 baris pertama dari {visibleItems.length.toLocaleString('id-ID')} baris. Gunakan Export Excel untuk daftar lengkap.
+                                                </div>
+                                             )}
+                                          </div>
+                                       </>
+                                    )}
+                                 </div>
+                              </div>
+                           );
+                        })()}
+
+
                         {activeView === 'SEARCH_ALL_FIRESTORE' && (
                            <div className="w-full h-full min-h-full bg-white dark:bg-gray-800 flex flex-col overflow-y-auto">
 
@@ -18811,6 +19867,7 @@ if (filterPackingShift !== 'ALL') {
                                        { view: 'ADMIN_NOTES', label: 'Catatan Shift & Urgent' },
                                        { view: 'SEARCH_ALL', label: 'Search Data' },
                                        { view: 'SEARCH_ALL_FIRESTORE', label: 'Search Data 2' },
+                                       { view: 'SISAAN_KEMARIN', label: 'Sisaan Kemarin (Dedup)' },
                                        { view: 'PACKING_DATA', label: 'Data Packing Copy' },
                                         { view: 'PACKING_2_DATA', label: 'Data Packing' },
                                        { view: 'SORTIR_DATA', label: 'Data Sortir' },
