@@ -1603,15 +1603,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
          } else {
             query = query.eq('role', role);
 
-            const cleanEmail = (userEmail || '').trim().replace(/"/g, '');
-            const cleanName = (employeeName || '').trim().replace(/"/g, '');
+            // Profil GUDANG (LT3): Data Pending / Ready / Cancel bersifat lintas-akun & lintas-device
+            // agar jika User A scan Pending 5 dan User B scan Ready 2 / Cancel 4, angka tetap sinkron untuk semua user.
+            if (role !== UserRole.GUDANG) {
+               const cleanEmail = (userEmail || '').trim().replace(/"/g, '');
+               const cleanName = (employeeName || '').trim().replace(/"/g, '');
 
-            if (cleanEmail && cleanName) {
-               query = query.or(`user_email.eq."${cleanEmail}",employee_name.ilike."%${cleanName}%"`);
-            } else if (cleanEmail) {
-               query = query.eq('user_email', cleanEmail);
-            } else if (cleanName) {
-               query = query.ilike('employee_name', `%${cleanName}%`);
+               if (cleanEmail && cleanName) {
+                  query = query.or(`user_email.eq."${cleanEmail}",employee_name.ilike."%${cleanName}%"`);
+               } else if (cleanEmail) {
+                  query = query.eq('user_email', cleanEmail);
+               } else if (cleanName) {
+                  query = query.ilike('employee_name', `%${cleanName}%`);
+               }
             }
 
             query = query
@@ -3190,14 +3194,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
          } : {})
       };
 
-      // --- CONVERT PENDING TO READY (GUDANG ONLY) ---
-      if (role === UserRole.GUDANG && currentView === 'READY') {
+      // --- CONVERT PENDING TO READY / CANCEL (GUDANG LT3 — LINTAS USER & DEVICE) ---
+      if (role === UserRole.GUDANG && (currentView === 'READY' || currentView === 'CANCEL')) {
+         const targetMenu: 'READY' | 'CANCEL' = currentView === 'CANCEL' ? 'CANCEL' : 'READY';
          const cleanBc = result.barcode.trim().toUpperCase();
          let targetPendingId: string | null = null;
          let targetPendingDesc: string = '';
 
-         // 1. Check local in-memory items first
-         const localPending = items.find(i => i.barcode.trim().toUpperCase() === cleanBc && i.role === UserRole.GUDANG && (i.status === 'PENDING' || i.menu_context === 'PENDING'));
+         // 1. Check local in-memory items first (across all GUDANG users)
+         const localPending = items.find(
+            i =>
+               i.barcode.trim().toUpperCase() === cleanBc &&
+               i.role === UserRole.GUDANG &&
+               (i.status === 'PENDING' || i.menu_context === 'PENDING' || (i.description || '').includes('[PENDING]'))
+         );
          if (localPending) {
             targetPendingId = localPending.id;
             targetPendingDesc = localPending.description || '';
@@ -3210,6 +3220,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   .eq('barcode', cleanBc)
                   .eq('role', UserRole.GUDANG)
                   .or('status.eq.PENDING,menu_context.eq.PENDING')
+                  .order('timestamp', { ascending: false })
                   .limit(1)
                   .maybeSingle();
 
@@ -3218,51 +3229,76 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   targetPendingDesc = dbPending.description || '';
                }
             } catch (err) {
-               console.warn("Error querying dbPending:", err);
+               console.warn(`Error querying dbPending for ${targetMenu}:`, err);
             }
          }
 
          if (targetPendingId) {
-            const updatedDesc = targetPendingDesc ? targetPendingDesc.replace('[PENDING] ', '[READY] ') : '[READY] Manual Entry';
+            const updatedDesc = targetPendingDesc
+               ? targetPendingDesc.replace('[PENDING] ', `[${targetMenu}] `).replace('[PENDING]', `[${targetMenu}]`)
+               : `[${targetMenu}] Manual Entry`;
+            const finalDesc = updatedDesc.includes(`[${targetMenu}]`) ? updatedDesc : `[${targetMenu}] ${updatedDesc}`;
+            const updatePayload = {
+               status: 'COMPLETED',
+               menu_context: targetMenu,
+               description: finalDesc,
+               employee_name: combinedName,
+               user_email: userEmail || undefined
+            };
             try {
                await supabase
                   .from('scanned_items')
-                  .update({
-                     status: 'COMPLETED',
-                     menu_context: 'READY',
-                     description: updatedDesc,
-                     employee_name: combinedName
-                  })
+                  .update(updatePayload)
                   .eq('id', targetPendingId);
-               replicateBackupUpdate('scanned_items', {
-                  status: 'COMPLETED',
-                  menu_context: 'READY',
-                  description: updatedDesc,
-                  employee_name: combinedName
-               }, { column: 'id', value: targetPendingId });
+               replicateBackupUpdate('scanned_items', updatePayload, { column: 'id', value: targetPendingId });
+
+               if (targetMenu === 'CANCEL') {
+                  const cancelPayload = {
+                     barcode: cleanBc,
+                     is_active: true,
+                     cancelled_at: new Date().toISOString()
+                  };
+                  await supabase.from('cancelled_orders').upsert([cancelPayload], { onConflict: 'barcode' });
+                  replicateBackupUpsert('cancelled_orders', [cancelPayload], 'barcode');
+               }
             } catch (e) {
-               console.error("Failed to convert pending item status in Supabase:", e);
+               console.error(`Failed to convert pending item status to ${targetMenu} in Supabase:`, e);
             }
 
-            setItems(prev => prev.map(item => {
-               if (item.id === targetPendingId) {
-                  return {
-                     ...item,
-                     status: 'COMPLETED',
-                     menu_context: 'READY',
-                     description: updatedDesc,
-                     employee_name: combinedName
-                  };
+            setItems(prev => {
+               const exists = prev.some(item => item.id === targetPendingId);
+               if (exists) {
+                  return prev.map(item =>
+                     item.id === targetPendingId
+                        ? {
+                           ...item,
+                           status: 'COMPLETED',
+                           menu_context: targetMenu,
+                           description: finalDesc,
+                           employee_name: combinedName
+                        }
+                        : item
+                  );
                }
-               return item;
-            }));
+               return [
+                  {
+                     ...newItem,
+                     id: targetPendingId!,
+                     status: 'COMPLETED',
+                     menu_context: targetMenu,
+                     description: finalDesc,
+                     employee_name: combinedName
+                  },
+                  ...prev
+               ];
+            });
 
             playSuccess();
             if (isContinuousScan) {
-               updateContinuousStatus('success', 'Status READY');
-               triggerCameraToast(`SUCCESS: Resi ${result.barcode}\nberhasil diubah dari PENDING menjadi READY!`, 'success');
+               updateContinuousStatus('success', `Status ${targetMenu}`);
+               triggerCameraToast(`SUCCESS: Resi ${result.barcode}\nberhasil diubah dari PENDING menjadi ${targetMenu}!`, 'success');
             } else {
-               setSuccessToast(`SUCCESS: Resi ${result.barcode}\nberhasil diubah dari PENDING menjadi READY!`);
+               setSuccessToast(`SUCCESS: Resi ${result.barcode}\nberhasil diubah dari PENDING menjadi ${targetMenu}!`);
                setTimeout(() => setSuccessToast(null), 4000);
             }
             return; // STOP HERE! Do NOT insert a duplicate row!
